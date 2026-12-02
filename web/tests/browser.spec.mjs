@@ -460,7 +460,7 @@ test("Setor externo: déficit, acumulados, referência, CSV e celular", async ({
   await page.route("**/site.json", route=>route.fulfill({json:{...config,data:name,sha256:hash}}));
   await page.route("**/"+name, route=>route.fulfill({body,contentType:"application/json"}));
   await page.goto("#external");
-  await expect(page.locator(".external-kpis .kpi")).toHaveCount(7);
+  await expect(page.locator(".external-kpis .kpi")).toHaveCount(6);
   await expect(page.locator(".external-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#external-reference").selectOption("2026-01-01");
   await expect(page.locator(".external-kpis .kpi").last()).toContainText("-10,00 US$ milhões");
