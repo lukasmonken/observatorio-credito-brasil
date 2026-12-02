@@ -134,6 +134,7 @@ function select(key, label, options, initial) {
     "aria-label": label,
     onchange: (e) => {
       state[key] = e.target.value;
+      if (key === "activity-code") delete state["activity-metric"];
       render();
     },
   });
@@ -731,15 +732,15 @@ function activity() {
   const rows = filtered("activity",all);
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
   const cards = el("div",{class:"kpis external-kpis"});
-  for (const [code,m,label] of [[22109,"qoq_pct","PIB · trimestre anterior"],[22099,"yoy_pct","PIB · mesmo trimestre do ano anterior"],[24364,"mom_pct","IBC-Br · mês anterior"],[21859,"yoy_pct","Indústria · mesmo mês do ano anterior"],[1455,"yoy_pct","Varejo · mesmo mês do ano anterior"],[23982,"yoy_pct","Serviços · mesmo mês do ano anterior"]]) {
+  for (const [code,m,label] of [[22109,"qoq_pct","PIB · trimestre anterior"],[22099,"yoy_pct","PIB · mesmo trimestre do ano anterior"],[24364,"mom_pct","IBC-Br · mês anterior"],[24363,"yoy_pct","IBC-Br · mesmo mês do ano anterior"],[21859,"yoy_pct","Indústria · mesmo mês do ano anterior"],[1455,"yoy_pct","Varejo · mesmo mês do ano anterior"],[23982,"yoy_pct","Serviços · mesmo mês do ano anterior"]]) {
     const s=byCode.get(code), r=rows.filter(r=>r.code===code && finite(r.original)).at(-1);
     cards.append(metric(label,r && finite(r[m]) ? `${number(r[m])} %` : "—",r ? `${s.frequency === "Q" ? quarter(r.date) : month(r.date)} · ${s.seasonally_adjusted ? "Com ajuste sazonal" : "Sem ajuste sazonal"}` : "Sem referência no período"));
   }
-  main.append(cards,note("Cada cartão informa sua própria referência. Comparação trimestral usa PIB ajustado; comparação anual usa PIB observado. Variações são calculadas antes do filtro, sem preencher períodos ausentes."));
+  main.append(cards,note("Cada cartão informa sua própria referência. Comparação trimestral usa PIB ajustado; comparação anual usa PIB observado. No IBC-Br, a comparação mensal usa a série com ajuste sazonal e a anual usa a série sem ajuste. Variações são calculadas antes do filtro, sem preencher períodos ausentes."));
   const controls=el("div",{class:"filters labor-filters"});
   controls.append(select("activity-code","Indicador do histórico",specs.map(s=>[s.code,s.short_name||s.name]),22109));
   const code=Number(state["activity-code"]), spec=byCode.get(code);
-  controls.append(select("activity-metric","Medida do histórico",spec.allowed_transforms.filter(m=>m!=="base100").map(m=>[m,data.labels[m]]),spec.frequency==="Q" && spec.seasonally_adjusted ? "qoq_pct" : "yoy_pct"));
+  controls.append(select("activity-metric","Medida do histórico",spec.allowed_transforms.filter(m=>m!=="base100").map(m=>[m,data.labels[m]]),spec.seasonally_adjusted ? (spec.frequency==="Q" ? "qoq_pct" : "mom_pct") : "yoy_pct"));
   main.append(controls);
   chart(main,[code],state["activity-metric"],rows,`${spec.short_name||spec.name} · ${spec.frequency==="Q" ? "Trimestral" : "Mensal"}`);
   main.append(note(spec.description));
@@ -752,7 +753,7 @@ function activity() {
     main.append(table(summary,[["name","Componente"],["value","Índice de volume",number],["yoy","Mesmo trimestre do ano anterior (%)",number]]),note("Componentes sem ajuste sazonal. Índices encadeados não são participações nem contribuições ao crescimento; não devem ser somados. Exportações e importações do PIB incluem bens e serviços e diferem dos valores em dólares do módulo externo."));
   }
   const exported=rows.map(r=>{const s=byCode.get(r.code);return {date:r.date,reference_period:s.frequency==="Q"?quarter(r.date):month(r.date),code:r.code,indicator:s.short_name||s.name,frequency:s.frequency,seasonally_adjusted:!!s.seasonally_adjusted,original:r.original,unit:s.unit,qoq_pct:r.qoq_pct??null,mom_pct:r.mom_pct??null,yoy_pct:r.yoy_pct??null,source:s.source,source_url:s.source_url,snapshot_id:data.manifest.snapshot_id};});
-  main.append(details("Ver histórico em tabela",table(exported.filter(r=>r.code===code),[["reference_period","Referência"],["original","Índice",number],[spec.frequency==="Q"&&spec.seasonally_adjusted?"qoq_pct":spec.seasonally_adjusted?"mom_pct":"yoy_pct","Variação (%)",number]])));
+  main.append(details("Ver histórico em tabela",table(exported.filter(r=>r.code===code),[["reference_period","Referência"],["original","Índice",number],[state["activity-metric"],data.labels[state["activity-metric"]],number]])));
   main.append(download("Baixar crescimento e atividade · CSV",exported,"crescimento-atividade.csv"));
   main.append(note("Excel disponível no Explorador. Índices já medem volume; não aplicamos nova deflação pelo IPCA. Histórico reconsultado integralmente para incorporar revisões."));
   main.append(details("Fontes — crescimento e atividade",...specs.map(s=>el("p",{},link(`${s.short_name||s.name} · SGS ${s.code}`,s.source_url)))));
