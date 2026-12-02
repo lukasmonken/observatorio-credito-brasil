@@ -460,7 +460,7 @@ test("Setor externo: déficit, acumulados, referência, CSV e celular", async ({
   await page.route("**/site.json", route=>route.fulfill({json:{...config,data:name,sha256:hash}}));
   await page.route("**/"+name, route=>route.fulfill({body,contentType:"application/json"}));
   await page.goto("#external");
-  await expect(page.locator(".external-kpis .kpi")).toHaveCount(6);
+  await expect(page.locator(".external-kpis .kpi")).toHaveCount(7);
   await expect(page.locator(".external-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#external-reference").selectOption("2026-01-01");
   await expect(page.locator(".external-kpis .kpi").last()).toContainText("-10,00 US$ milhões");
@@ -503,7 +503,7 @@ test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) =
   await page.route("**/site.json",r=>r.fulfill({json:{...config,data:name,sha256:hash}}));
   await page.route("**/"+name,r=>r.fulfill({body,contentType:"application/json"}));
   await page.goto("#activity");
-  await expect(page.locator(".external-kpis .kpi")).toHaveCount(6);
+  await expect(page.locator(".external-kpis .kpi")).toHaveCount(7);
   await expect(page.locator(".external-kpis")).toContainText("2º tri/2026");
   await expect(page.locator("#activity-code")).toHaveValue("22109");
   await expect(page.locator("#activity-metric")).toHaveValue("qoq_pct");
@@ -512,6 +512,15 @@ test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) =
   await page.locator("#activity-code").selectOption("21859");
   await expect(page.locator("#activity-metric option[value=qoq_pct]")).toHaveCount(0);
   await page.locator("#activity-metric").selectOption("yoy_pct");
+  await page.locator("#activity-code").selectOption("24364");
+  await expect(page.locator("#activity-metric")).toHaveValue("mom_pct");
+  await page.locator("#activity-code").selectOption("24363");
+  await expect(page.locator("#activity-metric")).toHaveValue("yoy_pct");
+  await expect(page.locator(".external-kpis")).toContainText("IBC-Br · mesmo mês do ano anterior");
+  await expect.poll(()=>page.locator(".js-plotly-plot").evaluate(n=>n.data[0].y.at(-1))).toBe(4);
+  await page.locator("#activity-metric").selectOption("mom_pct");
+  await page.getByText("Ver histórico em tabela", {exact:true}).click();
+  await expect(page.locator("main details[open] table")).toContainText("Variação mensal (%)");
   await page.locator("#activity-quarter").selectOption("2025-01-01");
   await expect(page.locator("main table").first()).toContainText("Consumo das famílias");
   const pending=page.waitForEvent("download");
