@@ -16,7 +16,7 @@ def specs():
 
 def test_activity_concepts():
     entries=specs()
-    assert len(entries)==14
+    assert len(entries)==15
     for s in entries:
         assert s['refresh_full_history']
         assert 'real' not in s['allowed_transforms']
@@ -110,3 +110,13 @@ def test_activity_dashboard(monkeypatch):
     assert not app.exception
     assert 'Variação trimestral (%)' not in app.selectbox[1].options
     st.cache_data.clear()
+
+
+def test_ibc_annual_uses_observed_series_and_calendar():
+    entries = {s['code']: s for s in specs()}
+    assert entries[24363]['seasonally_adjusted'] is False
+    assert entries[24364]['seasonally_adjusted'] is True
+    observed = pd.DataFrame({'date': pd.to_datetime(['2024-01-01', '2024-03-01', '2025-01-01', '2025-02-01']), 'value': [100, 110, 120, 130]})
+    result = indicators(monthly(observed, entries[24363], date(2025, 3, 1)), entries[24363])
+    assert result.loc['2025-01-01', 'yoy_pct'] == pytest.approx(20)
+    assert pd.isna(result.loc['2025-02-01', 'yoy_pct'])
