@@ -114,7 +114,9 @@ Critérios de aceite: reconciliar amostras com o IFData oficial; validar unidade
 
 Seis cartões com referências próprias: PIB trimestral com ajuste sazonal (variação trimestral), IPCA em 12 meses, Meta Selic no fim do mês concluído, desocupação no trimestre móvel, dólar médio mensal e saldo mensal de bens do balanço de pagamentos. Inclui histórico selecionável, exportação de imagem, resumo CSV com medida, unidade e fonte, e atalhos aos módulos. Não recua para uma referência anterior quando o cálculo da última observação estiver ausente. Rotas antigas preservadas.
 
-## Revisão de qualidade proposta
+## Revisão de qualidade — ciclo encerrado em 03/12/2026
+
+As sete correções identificadas foram entregues em PRs anteriores e verificadas em conjunto. Fases 4 a 7 reconciliadas e documentadas em [encerramento da revisão](encerramento-qualidade.md). O plano abaixo é preservado como histórico; expansões e riscos residuais mantêm tarefas próprias.
 
 O trabalho começa pela investigação de possíveis erros silenciosos nas séries. As seis hipóteses do levantamento precisam de evidência no código e nos dados. Preservar números, filtros, arquivos exportados, URLs e apresentação de ambas as interfaces. Usar branch dedicada e commits pequenos. Mudanças visíveis, dependências, renomeações e cada fase ou lote dependem de aprovação. Registrar código aparentemente obsoleto para decisão posterior.
 
@@ -146,3 +148,7 @@ O carregamento inicial já tem mensagem de falha e opção de tentar novamente. 
 ## Contas públicas — primeira entrega BCB (26/11/2026)
 
 Implementação dos indicadores DBGG (13762), DLSP (4513), primário (5793), nominal (5727) e juros nominais (5760), todos em % do PIB. Página própria com referência comum, histórico, diferenças em p.p., exportação identificada e fontes. [Definições e critérios](contas-publicas.md). Publicação depende da coleta completa e dos testes. Receitas e despesas do Tesouro permanecem pendentes.
+
+## Dependências — acompanhamento
+
+Pendente: atualizar a dependência uuid do ExcelJS e validar exportações, conforme [risco e critérios registrados](encerramento-qualidade.md#riscos-e-tarefas-que-permanecem-abertas).
