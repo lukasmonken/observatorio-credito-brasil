@@ -1,5 +1,7 @@
 # Auditoria técnica — Observatório de Crédito Brasil
 
+> Registro histórico. Para o encerramento do ciclo de revisão de 03/12/2026, consulte [resultados, evidências e riscos atuais](encerramento-qualidade.md). Contagens e descrições de hospedagem abaixo correspondem à data original.
+
 Data: 27/10/2026. Escopo: projeto completo local e pacote Git em `deploy/streamlit`, cuja base anterior era o commit `ed1e114`. A auditoria combina leitura de código, testes offline, análise estática, inspeção de dependências e revisão do diff. Não é um pentest da infraestrutura do Streamlit ou do GitHub.
 
 ## Resumo executivo
