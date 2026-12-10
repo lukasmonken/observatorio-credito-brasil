@@ -56,3 +56,22 @@ python -m coverage report
 ```
 
 O workflow **Verificar aplicação** usa um PostgreSQL descartável para o teste de integração. Em execução local, esse teste usa `TEST_DATABASE_URL`. O histórico de verificações anteriores está na [auditoria técnica](docs/auditoria.md).
+
+## Validação conjunta da interface e dos dados
+
+A [revisão de qualidade de 03/12/2026](docs/encerramento-qualidade.md) relaciona os sete achados corrigidos, testes, referência e pendências. A auditoria de outubro permanece como registro histórico.
+
+Depois de instalar os requisitos Python de atualização e desenvolvimento, use Node 22 atualizado e execute, na raiz:
+
+```bash
+python scripts/build_pages_data.py
+python web/tests/parity.py
+npm --prefix web ci --ignore-scripts
+npm --prefix web test
+npm --prefix web run build
+cd web
+npx playwright install chromium
+npm run test:browser
+```
+
+A preparação do site lê os snapshots versionados; não consulta o BCB nem publica em produção. `python scripts/update_data.py` é uma operação distinta, com acesso às fontes e promoção de dados locais. O teste PostgreSQL requer `TEST_DATABASE_URL` apontando exclusivamente para banco de testes; o CI já provisiona um banco descartável.
