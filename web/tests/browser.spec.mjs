@@ -7,6 +7,7 @@ const pages = [
   "labor",
   "external",
   "activity",
+  "fiscal",
   "credit",
   "composition",
   "comparison",
@@ -271,17 +272,17 @@ for (const width of [1440, 390]) test("Tema escuro preserva filtros e preferênc
   await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#comparisonstart")).toHaveValue("2020-01-01");
   expect(page.url()).toBe(url);
-  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#151515");
+  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#202220");
   await page.locator("#comparison-codes-toggle").click();
   await page.screenshot({ path: `test-results/dark-picker-${width}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("link", {name: "Relações e defasagens", exact: true}).click();
-  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#151515");
+  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#202220");
   await page.getByRole("button", { name: "Ativar modo claro" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#fff");
+  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#ffffff");
   expect(await page.evaluate(() => localStorage.getItem("observatorio-theme"))).toBe("light");
 });
 test("Tema funciona com armazenamento bloqueado", async ({ page }) => {
@@ -656,4 +657,152 @@ test('Inflação ampliada: índices, subitens, localidades e CSV oficial', async
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+for (const [route, filter, value] of [
+  ["labor", "#labor-view", "regional"],
+  ["inflation", "#inflation-metric", "inflation12"],
+]) {
+  test("Ir para os dados preserva foco, análise e histórico em " + route, async ({ page }) => {
+    await page.goto("#panorama");
+    await expect(page.locator("main h2").first()).toHaveText("Panorama Brasil");
+    const previous = page.url();
+    await page.locator('nav a[data-page="' + route + '"]').click();
+    await page.locator(filter).selectOption(value);
+    const selected = page.url();
+    const skip = page.getByRole("link", { name: "Ir para os dados" });
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main")).toBeFocused();
+    await expect(page).toHaveURL(selected);
+    await expect(page.locator(filter)).toHaveValue(value);
+    await page.goBack();
+    await expect(page).toHaveURL(previous);
+  });
+}
+
+test("Link de Trabalho e renda restaura o trimestre e o território", async ({ page, context }) => {
+  await page.goto("#labor?v=1&labor-code=24382");
+  await expect(page.locator("#labor-view")).toHaveValue("national");
+  await expect(page.locator("#labor-code")).toHaveValue("24382");
+  await page.locator("#labor-view").selectOption("regional");
+  await page.locator("#regional-quarter").selectOption({ index: 1 });
+  const quarter = await page.locator("#regional-quarter").inputValue();
+  const other = await context.newPage();
+  for (const [level, count] of [["N2", 5], ["N3", 27]]) {
+    await page.locator("#regional-level").selectOption(level);
+    await page.getByText("Compartilhar análise", { exact: true }).click();
+    const url = await page.locator("#share-url").inputValue();
+    await other.goto(url);
+    await other.reload();
+    await expect(other.locator("#labor-view")).toHaveValue("regional");
+    await expect(other.locator("#regional-quarter")).toHaveValue(quarter);
+    await expect(other.locator("#regional-level")).toHaveValue(level);
+    await expect(other.locator("main tbody tr")).toHaveCount(count);
+  }
+});
+
+test.describe("Acesso público sem JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("oferece acesso direto à base publicada", async ({ page }) => {
+    await page.goto("");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Observatório Econômico do Brasil");
+    // Playwright text locators skip noscript elements. innerText reads the rendered page.
+    await expect.poll(() => page.locator("body").innerText())
+      .toContain("Ative o JavaScript para utilizar os filtros e gráficos");
+    const link = page.getByRole("link", { name: "baixe a base de dados em JSON" });
+    await expect(link).toHaveAttribute("href", /^data-[a-f0-9]{16}\.json$/);
+    const response = await page.request.get(new URL(await link.getAttribute("href"), page.url()).href);
+    expect(response.ok()).toBeTruthy();
+    expect(await response.json()).toBeTruthy();
+  });
+});
+
+test("Crédito/PIB e ICC disponíveis em crédito e no explorador", async ({ page }) => {
+  await page.goto("#credit");
+  await page.locator("#credit-Total-toggle").click();
+  await page.getByLabel("Crédito/PIB — SFN", { exact: true }).check();
+  await page.getByLabel("ICC — custo da carteira", { exact: true }).check();
+  await expect(page.locator(".js-plotly-plot")).toHaveCount(5);
+  for (const [code, unit] of [["20622", "%"], ["25351", "% a.a."]]) {
+    await page.goto("#explorer");
+    await page.locator("#explorer-code").selectOption(code);
+    await page.locator("#explorer-metric").selectOption("original");
+    await expect.poll(() => page.locator(".js-plotly-plot").evaluate(n => n.layout.yaxis.title.text)).toBe(unit);
+    await expect.poll(() => page.locator(".js-plotly-plot").evaluate(n => n.data[0].y.some(v => Number.isFinite(v)))).toBe(true);
+  }
+});
+
+for (const width of [390, 1440]) for (const theme of ["light", "dark"])
+  test("Sistema visual " + width + " " + theme, async ({page}) => {
+    await page.setViewportSize({width, height:900});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.addInitScript(theme => localStorage.setItem("observatorio-theme", theme), theme);
+    await page.goto("#panorama");
+    await expect(page.locator(".panorama-kpis .kpi")).toHaveCount(6);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(1);
+    await expect(page.locator(".panorama-links")).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path:"test-results/panorama-"+width+"-"+theme+".png",fullPage:true});
+    await page.getByRole("link", {name:"Inflação detalhada", exact:true}).click();
+    await expect(page.locator("main h2")).toHaveText("Inflação detalhada");
+    await expect(page.locator("main .error")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path:"test-results/inflacao-"+width+"-"+theme+".png",fullPage:true});
+    await page.getByRole("link", {name:"Panorama Brasil", exact:true}).click();
+    await page.locator(".skip").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main")).toBeFocused();
+    await expect(page.locator("main h2")).toHaveText("Panorama Brasil");
+  });
+
+test("Contas públicas: sinais, referências, unidades e exportação", async ({page}) => {
+  const {readFile} = await import("node:fs/promises"), {createHash} = await import("node:crypto");
+  const config = JSON.parse(await readFile(new URL("../generated/site.json",import.meta.url),"utf8"));
+  const payload = JSON.parse(await readFile(new URL("../generated/"+config.data,import.meta.url),"utf8"));
+  payload.catalog = JSON.parse(await readFile(new URL("../../catalog.json",import.meta.url),"utf8"));
+  const specs = payload.catalog.filter(s=>s.classification==="Contas públicas");
+  payload.rows = payload.rows.filter(r=>!specs.some(s=>s.code===r.code));
+  for (const s of specs) for (const [i,date] of ["2025-01-01","2025-02-01"].entries())
+    payload.rows.push({code:s.code,date,original:s.code===5760 && i===1?null:s.code===5793?(i===0?-2:3):s.fiscal_basis==="stock"?75:8,diff_pp:i===1?5:null,diff12_pp:null});
+  payload.manifest.rows=payload.rows.length;payload.manifest.series=payload.catalog.length;
+  const body=JSON.stringify(payload),hash=createHash("sha256").update(body).digest("hex"),file="data-"+hash.slice(0,16)+".json";
+  await page.route("**/site.json",r=>r.fulfill({json:{...config,data:file,sha256:hash}}));
+  await page.route("**/"+file,r=>r.fulfill({body,contentType:"application/json"}));
+  await page.goto("#fiscal");
+  await expect(page.locator(".fiscal-kpis .kpi")).toHaveCount(5);
+  const primary=page.locator(".fiscal-kpis .kpi").filter({hasText:"Resultado primário"});
+  await expect(primary).toContainText("3,00 % do PIB");
+  await expect(primary).toContainText("Déficit");
+  await expect(page.locator(".fiscal-kpis .kpi").last()).toContainText("Indisponível nesta referência");
+  await page.locator("#fiscal-reference").selectOption("2025-01-01");
+  await expect(primary).toContainText("-2,00 % do PIB");
+  await expect(primary).toContainText("Superávit");
+  await page.locator("#fiscal-code").selectOption("5793");
+  await expect(page.locator("#fiscal-metric option")).toHaveCount(3);
+  await expect(page.locator("#fiscal-metric option[value=sum12]")).toHaveCount(0);
+  await page.locator("#fiscal-metric").selectOption("diff_pp");
+  await expect.poll(()=>page.locator(".js-plotly-plot").evaluate(n=>n.layout.yaxis.title.text)).toBe("p.p.");
+  await page.reload();
+  await expect(page.locator("#fiscal-reference")).toHaveValue("2025-01-01");
+  await expect(page.locator("#fiscal-code")).toHaveValue("5793");
+  await expect(page.locator("#fiscal-metric")).toHaveValue("diff_pp");
+  const downloading=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Baixar contas públicas · CSV",exact:true}).click();
+  const csvText=await readFile(await(await downloading).path(),"utf8");
+  expect(csvText).toContain("-2");
+  expect(csvText).toContain("% do PIB");
+  expect(csvText).toContain("Fluxo acumulado em 12 meses");
+  expect(csvText).toContain("Governo geral");
+  expect(csvText).toContain(payload.manifest.snapshot_id);
+  await page.locator("#fiscal-metric").selectOption("original");
+  await expect(page.locator(".js-plotly-plot")).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:"test-results/contas-publicas-desktop.png",fullPage:true});
+  await page.locator("#theme-toggle").click();
+  await expect(page.locator("main .error")).toHaveCount(0);
+  await page.screenshot({path:"test-results/contas-publicas-dark.png",fullPage:true});
+  await page.locator("#fiscalstart").fill("2025-02-01");
+  await page.locator("#fiscalend").fill("2025-01-01");
+  await expect(page.getByRole("alert")).toContainText("Selecione um período válido");
 });
