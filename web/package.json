@@ -10,10 +10,10 @@
   },
   "dependencies": {
     "exceljs": "4.4.0",
-    "plotly.js-basic-dist-min": "4.2.0"
+    "plotly.js-basic-dist-min": "4.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.64.1",
+    "@playwright/test": "1.65.2",
     "esbuild": "0.28.2"
   }
 }
