@@ -118,6 +118,30 @@ def test_cobertura_publicada_reconcilia_com_as_observacoes():
         start, end = first.date().isoformat(), last.date().isoformat()
         assert (summary.first_date, summary.last_date) == (start, end), code
         assert item["coverage_observed"] == {"start": start, "end": end}, code
-        assert item["months"] == summary.observed_months == rows.original.count(), code
-        assert summary.missing_months == rows.original.isna().sum(), code
+        observed, missing = rows.original.count(), rows.original.isna().sum()
+        assert item["months"] == observed, code  # Historical catalog key counts observations.
+        if "period_unit" in coverage.columns:
+            quarterly = item["frequency"] == "Q"
+            assert summary.period_unit == ("trimestre" if quarterly else "mês"), code
+            assert (summary.observed_periods, summary.missing_periods) == (observed, missing), code
+        if "period_unit" in coverage.columns and item["frequency"] == "Q":
+            assert pd.isna(summary.observed_months) and pd.isna(summary.missing_months), code
+        else:
+            assert (summary.observed_months, summary.missing_months) == (observed, missing), code
         assert summary.unit == item["unit"] and rows.unit.eq(item["unit"]).all(), code
+
+
+def test_ultima_observacao_publicada_de_cada_serie():
+    pointer = (ROOT / "data/processed/latest.json").read_text()
+    frame, _, _, manifest = load_snapshot(ROOT, pointer=pointer)
+    path = ROOT / json.loads(pointer)["path"] / "latest.csv"
+    latest = pd.read_csv(path, parse_dates=["date"]).set_index("code", verify_integrity=True)
+    expected = (frame.dropna(subset=["original"]).sort_values("date")
+                .drop_duplicates("code", keep="last").set_index("code"))
+    assert set(latest.index) == set(expected.index) == set(frame.code)
+    for code, row in expected.iterrows():
+        exported = latest.loc[code]
+        assert exported.date == row.date, code
+        assert exported.unit == row.unit, code
+        assert exported.run_id == manifest["snapshot_id"], code
+        assert exported.value == pytest.approx(row.original, rel=1e-12, abs=1e-12), code
