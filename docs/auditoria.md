@@ -1,5 +1,7 @@
 # Auditoria técnica — Observatório de Crédito Brasil
 
+> Registro histórico. Para o encerramento do ciclo de revisão de 03/12/2026, consulte [resultados, evidências e riscos atuais](encerramento-qualidade.md). Contagens e descrições de hospedagem abaixo correspondem à data original.
+
 Data: 27/10/2026. Escopo: projeto completo local e pacote Git em `deploy/streamlit`, cuja base anterior era o commit `ed1e114`. A auditoria combina leitura de código, testes offline, análise estática, inspeção de dependências e revisão do diff. Não é um pentest da infraestrutura do Streamlit ou do GitHub.
 
 ## Resumo executivo
@@ -135,7 +137,7 @@ A captura ampla de exceções por série foi mantida deliberadamente: a coleta d
 8. **P3 — Tipagem e estrutura:** não transformei toda a aplicação em código estritamente tipado nem dividi todas as páginas em módulos. A modularidade atual serve ao escopo; refatoração extensa aumentaria o diff sem corrigir um defeito demonstrado.
 9. **P3 — Ferramentas auxiliares e testes:** o caminho feliz completo do empacotador, o construtor de catálogo e a CLI merecem maior cobertura. Não foi criada cobertura artificial apenas para elevar o percentual.
 
-A recarga via CLI continua podendo publicar snapshot parcial com alerta, como já era documentado. O job público diário exige sucesso das 24 séries. Essa diferença é intencional e foi preservada.
+A recarga via CLI continua podendo publicar snapshot parcial com alerta, como já era documentado. Na data desta auditoria, o job público diário exigia sucesso das 24 séries então configuradas. A regra acompanha o catálogo de cada execução. Essa diferença é intencional e foi preservada.
 
 ## Avaliação final
 

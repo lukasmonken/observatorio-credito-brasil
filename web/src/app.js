@@ -30,6 +30,7 @@ const pages = [
   ["labor", "Trabalho e renda"],
   ["external", "Setor externo e câmbio"],
   ["activity", "Crescimento e atividade"],
+  ["fiscal", "Contas públicas"],
   ["comparison", "Comparação em base 100"],
   ["family", "Famílias e inadimplência"],
   ["explorer", "Explorador de indicadores"],
@@ -517,9 +518,11 @@ function panorama() {
   const cards = el("div", {class:"kpis panorama-kpis"});
   for (const row of rows) {
     const card = metric(row.label, finite(row.value) ? `${number(row.value, row.code === 3698 ? 4 : 2)} ${row.unit}` : "Indisponível", referenceLabel(row.date,row.period));
-    card.append(note(row.description), note(`${row.source} · SGS ${row.code}`));
-    if (row.source_url) card.append(link("Consultar fonte",row.source_url));
-    card.append(el("p",{},el("a",{href:`#${row.page}`},`Abrir ${row.module}`)));
+    card.append(el("p", {class:"note panorama-description"}, row.description), el("p", {class:"panorama-source"}, `${row.source} · SGS ${row.code}`));
+    const links = el("div", {class:"panorama-links"});
+    if (row.source_url) links.append(link("Consultar fonte", row.source_url));
+    links.append(el("a", {href:`#${row.page}`}, `Abrir ${row.module}`));
+    card.append(links);
     cards.append(card);
   }
   main.append(cards, note(`Data-base da coleta: ${data.manifest.as_of.slice(0,10).split("-").reverse().join("/")}. Data de coleta e período de referência são informações diferentes.`));
@@ -641,7 +644,7 @@ function credit() {
   const available = data.catalog.filter(
     (s) =>
       s.segment === state.segment &&
-      ["Juros", "Spread", "Estoque", "Concessões"].includes(s.classification),
+      ["Juros", "Spread", "Estoque", "Concessões", "Crédito/PIB", "Custo do crédito"].includes(s.classification),
   );
   const palette = Object.fromEntries(
       available.map((s, i) => [s.code, colors[i % colors.length]]),
@@ -656,6 +659,9 @@ function credit() {
     ),
     period("credit"),
   );
+  if (state.segment === "Total") {
+    main.append(note("Crédito/PIB relaciona o saldo do SFN ao PIB nominal acumulado em 12 meses. O ICC mede o custo da carteira ativa, incluindo contratos anteriores; juros de novas concessões medem os contratos do período."));
+  }
   const rows = filtered("credit", data.rows),
     selected = state[key].map(Number);
   if (!rows.length) {
@@ -752,6 +758,48 @@ function activity() {
   main.append(details("Fontes — crescimento e atividade",...specs.map(s=>el("p",{},link(`${s.short_name||s.name} · SGS ${s.code}`,s.source_url)))));
 }
 
+
+function fiscal() {
+  const specs = data.catalog.filter(s => s.classification === "Contas públicas");
+  const codes = specs.map(s => s.code), all = data.rows.filter(r => codes.includes(r.code));
+  main.append(note("Banco Central do Brasil · Todos os níveis estão em % do PIB. Dívidas são estoques; resultados e juros são fluxos acumulados em 12 meses."));
+  if (!all.length) { main.append(message("Contas públicas ainda indisponíveis nesta coleta. Aguarde a atualização dos dados.")); return; }
+  main.append(period("fiscal", all));
+  const rows = filtered("fiscal", all);
+  if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
+  const months = [...new Set(rows.map(r => r.date))].sort().reverse();
+  main.append(select("fiscal-reference", "Referência do resumo", months.map(d => [d, month(d)]), months[0]));
+  const ref = state["fiscal-reference"];
+  for (const [basis, title, className] of [["stock", "Dívidas · estoque na referência", "grid2"], ["flow12", "Resultados e juros · acumulados em 12 meses", "external-kpis"]]) {
+    main.append(el("h3", {}, title));
+    const cards = el("div", {class:"kpis fiscal-kpis " + className});
+    for (const s of specs.filter(s => s.fiscal_basis === basis)) {
+      const r = rows.find(r => r.code === s.code && r.date === ref);
+      const valid = finite(r?.original);
+      const sign = valid && [5793,5727].includes(s.code) ? (r.original > 0 ? " · Déficit" : r.original < 0 ? " · Superávit" : " · Equilíbrio") : "";
+      cards.append(metric(s.short_name, valid ? number(r.original) + " % do PIB" : "—", month(ref) + " · " + s.segment + sign + (valid ? "" : " · Indisponível nesta referência")));
+    }
+    main.append(cards);
+  }
+  main.append(note("Nos resultados primário e nominal, positivo indica déficit e negativo indica superávit. Os sinais do BCB são preservados. — indica ausência de dado, não zero."),
+    note("DBGG e DLSP têm abrangências diferentes. Sua diferença não representa diretamente os ativos públicos. Juros em % do PIB não são uma taxa de juros em % ao ano."));
+  const controls = el("div", {class:"filters labor-filters"});
+  controls.append(select("fiscal-code", "Indicador do histórico", specs.map(s => [s.code, s.short_name]), 13762));
+  const code = Number(state["fiscal-code"]), spec = byCode.get(code);
+  controls.append(select("fiscal-metric", "Medida do histórico", spec.allowed_transforms.map(m => [m, m === "original" ? "Nível (% do PIB)" : data.labels[m]]), "original"));
+  main.append(controls);
+  const measure = state["fiscal-metric"];
+  chart(main, [code], measure, rows, spec.short_name + " · " + (measure === "original" ? "% do PIB" : "Variação em p.p. do PIB"));
+  main.append(note(spec.description), note("Diferenças em pontos percentuais comparam o nível com o mês anterior ou com 12 meses antes. As janelas de 12 meses se sobrepõem; não são resultados isolados de cada mês."));
+  main.append(details("Ver histórico em tabela", table(rows.filter(r => r.code === code), [["date","Referência",month],[measure,measure === "original" ? "% do PIB" : "p.p. do PIB",number]])));
+  const exported = rows.map(r => {
+    const s = byCode.get(r.code);
+    return {date:r.date,code:r.code,indicator:s.short_name,value:r.original,unit:"% do PIB",reference_basis:s.fiscal_basis === "stock" ? "Estoque na referência" : "Fluxo acumulado em 12 meses",scope:s.segment,monthly_change_pp:r.diff_pp ?? null,annual_change_pp:r.diff12_pp ?? null,change_unit:"p.p. do PIB",sign_convention:[5793,5727].includes(s.code) ? "Positivo: déficit; negativo: superávit" : "Valor original BCB",source:s.source,source_url:s.source_url,snapshot_id:data.manifest.snapshot_id};
+  });
+  main.append(download("Baixar contas públicas · CSV", exported, "contas-publicas.csv"),
+    details("Fontes e metodologia — contas públicas", note("Histórico oficial atualizado integralmente para incorporar revisões. Resultado primário pelo critério de caixa; juros por competência. Resultado nominal inclui primário e juros. Receitas e despesas do Governo Central serão integradas em uma etapa posterior, com fonte e abrangência próprias."), ...specs.map(s => el("p",{},link(s.short_name + " · SGS " + s.code,s.source_url))), link("Manual de Estatísticas Fiscais do BCB","https://www.bcb.gov.br/content/estatisticas/Documents/notas_metodologicas/estatisticas-fiscais/estatisticasfiscais.pdf")));
+}
+
 function external() {
   const specs = data.catalog.filter(s => s.classification === "Setor externo e câmbio");
   const codes = specs.map(s => s.code), all = data.rows.filter(r => codes.includes(r.code));
@@ -786,7 +834,31 @@ function external() {
   main.append(details("Fontes e metodologia — setor externo", note("Valores em dólares correntes, sem deflação pelo IPCA. Reservas não medem apenas compras e vendas de moeda: seus valores também variam com preços dos ativos e taxas de câmbio. Câmbio mensal não representa cotação em tempo real. O histórico é atualizado integralmente para incorporar revisões."), ...specs.map(s => el("p", {}, link(`${s.short_name || s.name} · SGS ${s.code}`, s.source_url)))));
 }
 
+function regionalLabor() {
+  const series = data.regional_labor || [];
+  const brazil = series.find(row => row.level === "N1");
+  main.append(el("h2", {}, "Desocupação por estado e região"));
+  if (!brazil) { main.append(message("Dados regionais indisponíveis nesta coleta.")); return; }
+  const periods = Object.keys(brazil.rates).sort().reverse();
+  const quarter = q => q.slice(-1) + "º trimestre de " + q.slice(0, 4);
+  const controls = el("div", {class: "filters labor-filters"});
+  controls.append(select("regional-quarter", "Trimestre de referência", periods.map(q => [q, quarter(q)]), periods[0]),
+    select("regional-level", "Recorte territorial", [["N2", "Grandes regiões"], ["N3", "Unidades da Federação"]], "N2"));
+  const q = state["regional-quarter"], level = state["regional-level"], national = brazil.rates[q];
+  const source = "https://sidra.ibge.gov.br/tabela/4099";
+  const rows = series.filter(row => row.level === level).map(row => ({
+    localidade: row.name, trimestre: quarter(q), taxa: row.rates[q], brasil: national,
+    diferenca_pp: Number((row.rates[q] - national).toFixed(1)), fonte: source,
+  })).sort((a, b) => b.taxa - a.taxa || a.localidade.localeCompare(b.localidade, "pt-BR"));
+  main.append(controls, note("Brasil: " + number(national) + "% no " + quarter(q) + ". Percentual da força de trabalho de 14 anos ou mais. Cada comparação usa o mesmo trimestre civil."),
+    table(rows, [["localidade", "Localidade"], ["taxa", "Desocupação (%)", number], ["diferenca_pp", "Diferença para o Brasil (p.p.)", number]]),
+    download("Baixar comparação territorial · CSV", rows, "desocupacao-regional.csv"),
+    link("Fonte: IBGE · PNAD Contínua trimestral · tabela 4099", source));
+}
+
 function labor() {
+  main.append(select("labor-view", "Visão do trabalho e renda", [["national", "Indicadores nacionais"], ["regional", "Desocupação por estado e região"]], "national"));
+  if (state["labor-view"] === "regional") { regionalLabor(); return; }
   const specs = data.catalog.filter(s => s.classification === "Trabalho e renda");
   const codes = specs.map(s => s.code), all = data.rows.filter(r => codes.includes(r.code));
   main.append(note("Brasil · IBGE / PNAD Contínua, distribuído pelo BCB/SGS. Cada referência é um trimestre móvel: os três meses terminados no mês indicado. Sem ajuste sazonal."));
@@ -1749,6 +1821,7 @@ function render() {
       labor,
       external,
       activity,
+      fiscal,
       comparison,
       credit,
       composition,
@@ -1883,8 +1956,18 @@ themeButton.addEventListener("click", () => {
   syncThemeButton();
   render();
 });
-for (const [key, label] of pages)
-  document.getElementById("nav").append(el("a", { href: "#" + key, "data-page": key }, label));
+const navSections = {panorama: "Visão do Brasil", credit: "Indicadores", comparison: "Análises", revisions: "Sobre os dados"};
+for (const [key, label] of pages) {
+  const nav = document.getElementById("nav");
+  if (navSections[key]) nav.append(el("span", {class:"nav-section", "aria-hidden":"true"}, navSections[key]));
+  nav.append(el("a", { href: "#" + key, "data-page": key }, label));
+}
+document.querySelector(".skip").addEventListener("click", (event) => {
+  // The hash stores the analysis and its filters. Move focus within this page.
+  event.preventDefault();
+  main.focus();
+  main.scrollIntoView({ block: "start" });
+});
 window.addEventListener("hashchange", () => {
   const restored = readShare(location.hash);
   for (const key of pageKeys[restored.page]) delete state[key];
