@@ -753,7 +753,10 @@ function activity() {
     main.append(table(summary,[["name","Componente"],["value","Índice de volume",number],["yoy","Mesmo trimestre do ano anterior (%)",number]]),note("Componentes sem ajuste sazonal. Índices encadeados não são participações nem contribuições ao crescimento; não devem ser somados. Exportações e importações do PIB incluem bens e serviços e diferem dos valores em dólares do módulo externo."));
   }
   const exported=rows.map(r=>{const s=byCode.get(r.code);return {date:r.date,reference_period:s.frequency==="Q"?quarter(r.date):month(r.date),code:r.code,indicator:s.short_name||s.name,frequency:s.frequency,seasonally_adjusted:!!s.seasonally_adjusted,original:r.original,unit:s.unit,ma3:r.ma3??null,qoq_pct:r.qoq_pct??null,mom_pct:r.mom_pct??null,yoy_pct:r.yoy_pct??null,source:s.source,source_url:s.source_url,snapshot_id:data.manifest.snapshot_id};});
-  main.append(details("Ver histórico em tabela",table(exported.filter(r=>r.code===code),[["reference_period","Referência"],["original","Índice",number],[state["activity-metric"],data.labels[state["activity-metric"]],number]])));
+  const measure = state["activity-metric"];
+  const columns = [["reference_period", "Referência"], ["original", "Índice", number]];
+  if (measure !== "original") columns.push([measure, data.labels[measure], number]);
+  main.append(details("Ver histórico em tabela", table(exported.filter(r => r.code === code), columns)));
   main.append(download("Baixar crescimento e atividade · CSV",exported,"crescimento-atividade.csv"));
   main.append(note("Excel disponível no Explorador. Índices já medem volume; não aplicamos nova deflação pelo IPCA. Histórico reconsultado integralmente para incorporar revisões."));
   main.append(details("Fontes — crescimento e atividade",...specs.map(s=>el("p",{},link(`${s.short_name||s.name} · SGS ${s.code}`,s.source_url)))));

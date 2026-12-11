@@ -496,7 +496,7 @@ test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) =
   payload.rows=payload.rows.filter(r=>!specs.some(s=>s.code===r.code));
   for(const s of specs) for(let i=0;i<(s.frequency==="Q"?10:28);i++) {
     const n=i*(s.frequency==="Q"?3:1), year=2024+Math.floor(n/12), month=String(n%12+1).padStart(2,"0");
-    payload.rows.push({code:s.code,date:`${year}-${month}-01`,reference_period:s.frequency==="Q"?`${Math.floor((n%12)/3)+1}º tri/${year}`:`${month}/${year}`,original:100+i,qoq_pct:i?1:null,mom_pct:i?1:null,yoy_pct:i>=4?4:null});
+    payload.rows.push({code:s.code,date:`${year}-${month}-01`,reference_period:s.frequency==="Q"?`${Math.floor((n%12)/3)+1}º tri/${year}`:`${month}/${year}`,original:100+i,qoq_pct:i?1:null,mom_pct:i?1:null,yoy_pct:i>=(s.frequency==="Q"?4:12)?(s.code===24364?9:4):null});
   }
   payload.manifest.rows=payload.rows.length;payload.manifest.series=payload.catalog.length;
   const body=JSON.stringify(payload),hash=createHash("sha256").update(body).digest("hex"),name=`data-${hash.slice(0,16)}.json`;
@@ -516,11 +516,16 @@ test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) =
   await expect(page.locator("#activity-metric")).toHaveValue("mom_pct");
   await page.locator("#activity-code").selectOption("24363");
   await expect(page.locator("#activity-metric")).toHaveValue("yoy_pct");
-  await expect(page.locator(".external-kpis")).toContainText("IBC-Br · mesmo mês do ano anterior");
+  const annual = page.locator(".external-kpis .kpi").filter({hasText:"IBC-Br · mesmo mês do ano anterior"});
+  await expect(annual.locator(".value")).toHaveText("4,00 %");
+  await expect(annual.locator("small")).toContainText("Sem ajuste sazonal");
   await expect.poll(()=>page.locator(".js-plotly-plot").evaluate(n=>n.data[0].y.at(-1))).toBe(4);
   await page.locator("#activity-metric").selectOption("mom_pct");
   await page.getByText("Ver histórico em tabela", {exact:true}).click();
   await expect(page.locator("main details[open] table")).toContainText("Variação mensal (%)");
+  await page.locator("#activity-metric").selectOption("original");
+  await page.getByText("Ver histórico em tabela", {exact:true}).click();
+  await expect(page.locator("main details[open] table tr").first().locator("th")).toHaveCount(2);
   await page.locator("#activity-quarter").selectOption("2025-01-01");
   await expect(page.locator("main table").first()).toContainText("Consumo das famílias");
   const pending=page.waitForEvent("download");
