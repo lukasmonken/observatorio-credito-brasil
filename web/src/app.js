@@ -18,6 +18,9 @@ import {
   pearson,
   compareCollections,
   lastChanges,
+  latestMonthlyReading,
+  changeCount,
+  columnLabel,
   health,
   seriesFreshness,
   csv,
@@ -62,6 +65,9 @@ const localTime = (value) =>
       })
     : "Não registrado";
 const currentPage = () => readShare(location.hash).page;
+function announce(text) {
+  document.getElementById("page-status").textContent = text;
+}
 function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attributes)) {
@@ -135,6 +141,11 @@ function select(key, label, options, initial) {
     "aria-label": label,
     onchange: (e) => {
       state[key] = e.target.value;
+      // Os downloads consultam este valor no clique. Não reconstruir o painel.
+      if (key === "csv-profile") {
+        announce("Formato CSV selecionado. " + e.target.selectedOptions[0].text);
+        return;
+      }
       if (key === "activity-code") delete state["activity-metric"];
       render();
     },
@@ -453,7 +464,7 @@ function chart(
     ),
     plot = el(
       "div",
-      { class: "chart", "aria-label": title || "Gráfico de séries" },
+      { class: "chart", role: "group", "aria-label": "Gráfico · " + (title || specs.map(s => s.name).join(" · ")) },
       "Carregando gráfico…",
     );
   box.append(plot);
@@ -483,6 +494,7 @@ function chart(
           ),
         );
     });
+  return { box, plot };
 }
 const eventColumns = [
   ["code", "SGS"],
@@ -537,41 +549,84 @@ function panorama() {
   main.append(details("Como ler o panorama",note("Cada cartão usa a última observação original disponível da série. Se o cálculo dessa referência estiver indisponível, o cartão não recua silenciosamente para um valor antigo. Ausências não são zeros. As unidades e os períodos não devem ser somados ou comparados diretamente."), note("O histórico mantém a medida do cartão e inclui todas as referências da base. Para filtros, outras medidas e Excel, abra o módulo correspondente ou o Explorador de indicadores.")));
   collectionBulletin();
 }
+function overviewChart(parent, code, metricName, title, column) {
+  const rows = series.get(code) || [];
+  const { box, plot } = chart(parent, [code], metricName, rows, title);
+  const reading = latestMonthlyReading(rows, metricName);
+  const id = "reading-" + code;
+  const summary = el("p", { class: "chart-reading", id });
+  if (reading) {
+    const { latest, previous } = reading;
+    summary.append(el("strong", {}, number(latest[metricName]) + "%"), " em " + month(latest.date));
+    if (previous)
+      summary.append(`, ante ${number(previous[metricName])}% em ${month(previous.date)}`);
+    else summary.append(" · Sem comparação com o mês anterior");
+  } else {
+    summary.append("Sem valores disponíveis no período.");
+  }
+  plot.setAttribute("aria-describedby", id);
+  const history = el("details", { class: "chart-history" },
+    el("summary", { "aria-label": "Ver histórico em tabela · " + title }, "Ver histórico em tabela"));
+  // A tabela já está na ordem de foco ao abrir o painel, mesmo sem Plotly.
+  const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const grid = el("table", {},
+    el("caption", {}, title + " · SGS " + code),
+    el("thead", {}, el("tr", {},
+      el("th", { scope: "col" }, "Referência"),
+      el("th", { scope: "col", class: "numeric" }, column + " (%)"))),
+    el("tbody", {}, [...rows].reverse().map(row => el("tr", {},
+      el("th", { scope: "row" }, month(row.date)),
+      el("td", { class: "numeric" }, finite(row[metricName]) ? percent.format(row[metricName]) : "Sem valor")))));
+  history.append(
+    el("div", { class: "table-wrap", role: "region", tabindex: 0, "aria-label": "Histórico mensal · " + title }, grid),
+    el("a", {
+      href: shareHash("explorer", { "explorer-code": String(code), "explorer-metric": metricName }),
+      "aria-label": "Abrir no Explorador · " + title,
+    }, "Abrir no Explorador"),
+  );
+  plot.before(summary, history);
+  box.classList.add("overview-chart");
+}
+
+const overviewIndicators = [
+  [432, "Meta Selic", "Taxa básica anual definida pelo Copom. O cartão mostra a meta em vigor no fim do último mês fechado."],
+  [21084, "Inadimplência PF", "Parcela da carteira de crédito de pessoas físicas com pelo menos uma prestação em atraso há mais de 90 dias."],
+  [29037, "Endividamento", "Saldo das dívidas das famílias com o sistema financeiro em relação à renda acumulada nos últimos 12 meses."],
+  [29034, "Comprometimento de renda", "Parcela da renda mensal das famílias destinada aos pagamentos previstos das dívidas. Média móvel de três meses com ajuste sazonal."],
+];
+
 function overview() {
-  const kpis = el("div", { class: "kpis" });
-  for (const [code, label] of [
-    [432, "Meta Selic"],
-    [21084, "Inadimplência PF"],
-    [29037, "Endividamento"],
-    [29034, "Comprometimento de renda"],
-  ]) {
-    const row = series
-      .get(code)
-      ?.filter((r) => finite(r.original))
-      .at(-1);
-    if (row)
-      kpis.append(
-        metric(
-          label,
-          `${number(row.original)} ${byCode.get(code).unit}`,
-          `Referência ${month(row.date)} · ${finite(row.diff_pp) ? number(row.diff_pp) + " p.p. no mês · " : ""}SGS ${code}`,
-        ),
-      );
+  const kpis = el("div", { class: "kpis overview-kpis" });
+  for (const [code, label, definition] of overviewIndicators) {
+    const row = series.get(code)?.findLast(r => finite(r.original));
+    const id = "indicator-" + code;
+    kpis.append(el("article", { class: "kpi", "aria-labelledby": id },
+      el("h3", { id, class: "label" }, label),
+      el("div", { class: "value" }, row ? `${number(row.original)} ${byCode.get(code).unit}` : "Sem dados"),
+      el("small", {}, row ? `Referência ${month(row.date)} · SGS ${code}` : `SGS ${code}`),
+      el("small", {}, finite(row?.diff_pp)
+        ? `${row.diff_pp > 0 ? "+" : ""}${number(row.diff_pp)} p.p. no mês`
+        : "Sem variação disponível"),
+      el("details", { class: "indicator-help" },
+        el("summary", { "aria-label": "Como interpretar · " + label }, "Como interpretar"),
+        el("p", {}, definition),
+        el("p", {}, "Pontos percentuais (p.p.) medem a diferença entre taxas. Passar de 10% para 11% é subir 1 p.p."),
+        el("a", {
+          href: shareHash("dictionary", { "dictionary-code": String(code) }),
+          "aria-label": "Ver no Dicionário · " + label,
+        }, "Ver no Dicionário"))));
   }
   main.append(kpis);
-  collectionBulletin();
   const changed = lastChanges(data.history, data.history_meta),
     box = details("O que mudou na última atualização");
+  box.className = "overview-changes";
+  box.querySelector("summary").append(" ", el("span", { class: "change-count" }, changeCount(changed)));
   if (!changed)
     box.append(
       message("Esta base ainda não tem comparação com uma coleta anterior."),
     );
   else {
-    box.append(
-      note(
-        `${localTime(changed.detected_at)} · Brasília · ${changed.series_count} indicadores com mudanças`,
-      ),
-    );
+    box.append(note(`${localTime(changed.detected_at)} · Brasília`));
     const metrics = el("div", { class: "kpis" });
     for (const [key, label] of Object.entries(eventLabels))
       metrics.append(metric(label, changed.counts[key]));
@@ -604,22 +659,11 @@ function overview() {
     );
   }
   main.append(box);
+  collectionBulletin();
   const grid = el("div", { class: "grid2" });
   main.append(grid);
-  chart(
-    grid,
-    [20539],
-    "real_yoy_pct",
-    data.rows,
-    "Estoque de crédito · crescimento real em 12 meses",
-  );
-  chart(
-    grid,
-    [21084],
-    "original",
-    data.rows,
-    "Inadimplência · pessoas físicas",
-  );
+  overviewChart(grid, 20539, "real_yoy_pct", "Estoque de crédito · crescimento real em 12 meses", "Crescimento real em 12 meses");
+  overviewChart(grid, 21084, "original", "Inadimplência · pessoas físicas", "Inadimplência PF");
   main.append(
     note(
       "Leitura conjunta: crescimento real do crédito, custo e atrasos. As séries mostram associações históricas; não estabelecem causalidade.",
@@ -1147,7 +1191,7 @@ function explorer() {
     note(
       "O Excel inclui o recorte exibido, unidades, fonte, metodologia e identificação da coleta.",
     ),
-    details("Ver tabela", table(exported)),
+    details("Ver tabela", table(exported, Object.keys(exported[0]).map(key => [key, columnLabel(key)]))),
   );
 }
 const permitted = (spec) =>
@@ -1798,19 +1842,25 @@ function quality() {
 }
 function render() {
   if (!data) return;
+  const page = currentPage();
+  const pageTitle = pages.find(([key]) => key === page)[1];
+  const changedPage = main.dataset.page !== page;
+  const changedData = main.dataset.snapshot !== data.manifest.snapshot_id;
+  main.dataset.page = page;
+  main.dataset.snapshot = data.manifest.snapshot_id;
+  document.title = pageTitle + " · Observatório Econômico do Brasil";
   const active = document.activeElement,
     focus = active?.id,
     position = active?.type === "search" ? active.selectionStart : null;
   for (const node of main.querySelectorAll(".chart"))
     if (chartsPromise) chartsPromise.then((c) => c.dispose(node));
   main.replaceChildren();
-  const page = currentPage();
   for (const a of document.querySelectorAll("nav a")) {
     if (readShare(a.hash).page === page) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   main.append(
-    el("h2", {}, pages.find(([key]) => key === page)[1]),
+    el("h2", { id: "page-heading" }, pageTitle),
     note(
       "As referências variam por indicador. A Selic considera apenas meses concluídos.",
     ),
@@ -1875,6 +1925,12 @@ function render() {
     replacement?.focus({ preventScroll: true });
     if (position != null && replacement?.type === "search")
       replacement.setSelectionRange(position, position);
+  }
+  if (changedPage || changedData) announce(pageTitle + " · Dados carregados.");
+  else if (active?.matches("select, input") && active.type !== "search") {
+    const label = active.getAttribute("aria-label");
+    const value = active.selectedOptions?.[0]?.text || active.value;
+    announce(label && value ? `Dados atualizados. ${label} · ${value}` : "Dados atualizados.");
   }
   updateHealth();
 }
@@ -1979,7 +2035,8 @@ window.addEventListener("hashchange", () => {
   for (const key of pageKeys[restored.page]) delete state[key];
   Object.assign(state, restored.state);
   render();
-  main.focus({ preventScroll: true });
+  main.focus();
+  main.scrollIntoView({ block: "start" });
 });
 load()
   .then(() => render())

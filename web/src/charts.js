@@ -1,6 +1,39 @@
 import { attachExport } from "./chart-export.js";
 import Plotly from "plotly.js-basic-dist-min";
 import { finite } from "./model.js";
+const plotOptions = {
+  responsive: true,
+  displaylogo: false,
+  scrollZoom: false,
+  modeBarButtonsToRemove: ["toImage"],
+  locale: "pt-BR",
+  locales: {
+    "pt-BR": {
+      dictionary: {
+        "Share chart...": "Compartilhar gráfico no Plotly",
+        "Share chart": "Compartilhar gráfico",
+        "This chart will be uploaded to {Plotly Cloud} to create a sharing link. Only you can see it until you change its visibility.":
+          "O gráfico será enviado ao {Plotly Cloud} para criar um link. Só você poderá vê-lo até alterar a visibilidade.",
+        "If you don't have a Plotly Cloud account yet, you'll have a chance to create one.":
+          "Você poderá criar uma conta no Plotly Cloud se ainda não tiver uma.",
+        "This chart will be sent to {serverUrl}.": "O gráfico será enviado para {serverUrl}.",
+        Cancel: "Cancelar",
+        Share: "Compartilhar",
+        Zoom: "Selecionar área para ampliar",
+        Pan: "Mover gráfico",
+        "Zoom in": "Ampliar",
+        "Zoom out": "Reduzir",
+        Autoscale: "Ajustar escala",
+        "Reset axes": "Restaurar eixos",
+        "Box Select": "Selecionar área retangular",
+        "Lasso Select": "Selecionar área à mão livre",
+        "Show closest data on hover": "Exibir ponto mais próximo",
+        "Compare data on hover": "Comparar valores",
+      },
+    },
+  },
+};
+
 function chartLayout() {
   const dark = document.documentElement.dataset.theme === "dark";
   return {
@@ -67,7 +100,7 @@ export async function drawLines(node, series, units, meta = {}) {
           }
         : {}),
     },
-    { responsive: true, modeBarButtonsToRemove: ["toImage"], displaylogo: false, scrollZoom: false },
+    plotOptions,
   );
   attachExport(Plotly, node, node.data, node.layout, meta);
 }
@@ -100,7 +133,7 @@ export async function drawScatter(node, pairs, xunit, yunit, meta = {}) {
       },
       yaxis: { ...layout.yaxis, title: { text: "Y · " + yunit } },
     },
-    { responsive: true, modeBarButtonsToRemove: ["toImage"], displaylogo: false },
+    plotOptions,
   );
   attachExport(Plotly, node, node.data, node.layout, {...meta, scatter:true});
 }
