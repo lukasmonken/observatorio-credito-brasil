@@ -1,0 +1,63 @@
+name: Recuperar coleta do Bacen
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-data.yml']
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bacen-recovery
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      retry_of: ${{ steps.check.outputs.retry_of }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/monitor_update.py
+            /observatorio/__init__.py
+            /observatorio/monitoring.py
+            /observatorio/recovery.py
+            /data/processed/monitoring.json
+      - name: Conferir diagnóstico e execuções da coleta
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          parent=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/update-data.yml/runs?branch=main&per_page=10" |
+            python3 scripts/monitor_update.py recovery)
+          echo "retry_of=$parent" >> "$GITHUB_OUTPUT"
+          if [[ -n "$parent" ]]; then
+            echo "Falha elegível para recuperação — $parent" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nenhuma coleta elegível para recuperação." >> "$GITHUB_STEP_SUMMARY"
+          fi
+  dispatch:
+    needs: check
+    # O push verifica a instalação. A permissão de disparo só é usada se necessário.
+    if: github.event_name != 'push' && needs.check.outputs.retry_of != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Solicitar nova coleta completa na main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY_OF: ${{ needs.check.outputs.retry_of }}
+        run: gh workflow run update-data.yml --repo "$GITHUB_REPOSITORY" --ref main -f "retry_of=$RETRY_OF"

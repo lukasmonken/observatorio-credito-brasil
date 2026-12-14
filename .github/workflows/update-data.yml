@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 22 * * *' # 19h17 em Brasília (UTC-3)
   workflow_dispatch:
+    inputs:
+      retry_of:
+        description: 'Uso interno da recuperação automática. Deixe em branco para uma nova coleta.'
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -33,6 +38,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Registrar início da tentativa
+        id: start
+        env:
+          RETRY_OF: ${{ inputs.retry_of }}
         run: python3 scripts/monitor_update.py start
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -49,7 +57,7 @@ jobs:
         id: collect
         run: python scripts/update_data.py
       - name: Registrar resultado operacional
-        if: always()
+        if: ${{ always() && steps.start.outcome == 'success' }}
         env:
           JOB_STATUS: ${{ job.status }}
           INSTALL_STATUS: ${{ steps.install.outcome }}
@@ -67,7 +75,7 @@ jobs:
           if [ "$JOB_STATUS" = cancelled ]; then status=cancelled; fi
           python3 scripts/monitor_update.py finish --status "$status" --stage "$stage"
       - name: Autorizar publicação da coleta
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
         id: publisher
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
@@ -92,7 +100,7 @@ jobs:
         if: success() && steps.collect.outcome == 'success'
         run: python scripts/build_bulletin.py
       - name: Preservar evidências e diagnóstico
-        if: always()
+        if: ${{ always() && steps.start.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coleta-bacen-${{ github.run_id }}

@@ -126,13 +126,16 @@ class SGSClient:
                         ]
                     all_rows.extend(rows)
                     break
+                except requests.exceptions.SSLError as exc:
+                    # SSLError também herda de ConnectionError.
+                    raise APIError("Falha na conexão TLS com o SGS") from exc
                 except (
                     TransientAPIError,
                     requests.exceptions.Timeout,
                     requests.exceptions.ConnectionError,
                 ) as exc:
                     if attempt + 1 == self.attempts:
-                        raise APIError(
+                        raise TransientAPIError(
                             f"Falha após {self.attempts} tentativas: {exc}"
                         ) from exc
                     log.warning("SGS %s tentativa %s: %s", code, attempt + 1, exc)
