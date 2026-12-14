@@ -9,7 +9,7 @@ from filelock import FileLock
 import pandas as pd
 from sqlalchemy import text
 from .config import ROOT, catalog, database_url
-from .client import SGSClient, ReplayClient
+from .client import SGSClient, ReplayClient, TransientAPIError
 from .db import (
     engine_for,
     initialize,
@@ -331,6 +331,8 @@ def run_pipeline(
                     )
                 except Exception as exc:
                     item = dict(code=code, status="failed", error=str(exc))
+                    if isinstance(client, SGSClient) and isinstance(exc, TransientAPIError):
+                        item["retryable"] = True
                     check(engine, run_id, code, "collection", "error", str(exc))
                     log.exception("SGS %s falhou", code)
                 summary["results"].append(item)

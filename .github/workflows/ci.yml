@@ -15,6 +15,7 @@ on:
       - '.github/workflows/monitor-backup.yml'
       - '.github/workflows/monitor-pages.yml'
       - '.github/workflows/update-data.yml'
+      - '.github/workflows/recover-data.yml'
   workflow_dispatch:
 permissions:
   contents: read

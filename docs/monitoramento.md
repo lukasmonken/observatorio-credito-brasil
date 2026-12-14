@@ -38,6 +38,23 @@ Falhas aparecem em vermelho no Actions e no resumo da execução. Notificações
 
 Com verificação a cada seis horas, a detecção pode ocorrer até aproximadamente seis horas depois do limiar de 30 horas, mais eventuais atrasos do agendador. Como ambos os jobs dependem do GitHub, indisponibilidade geral ou desativação dos agendamentos exige verificação externa/manual. Isso não é uma garantia de disponibilidade contínua.
 
+## Recuperação automática do SGS
+
+O cliente tenta cada consulta até três vezes. Se a coleta continuar incompleta por falhas temporárias, o fluxo **Recuperar coleta do Bacen** verifica a situação no minuto 37 de cada hora. O GitHub pode atrasar a execução. As esperas mínimas de 1, 3 e 6 horas contam a partir do fim de cada tentativa com falha. O agendador não mantém uma máquina em espera.
+
+| Situação | Decisão |
+| --- | --- |
+| Todas as falhas se devem a HTTP 429 ou 5xx, tempo esgotado, conexão interrompida ou JSON ilegível | Verificar o prazo e a última execução na `main` |
+| Falha de certificado TLS, formato dos registros, qualidade, testes, integração da proposta ou cancelamento | Preservar o alerta e investigar a causa |
+| Coleta em andamento, diagnóstico superado, sem classificação ou com 24 horas de idade | Não disparar |
+| Sucesso ou três recuperações já executadas | Encerrar o ciclo. A próxima coleta regular ou manual inicia outro ciclo |
+
+O diagnóstico registra `retryable`, `retry_count`, `workflow_run_id` e `workflow_run_attempt`. A verificação exige a mesma execução e tentativa no GitHub e no diagnóstico publicado. Somente o job de disparo recebe `actions: write`. Ele usa o token temporário do GitHub para solicitar **Atualizar dados do Bacen** por `workflow_dispatch` na `main`. O verificador e o coletor mantêm suas permissões de leitura. A verificação feita no push do arquivo de recuperação apenas testa a instalação.
+
+O coletor serializa os trabalhos em `bacen-daily` e confere a origem novamente após sair da fila. Cada tentativa consulta todo o catálogo em uma área isolada e passa pelas mesmas validações da coleta diária. O fluxo de publicação por proposta, o Pages, os alertas e o backup continuam vinculados ao resultado da coleta. Uma falha preserva a base anterior e o horário do último sucesso.
+
+Para uma coleta manual independente, deixe `retry_of` vazio. Para conferir se há uma recuperação vencida e dispará-la caso elegível, execute **Recuperar coleta do Bacen** na `main`. Os resumos no Actions indicam o número de recuperações usadas e o resultado da verificação.
+
 ## Atualidade da fonte
 
 A tabela do painel usa a última referência com valor numérico de cada série e o `max_lag_days` específico do catálogo. Os dias são contados a partir do primeiro dia do mês de referência, como nas verificações de qualidade existentes. A Selic exibida é mensal e considera meses concluídos.
