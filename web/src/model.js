@@ -171,8 +171,24 @@ export function compareCollections(history, meta, earlier, later) {
       x.reference_date.localeCompare(y.reference_date),
   );
 }
+// Compara apenas meses consecutivos. Uma lacuna não representa variação zero.
+export function latestMonthlyReading(rows, metric) {
+  const index = rows.findLastIndex((row) => finite(row[metric]));
+  if (index < 0) return null;
+  const latest = rows[index], previous = rows[index - 1];
+  const consecutive = previous && finite(previous[metric])
+    && monthNumber(latest.date) === monthNumber(previous.date) + 1;
+  return { latest, previous: consecutive ? previous : null };
+}
+
+export function changeCount(changed) {
+  if (!changed) return "Sem comparação anterior";
+  if (!changed.series_count) return "Nenhuma alteração";
+  return changed.series_count === 1 ? "1 indicador alterado" : `${changed.series_count} indicadores alterados`;
+}
+
 export function lastChanges(history, meta) {
-  if (!meta) return null;
+  if (!meta?.comparisons?.length) return null;
   const comparison = meta.comparisons.at(-1),
     events = history.filter((e) => e.snapshot_id === comparison.snapshot_id);
   return {
@@ -204,6 +220,7 @@ export function health(monitor, manifest, now = Date.now()) {
   if (!monitor) return ["unknown", "Detalhes operacionais indisponíveis."];
   return ["ok", "Última coleta concluída com sucesso."];
 }
+export const columnLabel = (key) => exportColumns[key] || key;
 export function csv(rows, columns, profile = "analysis") {
   if (!["excel", "analysis"].includes(profile)) throw new Error("Perfil CSV inválido");
   const keys = columns || [...new Set(rows.flatMap(r => Object.keys(r)))];
@@ -218,7 +235,7 @@ export function csv(rows, columns, profile = "analysis") {
     return '"' + s.replaceAll('"', '""') + '"';
   };
   return "\ufeff" + [
-    keys.map(k => value(localized ? (exportColumns[k] || k) : k)).join(separator),
+    keys.map(k => value(localized ? columnLabel(k) : k)).join(separator),
     ...rows.map(r => keys.map(k => value(r[k], k)).join(separator)),
   ].join("\r\n");
 }

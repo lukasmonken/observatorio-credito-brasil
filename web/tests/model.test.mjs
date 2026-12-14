@@ -10,6 +10,9 @@ import {
   compareCollections,
   health,
   seriesFreshness,
+  latestMonthlyReading,
+  lastChanges,
+  changeCount,
   csv,
 } from "../src/model.js";
 const config = JSON.parse(
@@ -48,6 +51,28 @@ for (const [i, c] of parity.comparisons.entries())
       sort(c.expected),
     );
   });
+test("Resumo mensal usa a medida do gráfico, inclui zero e respeita lacunas", () => {
+  const rows = [
+    { date: "2025-12-01", growth: -1, original: 500 },
+    { date: "2026-01-01", growth: 0, original: 600 },
+    { date: "2026-02-01", growth: null, original: 700 },
+    { date: "2026-03-01", growth: 5, original: 800 },
+  ];
+  assert.deepEqual(latestMonthlyReading(rows.slice(0, 3), "growth"), { latest: rows[1], previous: rows[0] });
+  assert.equal(latestMonthlyReading(rows, "growth").previous, null);
+  assert.equal(latestMonthlyReading([rows[0], rows[3]], "growth").previous, null);
+  assert.equal(latestMonthlyReading(rows, "missing"), null);
+});
+
+test("Contagem de mudanças distingue ausência de histórico e indicadores únicos", () => {
+  const meta = { comparisons: [{ snapshot_id: "b" }] };
+  const event = { code: 432, snapshot_id: "b" };
+  assert.equal(changeCount(lastChanges([], { comparisons: [] })), "Sem comparação anterior");
+  assert.equal(changeCount(lastChanges([], meta)), "Nenhuma alteração");
+  assert.equal(changeCount(lastChanges([event, event, { code: 1, snapshot_id: "a" }], meta)), "1 indicador alterado");
+  assert.equal(changeCount(lastChanges([event, { ...event, code: 2 }], meta)), "2 indicadores alterados");
+});
+
 test("Atualidade usa o fechamento e só alerta após a data limite", () => {
   const spec = { frequency: "M", max_lag_days: 100 };
   const window = {

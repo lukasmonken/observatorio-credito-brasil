@@ -28,7 +28,8 @@
         <div id="metadata" class="muted"></div>
       </header>
       <div id="health" role="status"></div>
-      <main id="content" tabindex="-1" aria-live="polite">
+      <div id="page-status" class="visually-hidden" role="status" aria-atomic="true"></div>
+      <main id="content" tabindex="-1" aria-labelledby="page-heading">
         <noscript>
           <p>Ative o JavaScript para utilizar os filtros e gráficos ou
             <a href="{{DATA}}" download>baixe a base de dados em JSON</a>.</p>
