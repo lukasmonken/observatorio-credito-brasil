@@ -301,11 +301,14 @@ def test_analysis_uses_observed_snapshot(snapshot_root):
     manifest = json.loads((directory / "manifest.json").read_text())
     assert manifest["snapshot_id"] in result
     correlations = pd.read_csv(root / "reports/correlations.csv")
-    assert set(correlations.study) == {
-        "selic_inadimplencia",
-        "concessoes_inadimplencia",
-        "atividade_credito",
-    }
+    expected = {"selic_inadimplencia", "concessoes_inadimplencia"}
+    entries = json.loads((directory / "catalog.json").read_text())
+    if any(s["code"] == 24363 for s in entries):
+        expected.add("atividade_credito")
+        assert correlations.loc[correlations.study.eq("atividade_credito"), "x_code"].eq(24363).all()
+    else:
+        assert "atividade_credito: não calculada, série ausente no snapshot." in result
+    assert set(correlations.study) == expected
     assert correlations.n.ge(12).all()
 
 
@@ -353,3 +356,29 @@ def test_invalid_json_never_retries_indefinitely(tmp_path):
             433, date(2020, 1, 1), date(2020, 2, 1)
         )
     assert session.get.call_count == 3 and sleep.call_count == 2
+
+
+def test_activity_analysis_selects_unadjusted_series(snapshot_root, monkeypatch):
+    import observatorio.analysis as analysis
+
+    root, _ = snapshot_root
+    frame, entries, quality, manifest = load_snapshot(root)
+    # Cenário sintético com ambas as variantes, sem alterar o snapshot publicado.
+    frame = frame[frame.code != 24363].copy()
+    observed = frame[frame.code == 24364].copy()
+    observed["code"] = 24363
+    observed["yoy_pct"] = np.arange(len(observed), dtype=float)
+    adjusted = next(s for s in entries if s["code"] == 24364)
+    entries = [s for s in entries if s["code"] != 24363] + [
+        {**adjusted, "code": 24363, "seasonally_adjusted": False}
+    ]
+    monkeypatch.setattr(analysis, "load_snapshot", lambda _: (
+        pd.concat([frame, observed], ignore_index=True), entries, quality, manifest
+    ))
+    analysis.analyze(root)
+    result = pd.read_csv(root / "reports/correlations.csv")
+    activity = result[result.study == "atividade_credito"]
+    assert len(activity) == 13
+    assert activity.x_code.eq(24363).all()
+    assert activity.x_metric.eq("yoy_pct").all()
+    assert activity.n.ge(12).all()
