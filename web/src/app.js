@@ -733,8 +733,14 @@ function activity() {
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
   const cards = el("div",{class:"kpis external-kpis"});
   for (const [code,m,label] of [[22109,"qoq_pct","PIB · trimestre anterior"],[22099,"yoy_pct","PIB · mesmo trimestre do ano anterior"],[24364,"mom_pct","IBC-Br · mês anterior"],[24363,"yoy_pct","IBC-Br · mesmo mês do ano anterior"],[21859,"yoy_pct","Indústria · mesmo mês do ano anterior"],[1455,"yoy_pct","Varejo · mesmo mês do ano anterior"],[23982,"yoy_pct","Serviços · mesmo mês do ano anterior"]]) {
-    const s=byCode.get(code), r=rows.filter(r=>r.code===code && finite(r.original)).at(-1);
-    cards.append(metric(label,r && finite(r[m]) ? `${number(r[m])} %` : "—",r ? `${s.frequency === "Q" ? quarter(r.date) : month(r.date)} · ${s.seasonally_adjusted ? "Com ajuste sazonal" : "Sem ajuste sazonal"}` : "Sem referência no período"));
+    const s = byCode.get(code);
+    const r = rows.filter(row => row.code === code && finite(row.original)).at(-1);
+    const reference = r
+      ? `${s.frequency === "Q" ? quarter(r.date) : month(r.date)} · ${s.seasonally_adjusted ? "Com ajuste sazonal" : "Sem ajuste sazonal"}`
+      : series.get(code)?.some(row => finite(row.original))
+        ? "Sem referência no período"
+        : "Série indisponível na base publicada";
+    cards.append(metric(label, r && finite(r[m]) ? `${number(r[m])} %` : "—", reference));
   }
   main.append(cards,note("Cada cartão informa sua própria referência. Comparação trimestral usa PIB ajustado; comparação anual usa PIB observado. No IBC-Br, a comparação mensal usa a série com ajuste sazonal e a anual usa a série sem ajuste. Variações são calculadas antes do filtro, sem preencher períodos ausentes."));
   const controls=el("div",{class:"filters labor-filters"});
