@@ -1,4 +1,4 @@
-import { attachExport } from "./chart-export.js";
+import { attachExport, lineMode } from "./chart-export.js";
 import Plotly from "plotly.js-basic-dist-min";
 import { finite } from "./model.js";
 const plotOptions = {
@@ -69,13 +69,14 @@ export async function drawLines(node, series, units, meta = {}) {
   }
   const traces = series.map((s) => ({
     type: "scatter",
-    mode: "lines",
+    mode: lineMode(s.rows.map(r => r[s.metric])),
     name: s.name,
     x: s.rows.map((r) => r.date),
     customdata: s.rows.map(r => r.reference_period || (r.date.slice(5,7)+"/"+r.date.slice(0,4))),
     y: s.rows.map((r) => r[s.metric] ?? null),
     connectgaps: false,
     line: { color: themeColor(s.color), width: 2 },
+    marker: { color: themeColor(s.color), size: 8 },
     yaxis: s.unit !== units[0] ? "y2" : "y",
     hovertemplate:
       "%{customdata}<br>%{y:,.3f} " + s.unit + "<extra>%{fullData.name}</extra>",

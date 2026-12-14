@@ -98,6 +98,36 @@ def test_ibge_package_is_separate_and_hash_verified(source):
     assert all('location' not in row for row in result['rows'])
 
 
+def test_treasury_preserves_official_rows_and_sgs_snapshot(source):
+    output = source / 'output'
+    baseline = build_data(source, output)
+    assert 'treasury' not in baseline
+    previous = json.loads((output / 'site.json').read_text())
+    path = Path('data/treasury/central.json')
+    (source / path).parent.mkdir()
+    shutil.copyfile(ROOT / path, source / path)
+    expected = json.loads((ROOT / path).read_text())
+
+    result = build_data(source, output)
+    config = json.loads((output / 'site.json').read_text())
+    content = (output / config['data']).read_bytes()
+    assert hashlib.sha256(content).hexdigest() == config['sha256'] != previous['sha256']
+    assert json.loads(content)['treasury'] == expected
+    for key in ('manifest', 'catalog', 'rows', 'freshness', 'parquet'):
+        assert result[key] == baseline[key]
+
+
+def test_invalid_treasury_balance_blocks_publication(source):
+    path = Path('data/treasury/central.json')
+    treasury = json.loads((ROOT / path).read_text())
+    treasury['rows'][-1]['primary'] += 1
+    (source / path).parent.mkdir()
+    (source / path).write_text(json.dumps(treasury))
+    with pytest.raises(ValueError, match='Identidade do RTN.*primary'):
+        build_data(source, source / 'output')
+    assert not (source / 'output/site.json').exists()
+
+
 def test_public_data_hash_changes_only_with_content(source):
     output = source / 'output'
     regional = source / 'data/regional/desocupacao.json'
