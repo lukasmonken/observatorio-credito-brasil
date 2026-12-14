@@ -5,6 +5,8 @@ const wrap = (value, width) => {
   for (const word of words) { if ((line + " " + word).length > width && line) { lines.push(escape(line)); line = ""; } line += (line ? " " : "") + word; }
   lines.push(escape(line)); return lines.join("<br>");
 };
+// Uma linha precisa de dois pontos. Um mês isolado deve permanecer visível.
+export const lineMode = values => values.filter(Number.isFinite).length === 1 ? "markers" : "lines";
 export function exportFigure(traces, layout, meta, options = {}) {
   const width = [1000, 1200, 1600].includes(Number(options.width)) ? Number(options.width) : 1200;
   const height = [700, 900, 1100].includes(Number(options.height)) ? Number(options.height) : 900;
@@ -19,7 +21,7 @@ export function exportFigure(traces, layout, meta, options = {}) {
     t.line = { ...t.line, color }; t.marker = { ...t.marker, color, size: 6 };
     t.type = !scatter && options.kind === "bar" ? "bar" : "scatter";
     if (t.type === "bar") { delete t.mode; delete t.line; delete t.connectgaps; }
-    else { t.mode = scatter || options.kind === "points" ? "markers" : "lines"; t.connectgaps = false; }
+    else { t.mode = scatter || options.kind === "points" ? "markers" : lineMode(t.y); t.connectgaps = false; }
     const last = t.y.findLastIndex(v => typeof v === "number" && Number.isFinite(v));
     t.text = t.y.map((v, i) => typeof v === "number" && Number.isFinite(v) && (labels === "all" || labels === "last" && i === last) ? v.toLocaleString("pt-BR", {maximumFractionDigits: 2}) : "");
     if (labels !== "none") {

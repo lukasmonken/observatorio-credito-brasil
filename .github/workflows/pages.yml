@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'web/**'
+      - 'data/treasury/**'
+      - 'observatorio/treasury.py'
       - 'observatorio/export_columns.json'
       - 'scripts/build_pages_data.py'
       - 'tests/test_pages_data.py'

@@ -1,4 +1,5 @@
 import { renderInflationDetail } from "./inflation-detail.js";
+import { renderTreasury } from "./treasury.js";
 import "./style.css";
 import { panoramaRows, referenceLabel } from "./panorama.js";
 import { laborPeriod, laborExport } from "./labor.js";
@@ -815,6 +816,12 @@ function activity() {
 
 
 function fiscal() {
+  if (state["fiscal-view"] === "tesouro") {
+    renderTreasury(main, data.treasury, {
+      el, state, select, note, message, number, month, link, charts, table, download, details,
+    });
+    return;
+  }
   const specs = data.catalog.filter(s => s.classification === "Contas públicas");
   const codes = specs.map(s => s.code), all = data.rows.filter(r => codes.includes(r.code));
   main.append(note("Banco Central do Brasil · Todos os níveis estão em % do PIB. Dívidas são estoques; resultados e juros são fluxos acumulados em 12 meses."));
@@ -852,7 +859,7 @@ function fiscal() {
     return {date:r.date,code:r.code,indicator:s.short_name,value:r.original,unit:"% do PIB",reference_basis:s.fiscal_basis === "stock" ? "Estoque na referência" : "Fluxo acumulado em 12 meses",scope:s.segment,monthly_change_pp:r.diff_pp ?? null,annual_change_pp:r.diff12_pp ?? null,change_unit:"p.p. do PIB",sign_convention:[5793,5727].includes(s.code) ? "Positivo: déficit; negativo: superávit" : "Valor original BCB",source:s.source,source_url:s.source_url,snapshot_id:data.manifest.snapshot_id};
   });
   main.append(download("Baixar contas públicas · CSV", exported, "contas-publicas.csv"),
-    details("Fontes e metodologia — contas públicas", note("Histórico oficial atualizado integralmente para incorporar revisões. Resultado primário pelo critério de caixa; juros por competência. Resultado nominal inclui primário e juros. Receitas e despesas do Governo Central serão integradas em uma etapa posterior, com fonte e abrangência próprias."), ...specs.map(s => el("p",{},link(s.short_name + " · SGS " + s.code,s.source_url))), link("Manual de Estatísticas Fiscais do BCB","https://www.bcb.gov.br/content/estatisticas/Documents/notas_metodologicas/estatisticas-fiscais/estatisticasfiscais.pdf")));
+    details("Fontes e metodologia — contas públicas", note("Histórico oficial atualizado integralmente para incorporar revisões. Resultado primário pelo critério de caixa e juros por competência. Resultado nominal inclui primário e juros. A aba de receitas e despesas usa o recorte do Governo Central do Tesouro Nacional."), ...specs.map(s => el("p",{},link(s.short_name + " · SGS " + s.code,s.source_url))), link("Manual de Estatísticas Fiscais do BCB","https://www.bcb.gov.br/content/estatisticas/Documents/notas_metodologicas/estatisticas-fiscais/estatisticasfiscais.pdf")));
 }
 
 function external() {
@@ -1742,6 +1749,14 @@ function brDate(date) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 function quality() {
+  if (data.treasury?.rows?.length) {
+    const t = data.treasury;
+    main.append(el("h3", {}, "Tesouro Nacional · Governo Central"),
+      note(`Receitas e despesas primárias · ${month(t.rows[0].date)} a ${month(t.rows.at(-1).date)} · Coleta em ${localTime(t.collected_at)}. A série tem atualização própria e CSV na aba de receitas e despesas.`),
+      el("div", { class: "actions" },
+        el("a", { href: shareHash("fiscal", { "fiscal-view": "tesouro" }) }, "Abrir receitas e despesas"),
+        link("Consultar série histórica do Tesouro", t.source_url)));
+  }
   if (/^series-[a-f0-9]{16}\.parquet$/.test(data.parquet?.file)) {
     main.append(
       el("h3", {}, "Dados públicos"),
@@ -1859,12 +1874,24 @@ function render() {
     if (readShare(a.hash).page === page) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
-  main.append(
-    el("h2", { id: "page-heading" }, pageTitle),
-    note(
-      "As referências variam por indicador. A Selic considera apenas meses concluídos.",
-    ),
-  );
+  const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
+  const t = data.treasury;
+  document.getElementById("metadata").textContent = isTreasury
+    ? t?.rows?.length
+      ? `Tesouro Nacional · RTN · Atualização da fonte em ${t.source_updated_at.slice(0, 10).split("-").reverse().join("/")} · Histórico de ${month(t.rows[0].date)} a ${month(t.rows.at(-1).date)}`
+      : "Tesouro Nacional · RTN"
+    : `Fonte: Banco Central do Brasil · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
+  main.append(el("h2", { id: "page-heading" }, pageTitle));
+  if (page === "fiscal") {
+    const views = [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]];
+    main.append(el("div", { class: "fiscal-views", role: "group", "aria-label": "Contas públicas por fonte" },
+      ...views.map(([key, label]) => el("a", {
+        href: shareHash(page, { ...state, "fiscal-view": key }),
+        "aria-current": key === (isTreasury ? "tesouro" : "bcb") ? "page" : null,
+      }, label))));
+  } else {
+    main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
+  }
   main.append(details("Opções de exportação",
     select("csv-profile", "Formato dos arquivos CSV", [["excel", "Excel em português"], ["analysis", "CSV para análise"]], "excel"),
     note("Excel em português: ponto e vírgula entre colunas, vírgula decimal e cabeçalhos em português. CSV para análise: vírgula entre colunas, ponto decimal e nomes de campos estáveis. Ambos preservam acentos, datas ISO e a precisão dos valores; células vazias indicam ausência."),
@@ -1939,6 +1966,7 @@ function updateHealth() {
   const [status, text] = health(data.monitoring, data.manifest),
     box = document.getElementById("health");
   box.replaceChildren();
+  if (currentPage() === "fiscal" && state["fiscal-view"] === "tesouro") return;
   if (status !== "ok") box.append(message(text, "alert"));
   if (data.monitoring_error)
     box.append(message(data.monitoring_error, "alert"));
@@ -1982,15 +2010,13 @@ async function load() {
     ]),
   );
   dates = data.rows.map((r) => r.date).sort();
-  document.getElementById("metadata").textContent =
-    `Fonte: Banco Central do Brasil · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
   document
     .getElementById("sidebar-meta")
     .replaceChildren(
       el(
         "div",
         {},
-        `${data.manifest.series} séries · ${number(data.manifest.rows, 0)} observações`,
+        `BCB · ${data.manifest.series} séries · ${number(data.manifest.rows, 0)} observações`,
       ),
       el("div", {}, "Snapshot: " + data.manifest.snapshot_id.slice(0, 8)),
       el(

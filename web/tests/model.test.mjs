@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { treasuryExport, treasurySeries } from "../src/treasury.js";
 import {
   rebase,
   periodRows,
@@ -236,6 +237,11 @@ test("Comparação base 100 usa mês comum e equivale ao Python", async () => {
 test("Links preservam filtros, listas vazias, Unicode e defasagem zero", async () => {
   const { readShare, shareHash, pageKeys } = await import("../src/share.js");
   const examples = {
+    fiscal: {
+      "fiscal-view": "tesouro", "treasury-period": "rolling",
+      "treasury-chart": "primary", "treasury-reference": "2026-02-01",
+      treasurystart: "2025-10-01", treasuryend: "2026-04-01",
+    },
     inflation: { "inflation-codes": ["433","7456"], "inflation-groups": ["1635"], "inflation-metric": "inflation_ytd", "inflation-group-month": "2025-02-01", inflationstart: "2025-01-01", inflationend: "2025-12-01" },
     credit: { segment: "PF", "credit-PF": ["20540", "20716"], "credit-view": "combined", creditstart: "2020-01-01" },
     comparison: { "comparison-codes": [], comparisonstart: "2020-01-01", comparisonend: "2021-02-01" },
@@ -268,6 +274,53 @@ test("Composição usa total do segmento no mesmo mês e preserva ausência e ze
   for (const total of [0,null,-1,20]) assert.equal(compositionRows([{code:20541,date:"2025-01-01",original:total},rows[1]],specs,"PF")[0].share,null);
   assert.throws(()=>compositionRows([...rows,rows[0]],specs,"PF"),/duplicadas/);
   assert.deepEqual(compositionRows(rows,specs,"PJ"),[]);
+});
+
+test("Tesouro reinicia o acumulado em janeiro e calcula 12 meses antes do recorte", () => {
+  const rows = Array.from({ length: 13 }, (_, i) => ({
+    date: new Date(Date.UTC(2025, i, 1)).toISOString().slice(0, 10),
+    primary: i - 1,
+  }));
+  const year = treasurySeries(rows, "year");
+  assert.equal(year[11].primary, 54);
+  assert.equal(year[12].start, "2026-01-01");
+  assert.equal(year[12].primary, 11);
+  const rolling = treasurySeries(rows, "rolling");
+  assert.equal(rolling[10].primary, null);
+  assert.equal(rolling[11].primary, 54);
+  const [january] = periodRows(rolling, "2026-01-01", "2026-01-01");
+  assert.equal(january.start, "2025-02-01");
+  assert.equal(january.primary, 66);
+  const gap = rows.filter(r => r.date !== "2025-06-01");
+  assert.equal(treasurySeries(gap, "rolling").at(-1).primary, null);
+  assert.equal(treasurySeries(gap, "year").at(-2).primary, null);
+  assert.equal(treasurySeries(gap, "year").at(-1).primary, 11);
+  assert.throws(() => treasurySeries([...rows, rows[0]], "month"), /duplicado/);
+  assert.throws(() => treasurySeries(rows, "invalid"), /inválido/);
+});
+
+test("Tesouro exporta as 13 rubricas em milhões, seus sinais, janela e origem", () => {
+  const row = {
+    date: "2025-01-01", gross: 20, tax: 16, incentives: -1.25, pensions: 5.25,
+    other_revenue: 0, transfers: 3, net: 17, expense: 19, benefits: 10,
+    payroll: 5, mandatory: 1, programmed: 3, primary: -2,
+  };
+  const meta = {
+    source_url: "https://www.tesourotransparente.gov.br/ckan/dataset/resultado-do-tesouro-nacional",
+    file_url: "https://www.tesourotransparente.gov.br/arquivo.xlsx",
+    source_updated_at: "2025-02-24T11:00:00", collected_at: "2025-02-25T15:00:00Z",
+    sha256: "a".repeat(64),
+  };
+  const [monthly] = treasuryExport(treasurySeries([row], "month"), "month", meta);
+  for (const [key, value] of Object.entries({ ...row, ...meta })) assert.equal(monthly[key], value, key);
+  assert.equal(monthly.unit, "R$ milhões correntes");
+  assert.equal(monthly.scope, "Governo Central");
+  assert.match(monthly.sign_convention, /positivo indica superávit/);
+  assert.match(monthly.source, /Tesouro Nacional/);
+  const [partial] = treasuryExport(treasurySeries([row], "rolling"), "rolling", meta);
+  assert.equal(partial.primary, null);
+  assert.equal(partial.window_start, "2024-02-01");
+  assert.equal(partial.reference_basis, "Últimos 12 meses");
 });
 
 test("Trabalho e renda preserva trimestre móvel, ausências e unidades", async () => {
@@ -309,6 +362,9 @@ test("Composição exportável preserva dados, unidades e lacunas", async () => 
   assert.equal(result.layout.yaxis2.title.text,"%");assert.equal(result.data[0].connectgaps,false);
   assert.deepEqual(result.data[0].text,["","","-1,25"]);assert.match(result.layout.title.text,/&lt;script&gt;/);
   assert.match(result.layout.annotations[0].text,/Fonte: BCB/);
+  const single = exportFigure([{...traces[0],y:[null,0,null]}],{xaxis:{},yaxis:{}},meta);
+  assert.equal(single.data[0].mode,"markers");
+  assert.equal(result.data[0].mode,"lines+text");
   const many=[{...traces[0],x:Array.from({length:70},(_,i)=>i),y:Array.from({length:70},(_,i)=>i)}];
   const bars=exportFigure(many,{xaxis:{},yaxis:{}},meta,{labels:"all",kind:"bar"});
   assert.equal(bars.data[0].type,"bar");assert.ok(bars.notice);assert.equal(bars.data[0].text.filter(Boolean).length,1);

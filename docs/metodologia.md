@@ -1,8 +1,8 @@
 # Metodologia econômica
 
-As séries são estatísticas agregadas oficiais do BCB/SGS. O IPCA é produzido pelo IBGE e redistribuído pelo SGS. Não há dados de clientes nem estimativas de risco individual.
+O catálogo principal reúne estatísticas agregadas oficiais do BCB/SGS. O IPCA é produzido pelo IBGE e redistribuído pelo SGS. O painel também consulta o IBGE e o Tesouro Nacional diretamente em módulos próprios. Não há dados de clientes nem estimativas de risco individual.
 
-## Calendário e unidades
+## Calendário e unidades do catálogo principal
 
 - O primeiro dia identifica o mês ou trimestre na base. A idade da última observação numérica conta os dias desde o encerramento do período, com mínimo de zero. A data original fica preservada em `observations` e nos arquivos brutos.
 - Em Fontes e qualidade, a data limite indica até quando aguardar a próxima referência. As agendas do BCB informam a data da divulgação do grupo. A referência esperada para cada série é uma estimativa do Observatório. O alerta começa no dia seguinte ao limite, pelo horário de Brasília.
@@ -86,6 +86,10 @@ e URLs são gravados como conteúdo, sem conversão automática em fórmulas ou 
 ativos. O arquivo é gerado em memória, não grava dados no servidor e não realiza
 chamadas externas. A exportação CSV existente continua disponível.
 
+
+## Contas públicas
+
+As séries fiscais do BCB usam % do PIB. Necessidade de financiamento positiva indica déficit. No Resultado do Tesouro Nacional, o saldo primário do Governo Central equivale à receita líquida menos a despesa total, sem juros. Saldo positivo indica superávit. A tabela 1.1 traz fluxos mensais desde janeiro de 1997, em milhões de reais correntes. O painel mostra esses valores em bilhões e mantém milhões no CSV. As somas no ano e em 12 meses exigem todos os meses da janela e precedem o filtro de datas. Ver [Contas públicas](contas-publicas.md).
 
 ## Inflação detalhada
 

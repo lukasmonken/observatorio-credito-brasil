@@ -18,6 +18,7 @@ from observatorio.freshness import release_window
 from observatorio.monitoring import read_status
 from observatorio.revisions import read_history
 from observatorio.snapshot import load_snapshot
+from observatorio.treasury import load_treasury
 from observatorio.inflation_detail import TABLES, load_detail
 
 
@@ -89,6 +90,8 @@ def build_data(root, output):
         "labels": METRIC_LABELS, "formulas": METRIC_FORMULAS,
         "methodology": (root / "docs/metodologia.md").read_text(),
     }
+    if (root / "data/treasury/central.json").exists():
+        payload["treasury"] = load_treasury(root)
     regional_file = root / "data/regional/desocupacao.json"
     payload["regional_labor"] = json.loads(regional_file.read_text()) if regional_file.exists() else []
     inflation_files = {}

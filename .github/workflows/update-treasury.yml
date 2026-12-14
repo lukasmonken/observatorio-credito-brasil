@@ -1,0 +1,62 @@
+name: Atualizar contas do Governo Central
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 20 * * 1-5' # 17h37 de Brasília
+  pull_request:
+    paths:
+      - 'requirements-http.txt'
+      - 'requirements-treasury.txt'
+      - 'scripts/update_treasury.py'
+      - 'observatorio/treasury.py'
+      - '.github/workflows/update-treasury.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'requirements-http.txt'
+      - 'requirements-treasury.txt'
+      - 'scripts/publish_collection_pr.sh'
+      - 'scripts/update_treasury.py'
+      - 'observatorio/treasury.py'
+      - '.github/workflows/update-treasury.yml'
+permissions:
+  contents: read
+concurrency:
+  group: treasury-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+      - run: >-
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-treasury.txt
+      - name: Coletar e conferir a tabela 1.1 do Tesouro
+        id: data
+        run: |
+          python scripts/update_treasury.py
+          git add -- data/treasury/central.json
+          if ! git diff --cached --quiet; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Autorizar publicação de uma nova versão
+        if: github.ref == 'refs/heads/main' && steps.data.outputs.changed == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.COLLECTOR_APP_ID }}
+          private-key: ${{ secrets.COLLECTOR_APP_PRIVATE_KEY }}
+      - name: Submeter aos testes e publicar
+        if: github.ref == 'refs/heads/main' && steps.data.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash scripts/publish_collection_pr.sh treasury

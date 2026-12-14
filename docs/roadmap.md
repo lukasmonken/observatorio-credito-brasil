@@ -147,7 +147,11 @@ O carregamento inicial já tem mensagem de falha e opção de tentar novamente. 
 
 ## Contas públicas — primeira entrega BCB (26/11/2026)
 
-Implementação dos indicadores DBGG (13762), DLSP (4513), primário (5793), nominal (5727) e juros nominais (5760), todos em % do PIB. Página própria com referência comum, histórico, diferenças em p.p., exportação identificada e fontes. [Definições e critérios](contas-publicas.md). Publicação depende da coleta completa e dos testes. Receitas e despesas do Tesouro permanecem pendentes.
+Implementação dos indicadores DBGG (13762), DLSP (4513), primário (5793), nominal (5727) e juros nominais (5760), todos em % do PIB. Página própria com referência comum, histórico, diferenças em p.p., exportação identificada e fontes.
+
+## Contas públicas — Governo Central (14/12/2026)
+
+Implementada a coleta independente de receitas, despesas e resultado primário do Governo Central pelo Tesouro Nacional. A primeira base cobre 358 meses de janeiro de 1997 a outubro de 2026. O painel permite acompanhar 13 rubricas, comparar períodos, alternar entre mês, acumulado no ano e 12 meses e baixar o CSV. [Definições e critérios](contas-publicas.md)
 
 ## Dependências — acompanhamento
 

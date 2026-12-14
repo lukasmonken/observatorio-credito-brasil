@@ -1,13 +1,14 @@
 # Observatório Econômico do Brasil
 
-Painel público de Lukas Monken para acompanhar a economia brasileira. O **Panorama Brasil** reúne os indicadores mais recentes com o período de referência de cada medida. O menu dá acesso às análises de juros e crédito, composição do crédito, inflação, trabalho e renda, setor externo e atividade econômica.
+Painel público de Lukas Monken para acompanhar a economia brasileira. O **Panorama Brasil** reúne os indicadores mais recentes com o período de referência de cada medida. O menu dá acesso às análises de juros e crédito, composição do crédito, inflação, trabalho e renda, setor externo, atividade econômica e contas públicas.
 
 [Abrir o painel no GitHub Pages](https://lukasmonken.github.io/observatorio-credito-brasil/)
 
 ## Explorar e baixar dados
 
 - **Explorador de indicadores** permite escolher a série, o período e a transformação e baixar o recorte em CSV ou Excel.
-- **Dicionário e metodologia** reúne fontes, unidades, fórmulas e limitações. A barra lateral do site mostra o total de séries e observações da versão publicada.
+- **Dicionário e metodologia** reúne fontes, unidades, fórmulas e limitações. A barra lateral do site mostra o total de séries e observações do catálogo principal.
+- **Contas públicas** apresenta os indicadores do BCB em % do PIB. Na [visão do Governo Central](https://lukasmonken.github.io/observatorio-credito-brasil/#fiscal?v=1&fiscal-view=tesouro), consulte receitas, despesas e resultado primário por mês, no ano ou em 12 meses e baixe as 13 rubricas em CSV. [Guia de leitura](docs/contas-publicas.md)
 - **Fontes e qualidade** informa o resultado da última coleta e permite baixar o catálogo principal em Parquet. O manifesto público aponta para os arquivos da publicação. [Dados públicos e exemplo de leitura](docs/dados-publicos.md)
 - **Histórico de revisões** mostra o que mudou entre coletas e permite exportar a comparação. [Regras e limites](docs/revisoes.md)
 
@@ -23,7 +24,7 @@ Para redistribuir séries ou arquivos exportados, consulte as condições de cad
 
 O GitHub Actions agenda **Atualizar dados do Bacen** para 19h17 e **Atualizar inflação do IBGE** para 19h43, no horário de Brasília. A execução pode começar depois do horário agendado. As séries mantêm a frequência e a defasagem da fonte. Por exemplo, a Selic diária entra no painel após a conclusão do mês, e o PIB conserva o trimestre de referência.
 
-A coleta do catálogo principal usa SQLite temporário e valida todas as séries esperadas e sua cobertura antes de promover uma nova versão. As tabelas detalhadas de inflação do IBGE têm coleta própria. O aplicativo do Observatório abre uma proposta de atualização e a integra à `main` após os testes obrigatórios. Uma falha na coleta principal preserva a última base válida e gera um diagnóstico.
+A coleta do catálogo principal usa SQLite temporário e valida todas as séries esperadas e sua cobertura antes de promover uma nova versão. As tabelas detalhadas de inflação do IBGE e os fluxos do Tesouro Nacional têm coletas próprias. O GitHub Actions agenda **Atualizar contas do Governo Central** de segunda a sexta às 17h37 de Brasília. O aplicativo do Observatório abre uma proposta de atualização e a integra à `main` após os testes obrigatórios. Uma falha na coleta principal preserva a última base válida e gera um diagnóstico.
 
 Se todas as falhas forem temporárias no SGS, o GitHub Actions pode iniciar até três novas coletas completas. Os intervalos mínimos são de 1, 3 e 6 horas a partir da falha anterior. O processo funciona com o computador desligado. [Regras de recuperação automática](docs/monitoramento.md#recuperação-automática-do-sgs)
 
