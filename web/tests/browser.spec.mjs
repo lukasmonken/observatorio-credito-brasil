@@ -486,14 +486,16 @@ test("Setor externo: déficit, acumulados, referência, CSV e celular", async ({
   await expect(page.getByRole("alert")).toContainText("Selecione um período válido");
 });
 
-test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) => {
+async function mockActivity(page, { includeAnnualIbc = true } = {}) {
   const {readFile}=await import("node:fs/promises"), {createHash}=await import("node:crypto");
   const config=JSON.parse(await readFile(new URL("../generated/site.json",import.meta.url),"utf8"));
   const payload=JSON.parse(await readFile(new URL("../generated/"+config.data,import.meta.url),"utf8"));
   payload.catalog=JSON.parse(await readFile(new URL("../../catalog.json",import.meta.url),"utf8"));
   payload.labels.qoq_pct="Variação trimestral (%)";
+  const activityCodes = new Set(payload.catalog.filter(s=>s.activity_group).map(s=>s.code));
+  payload.rows=payload.rows.filter(r=>!activityCodes.has(r.code));
+  if (!includeAnnualIbc) payload.catalog=payload.catalog.filter(s=>s.code!==24363);
   const specs=payload.catalog.filter(s=>s.activity_group);
-  payload.rows=payload.rows.filter(r=>!specs.some(s=>s.code===r.code));
   for(const s of specs) for(let i=0;i<(s.frequency==="Q"?10:28);i++) {
     const n=i*(s.frequency==="Q"?3:1), year=2024+Math.floor(n/12), month=String(n%12+1).padStart(2,"0");
     payload.rows.push({code:s.code,date:`${year}-${month}-01`,reference_period:s.frequency==="Q"?`${Math.floor((n%12)/3)+1}º tri/${year}`:`${month}/${year}`,original:100+i,qoq_pct:i?1:null,mom_pct:i?1:null,yoy_pct:i>=(s.frequency==="Q"?4:12)?(s.code===24364?9:4):null});
@@ -503,6 +505,25 @@ test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) =
   await page.route("**/site.json",r=>r.fulfill({json:{...config,data:name,sha256:hash}}));
   await page.route("**/"+name,r=>r.fulfill({body,contentType:"application/json"}));
   await page.goto("#activity");
+}
+
+test("Atividade: distingue série ausente da base e período sem referência", async ({ page }) => {
+  await mockActivity(page, { includeAnnualIbc: false });
+  const cards = page.locator(".external-kpis .kpi");
+  const annual = cards.filter({hasText:"IBC-Br · mesmo mês do ano anterior"});
+  await expect(annual.locator(".value")).toHaveText("—");
+  await expect(annual.locator("small")).toHaveText("Série indisponível na base publicada");
+  await expect(page.locator("#activity-code option[value='24363']")).toHaveCount(0);
+  await expect(cards.filter({hasText:"IBC-Br · mês anterior"}).locator(".value")).toHaveText("1,00 %");
+  await page.locator("#activitystart").fill("2025-02-01");
+  await page.locator("#activityend").fill("2025-02-01");
+  await expect(cards.filter({hasText:"PIB · trimestre anterior"}).locator("small")).toHaveText("Sem referência no período");
+  await expect(annual.locator("small")).toHaveText("Série indisponível na base publicada");
+});
+
+test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) => {
+  const {readFile}=await import("node:fs/promises");
+  await mockActivity(page);
   await expect(page.locator(".external-kpis .kpi")).toHaveCount(7);
   await expect(page.locator(".external-kpis")).toContainText("2º tri/2026");
   await expect(page.locator("#activity-code")).toHaveValue("22109");
