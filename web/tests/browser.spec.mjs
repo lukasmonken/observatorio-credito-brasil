@@ -34,6 +34,24 @@ for (const route of pages)
       await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
     expect(errors).toEqual([]);
   });
+test("Atualidade da Selic respeita o último mês fechado em Brasília", async ({ page }) => {
+  const { readFile } = await import("node:fs/promises");
+  const read = async (name) => JSON.parse(await readFile(new URL("../generated/" + name, import.meta.url), "utf8"));
+  const payload = await read((await read("site.json")).data);
+  const window = payload.freshness["432"];
+  // Quinze dias depois do fechamento às 02h UTC ainda é o 14º dia em Brasília.
+  const time = Date.parse(window.end) + 15 * 86400000 + 2 * 3600000;
+  await page.clock.setFixedTime(new Date(time));
+  await page.goto("#quality");
+  const table = page.locator("main table").filter({ hasText: "Dias desde o fechamento" });
+  const row = table.getByRole("row").filter({ has: page.getByRole("cell", { name: "432", exact: true }) });
+  await expect(row.locator("td").nth(3)).toHaveText("14");
+  await expect(row.locator("td").nth(4)).toHaveText(window.deadline.split("-").reverse().join("/"));
+  await expect(row).toContainText("Selic · mês fechado");
+  await expect(row).toContainText("Dentro do limite");
+  await expect(table.locator("th").nth(3)).toHaveClass(/numeric/);
+  await expect(row.locator("td").nth(3)).toHaveClass(/numeric/);
+});
 test("Três séries com cores distintas e seleção interativa", async ({
   page,
 }) => {

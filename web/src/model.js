@@ -19,6 +19,28 @@ export const monthNumber = (date) =>
   Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 export const monthDate = (month) =>
   `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, "0")}-01`;
+// Datas civis de Brasília representadas em ISO, sem conversão para a hora local.
+export function seriesFreshness(spec, reference, today, window) {
+  if (!reference) return { lag: null, deadline: null, basis: null, status: "Sem dados" };
+  const day = 86400000;
+  let end, deadline, basis;
+  if (window?.reference === reference) {
+    ({ end, deadline, basis } = window);
+  } else {
+    // Arquivos publicados antes da inclusão da agenda usam o limite do catálogo.
+    const next = monthNumber(reference) + (spec.frequency === "Q" ? 3 : 1);
+    const close = Date.parse(monthDate(next)) - day;
+    end = new Date(close).toISOString().slice(0, 10);
+    deadline = new Date(close + spec.max_lag_days * day).toISOString().slice(0, 10);
+    basis = `Catálogo · ${spec.max_lag_days} dias`;
+  }
+  return {
+    lag: Math.max(0, (Date.parse(today) - Date.parse(end)) / day),
+    deadline,
+    basis,
+    status: today > deadline ? "Acima do limite" : "Dentro do limite",
+  };
+}
 export function periodRows(rows, start, end) {
   if (!start || !end || start > end)
     throw new Error("Selecione um período válido.");

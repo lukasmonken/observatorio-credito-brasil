@@ -1250,11 +1250,13 @@ else:
     )
     st.subheader("Atualidade das séries")
     freshness = source_freshness(
-        df, specs, datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+        df, specs, datetime.now(ZoneInfo("America/Sao_Paulo")).date(),
+        manifest["summary"].get("release_calendar"),
     )
     st.dataframe(pd.DataFrame(freshness), hide_index=True, width="stretch")
     st.caption(
-        "Dias desde o início do mês de referência. Limites específicos do catálogo são critérios operacionais, não prazos oficiais de divulgação. Uma coleta bem-sucedida pode retornar a mesma referência; isso não comprova falha nem atraso do Bacen."
+        "Contagem a partir do fim do mês ou trimestre. A data limite indica até quando aguardar a próxima referência. "
+        "A agenda do BCB é uma previsão por grupo. Ultrapassar o limite indica que vale conferir a série."
     )
     st.subheader("Base publicada")
     st.write(

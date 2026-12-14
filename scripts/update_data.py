@@ -15,6 +15,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from observatorio.bcb_calendar import fetch_calendar
 from observatorio.config import catalog
 from observatorio.pipeline import run_pipeline
 from observatorio.revisions import attach_history
@@ -92,7 +93,8 @@ def main():
     previous = pd.read_csv(ROOT / previous_pointer["path"] / "analytics.csv")
     today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     result = run_pipeline(
-        end=today, full=True, url="sqlite:///" + str(db), output_root=work
+        end=today, full=True, url="sqlite:///" + str(db), output_root=work,
+        release_calendar=fetch_calendar(today),
     )
     if not result.get("snapshot"):
         raise RuntimeError(

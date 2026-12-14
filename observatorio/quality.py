@@ -1,6 +1,7 @@
 import pandas as pd
+from .freshness import release_window
 
-def validate_monthly(x, spec, as_of):
+def validate_monthly(x, spec, as_of, release_calendar=None):
     results=[]
     def add(name,severity,message): results.append((name,severity,message))
     add('coverage','info',f'{x.index.min():%Y-%m} a {x.index.max():%Y-%m}; {x.notna().sum()} períodos observados')
@@ -8,9 +9,11 @@ def validate_monthly(x, spec, as_of):
     valid=x.dropna()
     if valid.empty:
         add('coverage','error','Nenhum valor numérico'); return results
-    reference = valid.index.max().to_period('Q').end_time.normalize() if spec['frequency'] == 'Q' else valid.index.max()
-    lag=(pd.Timestamp(as_of)-reference).days
-    if lag > spec['max_lag_days']: add('freshness','warning',f'Última referência há {lag} dias; limiar operacional, não calendário oficial')
+    window = release_window(valid.index.max(), spec, release_calendar)
+    today = pd.Timestamp(as_of).date()
+    if today > window.deadline:
+        add('freshness', 'warning', f'{window.age(today)} dias desde o fechamento. '
+            f'Limite de acompanhamento em {window.deadline:%d/%m/%Y} ({window.basis}).')
     if spec['measure_type'] in ('stock','flow','index') and (valid<0).any():
         add('range','error','Valor negativo incompatível com estoque, fluxo ou índice selecionado')
     if spec['classification']=='Inadimplência' and ((valid<0)|(valid>100)).any():

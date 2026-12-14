@@ -19,6 +19,7 @@ import {
   compareCollections,
   lastChanges,
   health,
+  seriesFreshness,
   csv,
 } from "./model.js";
 const pages = [
@@ -42,7 +43,7 @@ const pages = [
 const pickerUI = {};
 const state = readShare(location.hash).state,
   main = document.querySelector("main");
-let data, byCode, series, dates, signature, chartsPromise;
+let data, byCode, series, dates, signature, chartsPromise, qualityDate;
 const number = (value, digits = 2) =>
   finite(value)
     ? new Intl.NumberFormat("pt-BR", {
@@ -1741,41 +1742,35 @@ function quality() {
     ),
     el("h3", {}, "Atualidade das séries"),
   );
-  const today = Date.parse(brDate(new Date())),
+  const today = brDate(new Date()),
     freshness = data.catalog.map((s) => {
-      const last = series
-          .get(s.code)
-          .filter((r) => finite(r.original))
-          .at(-1),
-        lag = last
-          ? Math.floor((today - (s.frequency === "Q" ? Date.parse(monthDate(monthNumber(last.date)+3))-86400000 : Date.parse(last.date))) / 86400000)
-          : null;
+      const last = series.get(s.code).findLast((r) => finite(r.original));
       return {
         code: s.code,
         name: s.name,
         last: last ? (s.frequency === "Q" ? quarter(last.date) : month(last.date)) : "—",
-        lag,
-        limit: s.max_lag_days,
-        status:
-          lag == null
-            ? "Sem dados"
-            : lag > s.max_lag_days
-              ? "Acima do limite"
-              : "Dentro do limite",
+        ...seriesFreshness(s, last?.date, today, data.freshness?.[s.code]),
       };
     });
+  qualityDate = today;
+  const alerts = freshness.filter((row) => row.status === "Acima do limite").length;
+  if (alerts) {
+    freshness.sort((a, b) => Number(b.status === "Acima do limite") - Number(a.status === "Acima do limite"));
+    main.append(message(`Acima do limite em ${alerts} de ${freshness.length} séries. Confira as primeiras linhas.`, "alert"));
+  }
   main.append(
+    note("Os dias contam desde o fim do mês ou trimestre. A data limite indica até quando aguardar a próxima referência. A agenda do BCB é uma previsão por grupo."),
     table(freshness, [
       ["code", "SGS"],
       ["name", "Indicador"],
       ["last", "Última referência"],
-      ["lag", "Dias desde a referência"],
-      ["limit", "Limite operacional (dias)"],
+      ["lag", "Dias desde o fechamento"],
+      ["deadline", "Data limite", (d) => d ? d.split("-").reverse().join("/") : "—"],
+      ["basis", "Critério"],
       ["status", "Situação"],
     ]),
-    note(
-      "Dias desde o início do mês ou encerramento do trimestre de referência. Limites do catálogo são critérios operacionais, não prazos oficiais. Coleta sem observação nova não comprova atraso do Bacen.",
-    ),
+    note("Um alerta indica que vale conferir a série. A coleta pode ter sido concluída com sucesso mesmo sem uma referência nova."),
+    link("Consultar a agenda de divulgações do BCB", "https://www.bcb.gov.br/estatisticas/notas_calendario"),
     el("h3", {}, "Base publicada"),
     note(
       `Execução: ${data.manifest.summary.successes} séries atualizadas; ${data.manifest.summary.failures} falhas. Mês-base real: ${data.manifest.price_base_month}.`,
@@ -1792,6 +1787,7 @@ function quality() {
       })),
     ),
     el("h3", {}, "Validações da execução"),
+    note("Este histórico preserva as verificações feitas na coleta. A tabela de atualidade acima usa a data de hoje em Brasília."),
     table(data.quality),
     methodology(),
     details(
@@ -1996,7 +1992,10 @@ load()
       el("button", { onclick: () => location.reload() }, "Tentar novamente"),
     ),
   );
-setInterval(updateHealth, 60000);
+setInterval(() => {
+  if (data && currentPage() === "quality" && qualityDate !== brDate(new Date())) render();
+  else updateHealth();
+}, 60000);
 setInterval(async () => {
   try {
     if (await load()) render();

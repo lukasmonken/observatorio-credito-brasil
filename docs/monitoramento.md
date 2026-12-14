@@ -57,9 +57,21 @@ Para uma coleta manual independente, deixe `retry_of` vazio. Para conferir se h�
 
 ## Atualidade da fonte
 
-A tabela do painel usa a última referência com valor numérico de cada série e o `max_lag_days` específico do catálogo. Os dias são contados a partir do primeiro dia do mês de referência, como nas verificações de qualidade existentes. A Selic exibida é mensal e considera meses concluídos.
+A coleta e a tabela usam a última referência com valor numérico, incluindo zero. A idade é a diferença em dias corridos entre a data em Brasília e o fim do mês ou trimestre, com mínimo zero. O primeiro dia do período serve para identificar a referência na base.
 
-“Acima do limite” é um alerta operacional, não uma afirmação de descumprimento do calendário oficial do Bacen. Uma coleta bem-sucedida sem mês novo pode ser perfeitamente normal. A tabela é recalculada na data de consulta, mesmo que o snapshot não tenha mudado.
+Na coleta diária, `observatorio/bcb_calendar.py` consulta as [agendas do BCB](https://www.bcb.gov.br/acessoinformacao/calendariobc_ics) e grava as datas por grupo e mês de divulgação em `summary.release_calendar` no manifesto. A [agenda das notas](https://www.bcb.gov.br/estatisticas/notas_calendario) e a [agenda de indicadores](https://www.bcb.gov.br/estatisticas/calendario_indicadores) permitem conferir as datas. As agendas indicam o dia do evento. O Observatório estima a referência correspondente pelas regras em `observatorio/freshness.py`.
+
+| Grupo | Limite para aguardar a próxima referência |
+| --- | --- |
+| Crédito, estatísticas fiscais e fluxos do setor externo | Dia da nota no mês seguinte ao da próxima referência esperada. Câmbio e reservas seguem o catálogo. |
+| IBC-Br | Dia da divulgação no segundo mês após a próxima referência esperada. |
+| [Comprometimento de renda (29034)](https://dadosabertos.bcb.gov.br/dataset/29034-comprometimento-de-renda-das-familias-com-o-servico-da-divida-com-o-sistema-financeiro-nacion) e [endividamento (29037)](https://dadosabertos.bcb.gov.br/dataset/29037-endividamento-das-familias-com-o-sistema-financeiro-nacional-em-relacao-a-renda-acumulada-dos) | Oito semanas após o fechamento da próxima referência esperada. Se a nota de crédito do segundo mês seguinte vier depois, aguarda-se a nota. A [nota de novembro de 2026, página 4](https://www.bcb.gov.br/content/estatisticas/hist_estatisticasmonetariascredito/202611_Texto_de_estatisticas_monetarias_e_de_credito.pdf#page=4) exemplifica a diferença de referência. |
+| [Selic (432)](https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom) | Primeiro dia após o fechamento do próximo mês, para incluir a coleta daquele dia. |
+| Demais séries | `max_lag_days` do catálogo após o fim do período observado. |
+
+Uma agenda indisponível, inválida ou com dias distintos no mesmo mês não interrompe a coleta. Para esse grupo, vale o limite do catálogo, preservando as oito semanas das duas séries de famílias. A coluna Critério identifica a regra aplicada, inclusive em bases antigas sem agenda.
+
+O aviso “Acima do limite” só aparece no dia seguinte ao limite, após a janela da coleta noturna. Ele orienta a conferência da série. A falha de coleta tem monitor próprio. O painel recalcula a situação com a data de consulta, enquanto as validações da execução preservam a avaliação na época da coleta.
 
 ## Diagnóstico e recuperação
 

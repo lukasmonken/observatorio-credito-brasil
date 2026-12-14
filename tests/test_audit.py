@@ -238,6 +238,7 @@ def test_daily_main_publishes_validated_run(snapshot_root, monkeypatch):
     run_id = "audit-new-run"
 
     def collect(**kwargs):
+        assert kwargs["release_calendar"] == {"credit": {"2026-12": "2026-12-28"}}
         dest = kwargs["output_root"] / "data/processed" / run_id
         shutil.copytree(old_directory, dest)
         data = pd.read_csv(dest / "analytics.csv")
@@ -259,6 +260,7 @@ def test_daily_main_publishes_validated_run(snapshot_root, monkeypatch):
     monkeypatch.setattr(daily, "ROOT", root)
     monkeypatch.setattr(daily, "catalog", lambda: json.loads((old_directory / "catalog.json").read_text()))
     monkeypatch.setattr(daily, "run_pipeline", collect)
+    monkeypatch.setattr(daily, "fetch_calendar", lambda today: {"credit": {"2026-12": "2026-12-28"}})
     daily.main()
     assert (root / "data/processed/latest.json").read_text() != previous_pointer
     assert old_directory.exists()
@@ -288,6 +290,7 @@ def test_daily_main_rejects_concurrent_publication(snapshot_root, monkeypatch):
     monkeypatch.setattr(daily, "ROOT", root)
     monkeypatch.setattr(daily, "catalog", lambda: json.loads((old_directory / "catalog.json").read_text()))
     monkeypatch.setattr(daily, "run_pipeline", collect)
+    monkeypatch.setattr(daily, "fetch_calendar", lambda today: {})
     with pytest.raises(RuntimeError, match="mudou durante"):
         daily.main()
     assert json.loads(path.read_text())["snapshot_id"] == "another-publisher"

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from observatorio.bulletin import build_bulletin
 from observatorio.excel import METRIC_FORMULAS, METRIC_LABELS
+from observatorio.freshness import release_window
 from observatorio.monitoring import read_status
 from observatorio.revisions import read_history
 from observatorio.snapshot import load_snapshot
@@ -51,6 +52,17 @@ def build_data(root, output):
     pointer = json.loads((root / "data/processed/latest.json").read_text())
     history, meta = read_history(root / pointer["path"], manifest)
     bulletin = build_bulletin(frame, catalog, manifest, history, meta)
+    latest = frame.dropna(subset=["original"]).groupby("code").date.max()
+    freshness = {}
+    for spec in catalog:
+        code = spec["code"]
+        if code in latest:
+            ref = latest[code]
+            window = release_window(ref, spec, manifest["summary"].get("release_calendar"))
+            freshness[str(code)] = {
+                "reference": ref.date().isoformat(), "end": window.end.isoformat(),
+                "deadline": window.deadline.isoformat(), "basis": window.basis,
+            }
     numeric_columns = sorted(set().union(*(s["allowed_transforms"] for s in catalog)))
     frame = frame[["code", "date", *[m for m in numeric_columns if m in frame]]].copy()
     quarterly_codes = {s["code"] for s in catalog if s["frequency"] == "Q"}
@@ -69,6 +81,7 @@ def build_data(root, output):
         "bulletin": bulletin,
         "manifest": {key: manifest[key] for key in ("snapshot_id", "created_at", "as_of", "rows", "series", "summary", "price_base_month")},
         "catalog": catalog,
+        "freshness": freshness,
         "rows": json.loads(frame.to_json(orient="records", double_precision=15)),
         "quality": json.loads(quality.to_json(orient="records")),
         "history": history.to_dict("records"), "history_meta": meta,
