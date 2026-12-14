@@ -56,7 +56,7 @@ def build_snapshot(engine, specs, run_id, as_of, summary, output_root=ROOT):
             x = monthly_data.get(code)
             if x is None:
                 continue
-            checks = validate_monthly(x, s, as_of)
+            checks = validate_monthly(x, s, as_of, summary.get("release_calendar"))
             for name, severity, message in checks:
                 conn.execute(
                     text(
@@ -234,6 +234,7 @@ def run_pipeline(
     codes=None,
     url=None,
     output_root=ROOT,
+    release_calendar=None,
 ):
     end = end or date.today()
     if start > end or requery_months < 1:
@@ -268,6 +269,8 @@ def run_pipeline(
                 end=str(end),
                 requery_months=requery_months,
             )
+            if release_calendar is not None:
+                summary["release_calendar"] = release_calendar
             with engine.begin() as conn:
                 conn.execute(
                     text(
@@ -315,7 +318,7 @@ def run_pipeline(
                                 f"{missing} dias ausentes no intervalo observado da meta Selic; sem preenchimento automático",
                             )
                     x = monthly(parsed, spec, end)
-                    checks = validate_monthly(x, spec, end)
+                    checks = validate_monthly(x, spec, end, release_calendar)
                     if any(c[1] == "error" for c in checks):
                         raise ValueError(str(checks))
                     revised = persist_series(engine, code, parsed, run_id)

@@ -88,14 +88,15 @@ def collection_health(state, manifest, now=None):
     return "ok", "Última coleta concluída com sucesso."
 
 
-def source_freshness(df, specs, today):
+def source_freshness(df, specs, today, release_calendar=None):
+    # O monitor de coleta também roda isolado, sem pandas.
+    from .freshness import release_window
+
     rows = []
     for spec in specs:
         valid = df.loc[(df.code == spec["code"]) & df.original.notna(), "date"]
         latest = valid.max() if not valid.empty else None
-        reference_end = latest.to_period("Q").end_time.normalize() if latest is not None and spec.get("frequency", "M") == "Q" else latest
-        lag = (today - reference_end.date()).days if reference_end is not None else None
-        limit = spec["max_lag_days"]
+        window = release_window(latest, spec, release_calendar) if latest is not None else None
         rows.append(
             {
                 "SGS": spec["code"],
@@ -103,13 +104,10 @@ def source_freshness(df, specs, today):
                 "Última referência": (f"{latest.quarter}º tri/{latest.year}" if spec.get("frequency", "M") == "Q" else latest.strftime("%m/%Y"))
                 if latest is not None
                 else "Sem dados",
-                "Dias desde a referência": lag,
-                "Limite operacional (dias)": limit,
-                "Situação": "Sem dados"
-                if lag is None
-                else "Acima do limite"
-                if lag > limit
-                else "Dentro do limite",
+                "Dias desde o fechamento": window.age(today) if window else None,
+                "Data limite": window.deadline.strftime("%d/%m/%Y") if window else None,
+                "Critério": window.basis if window else None,
+                "Situação": window.status(today) if window else "Sem dados",
             }
         )
     return rows

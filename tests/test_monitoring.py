@@ -123,7 +123,7 @@ def test_source_delay_is_separate_from_collection_failure():
     df = pd.DataFrame(
         {
             "code": [1, 2],
-            "date": pd.to_datetime(["2026-07-01", "2026-09-01"]),
+            "date": pd.to_datetime(["2026-06-01", "2026-09-01"]),
             "original": [1.0, 2.0],
         }
     )

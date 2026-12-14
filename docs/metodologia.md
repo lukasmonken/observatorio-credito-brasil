@@ -4,7 +4,9 @@ As séries são estatísticas agregadas oficiais do BCB/SGS. O IPCA é produzido
 
 ## Calendário e unidades
 
-- Referência mensal representada pelo primeiro dia do mês; isso não significa publicação nesse dia. A data original é preservada em `observations` e nos brutos.
+- O primeiro dia identifica o mês ou trimestre na base. A idade da última observação numérica conta os dias desde o encerramento do período, com mínimo de zero. A data original fica preservada em `observations` e nos arquivos brutos.
+- Em Fontes e qualidade, a data limite indica até quando aguardar a próxima referência. As agendas do BCB informam a data da divulgação do grupo. A referência esperada para cada série é uma estimativa do Observatório. O alerta começa no dia seguinte ao limite, pelo horário de Brasília.
+- Comprometimento de renda e endividamento das famílias têm janela de oito semanas a partir do fim do próximo mês de referência esperado. Se a divulgação de crédito estiver prevista para depois, o painel aguarda a data do grupo. Nas séries sem agenda aplicável, o painel usa o limite de dias do catálogo contado do fechamento.
 - Selic 432: meta anual diária, agregada pelo último valor observado de cada mês concluído. O mês corrente fica fora da base mensal, mesmo se houver dados diários.
 - Séries originalmente mensais não são somadas nem reponderadas. Estoques são saldos de fim de período; concessões são fluxos do mês; taxas e spreads mantêm a ponderação oficial.
 - Valores monetários em R$ milhões. A ficha genérica da série 20539 foi confrontada com a ficha detalhada SGS, que confirma a escala. Nenhuma conversão monetária implícita.

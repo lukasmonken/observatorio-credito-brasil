@@ -29,6 +29,11 @@ def test_public_package_preserves_values_and_integrity(source):
     assert hashlib.sha256(content).hexdigest() == config['sha256']
     assert result['manifest']['rows'] == len(result['rows'])
     assert len(result['catalog']) == result['manifest']['series']
+    assert set(result['freshness']) == {str(s['code']) for s in result['catalog']}
+    for code, window in result['freshness'].items():
+        latest = max(r["date"] for r in result["rows"] if r["code"] == int(code) and r["original"] is not None)
+        assert latest == window["reference"] <= window["end"] < window["deadline"]
+        assert window["basis"]
     assert all(set(row) <= {'code', 'date', 'reference_period', *result['labels']} for row in result['rows'])
     assert any(row['original'] == 0 for row in result['rows'])
     assert any(row.get('diff_pp') is None for row in result['rows'])

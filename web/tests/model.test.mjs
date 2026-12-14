@@ -9,6 +9,7 @@ import {
   subtract,
   compareCollections,
   health,
+  seriesFreshness,
   csv,
 } from "../src/model.js";
 const config = JSON.parse(
@@ -47,6 +48,22 @@ for (const [i, c] of parity.comparisons.entries())
       sort(c.expected),
     );
   });
+test("Atualidade usa o fechamento e só alerta após a data limite", () => {
+  const spec = { frequency: "M", max_lag_days: 100 };
+  const window = {
+    reference: "2026-09-01", end: "2026-09-30",
+    deadline: "2026-12-28", basis: "Agenda BCB · famílias",
+  };
+  const status = (today) => seriesFreshness(spec, window.reference, today, window);
+  assert.equal(status("2026-12-14").lag, 75);
+  assert.equal(status("2026-12-28").status, "Dentro do limite");
+  assert.equal(status("2026-12-29").status, "Acima do limite");
+  assert.equal(seriesFreshness(spec, null, "2026-12-14", window).status, "Sem dados");
+  assert.equal(seriesFreshness(spec, "2026-11-01", "2026-12-14", window).lag, 14);
+  assert.equal(seriesFreshness(spec, "2024-02-01", "2024-03-01").lag, 1);
+  assert.equal(seriesFreshness(spec, "2026-12-01", "2026-12-14").lag, 0);
+  assert.equal(seriesFreshness({ ...spec, frequency: "Q" }, "2026-10-01", "2027-01-01").lag, 1);
+});
 test("Base 100 respeita recorte, ausência e zero", () => {
   const rows = [
     { date: "2020-01-01", original: 10 },
