@@ -756,9 +756,51 @@
     },
     "metadata_evidence": "data/metadata/24364.json",
     "max_lag_days": 90,
-    "short_name": "IBC-Br",
+    "short_name": "IBC-Br · com ajuste sazonal",
     "activity_group": "Atividade mensal",
     "seasonally_adjusted": true,
+    "refresh_full_history": true,
+    "producer": "Banco Central do Brasil",
+    "distributor": "BCB/SGS"
+  },
+  {
+    "code": 24363,
+    "official_name": "Índice de Atividade Econômica do Banco Central - IBC-Br",
+    "name": "IBC-Br · sem ajuste sazonal",
+    "description": "Indicador mensal da atividade econômica nacional, sem ajuste sazonal. Comparação anual com o mesmo mês do ano anterior; não equivale ao PIB.",
+    "source": "Banco Central do Brasil — BCB/SGS",
+    "source_url": "https://dadosabertos.bcb.gov.br/dataset/24363-indice-de-atividade-economica-do-banco-central---ibc-br",
+    "unit": "índice",
+    "official_unit": "Índice",
+    "frequency": "M",
+    "classification": "Atividade",
+    "measure_type": "index",
+    "segment": "Total",
+    "modality": "Agregado",
+    "resources": "Não aplicável",
+    "aggregation": "identity_month",
+    "allowed_transforms": [
+      "original",
+      "ma3",
+      "mom_pct",
+      "yoy_pct",
+      "base100"
+    ],
+    "limitations": [
+      "Série sem ajuste sazonal: priorizar a comparação com o mesmo mês do ano anterior. Variações mensais incluem efeitos sazonais.",
+      "IBC-Br não equivale ao PIB. Base original mantida; não combinar níveis das variantes ajustada e observada.",
+      "Histórico reconsultado integralmente para incorporar revisões."
+    ],
+    "metadata_verified_at": "2026-12-02",
+    "coverage_observed": {
+      "start": null,
+      "end": null
+    },
+    "metadata_evidence": "docs/crescimento-atividade.md",
+    "max_lag_days": 90,
+    "short_name": "IBC-Br · sem ajuste sazonal",
+    "activity_group": "Atividade mensal",
+    "seasonally_adjusted": false,
     "refresh_full_history": true,
     "producer": "Banco Central do Brasil",
     "distributor": "BCB/SGS"

@@ -37,7 +37,7 @@ def analyze(root=ROOT):
         r=modalities.iloc[-1]
         lines.append(f'Em {modalities.index[-1]:%Y-%m}, os juros de novas operações PF com recursos livres eram {r.cheque:.2f}% a.a. no cheque especial (20741) e {r.pessoal:.2f}% a.a. no crédito pessoal não consignado (20742). São unidades e segmentos comparáveis, mas contratos, garantias e prazos distintos. A diferença não prova cobrança excessiva nem risco equivalente.')
     lines+=['\n## Associações e defasagens\n','Defasagem k significa X(t−k) associado a Y(t). Transformações são calculadas no calendário mensal antes do alinhamento; pares ausentes são removidos sem encurtar o calendário. Nenhum p-valor é apresentado, pois não foi modelada a dependência temporal.\n']
-    studies=[('selic_inadimplencia',432,'diff_pp',21084,'diff_pp'),('concessoes_inadimplencia',20633,'real_yoy_pct',21084,'diff12_pp'),('atividade_credito',24364,'yoy_pct',20539,'real_yoy_pct')]
+    studies=[('selic_inadimplencia',432,'diff_pp',21084,'diff_pp'),('concessoes_inadimplencia',20633,'real_yoy_pct',21084,'diff12_pp'),('atividade_credito',24363,'yoy_pct',20539,'real_yoy_pct')]
     corr_frames=[]
     for title,xcode,xmetric,ycode,ymetric in studies:
         if xcode not in by_code or ycode not in by_code:
