@@ -712,3 +712,15 @@ main[data-page="overview"] > .grid2 { align-items: start; margin: 20px 0; }
 .concessions-cards small { display: block; font-variant-numeric: tabular-nums; }
 .concessions-chart { padding-bottom: 12px; }
 .concessions-chart .chart { margin-top: 12px; }
+.focus-filters label { flex: 1 1 175px; min-width: 0; max-width: 420px; }
+.focus-filters select { width: 100%; min-width: 0; max-width: 100%; }
+.focus-cards .kpi:first-child { border-color: var(--accent); background: var(--surface-soft); }
+.focus-chart { padding-bottom: 12px; }
+.focus-chart h3 { margin-top: 0; }
+.focus-inputs .grid2 { align-items: start; }
+.focus-inputs .grid2 > div { min-width: 0; }
+.focus-equation { padding: 14px; background: var(--surface-soft); font-weight: 600; font-variant-numeric: tabular-nums; border-radius: var(--radius-sm); }
+@media (max-width: 600px) {
+  .focus-chart { padding: 14px 10px; }
+  .focus-filters label { width: 100%; flex-basis: auto; }
+}

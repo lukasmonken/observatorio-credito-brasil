@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 from observatorio.bulletin import build_bulletin
 from observatorio.excel import METRIC_FORMULAS, METRIC_LABELS
 from observatorio.freshness import release_window
+from observatorio.focus import TARGET as FOCUS_FILE, load_focus
 from observatorio.monitoring import read_status
 from observatorio.revisions import read_history
 from observatorio.snapshot import load_snapshot
@@ -90,6 +91,8 @@ def build_data(root, output):
         "labels": METRIC_LABELS, "formulas": METRIC_FORMULAS,
         "methodology": (root / "docs/metodologia.md").read_text(),
     }
+    if (root / FOCUS_FILE).exists():
+        payload["focus"] = load_focus(root)
     if (root / "data/treasury/central.json").exists():
         payload["treasury"] = load_treasury(root)
     regional_file = root / "data/regional/desocupacao.json"

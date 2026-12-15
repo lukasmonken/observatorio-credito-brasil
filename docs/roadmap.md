@@ -157,6 +157,10 @@ Implementada a coleta independente de receitas, despesas e resultado primário d
 
 Em **Juros e crédito**, o painel compara o volume mensal original, a média por dia útil financeiro e a série com ajuste sazonal do BCB para total, PF e PJ. Inclui variações mensal e anual, acumulados do volume original, histórico, tabela, CSV e imagem. [Fontes, calendário e exemplos](concessoes.md)
 
+## Juro real ex-ante — implementado (15/12/2026)
+
+Em **Juros e crédito**, o Observatório combina as projeções do Focus para a Selic por reunião do Copom e o IPCA mensal nos mesmos 12 meses completos. A série começa em janeiro de 2010 e identifica os cenários com datas de reunião estimadas. A coleta é automática pelo GitHub Actions. [Metodologia e exemplo](juro-real-focus.md)
+
 ## Dependências — acompanhamento
 
 Pendente: atualizar a dependência uuid do ExcelJS e validar exportações, conforme [risco e critérios registrados](encerramento-qualidade.md#riscos-e-tarefas-que-permanecem-abertas).

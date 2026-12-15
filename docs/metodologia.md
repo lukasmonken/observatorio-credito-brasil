@@ -1,6 +1,6 @@
 # Metodologia econômica
 
-O catálogo principal reúne estatísticas agregadas oficiais do BCB/SGS. O IPCA é produzido pelo IBGE e redistribuído pelo SGS. O painel também consulta o IBGE e o Tesouro Nacional diretamente em módulos próprios. Não há dados de clientes nem estimativas de risco individual.
+O catálogo principal reúne estatísticas agregadas oficiais do BCB/SGS. O IPCA é produzido pelo IBGE e redistribuído pelo SGS. Em módulos próprios, o painel consulta também a pesquisa Focus do BCB, o IBGE e o Tesouro Nacional. Não há dados de clientes nem estimativas de risco individual.
 
 ## Calendário e unidades do catálogo principal
 
@@ -27,6 +27,12 @@ Base 100 no snapshot usa o primeiro valor válido de cada série; portanto bases
 ## Concessões de crédito
 
 A média por dia útil divide o volume mensal original pelos dias úteis financeiros do calendário da ANBIMA. A série com ajuste sazonal vem diretamente do BCB. Para total, PF e PJ, os pares de códigos SGS original e ajustado são 20631/24439, 20633/24441 e 20632/24440. O total ajustado pode divergir da soma de PF e PJ. Os acumulados no ano e em 12 meses somam apenas os volumes originais e exigem todos os meses da janela. [Calendário, fontes e exemplos](https://github.com/lukasmonken/observatorio-credito-brasil/blob/main/docs/concessoes.md)
+
+## Juro real ex-ante
+
+Para cada mês desde janeiro de 2010, o Observatório usa a última data comum às pesquisas de Selic e IPCA do Focus (`baseCalculo=0`). A observação do mês em curso é preliminar. A janela cobre os 12 meses completos seguintes.
+
+O cenário capitaliza a meta Selic projetada por reunião em dias úteis, na base de 252 dias, e acumula as medianas mensais do IPCA no mesmo período. Com taxas em forma decimal, o juro real é `(1 + juro nominal) / (1 + inflação) − 1`. O resultado é uma estimativa do Observatório. [Fontes, regras de calendário, limitações e exemplo](juro-real-focus.md)
 
 ## Comparabilidade e revisões
 

@@ -1,6 +1,7 @@
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderTreasury } from "./treasury.js";
 import { renderConcessions } from "./concessions.js";
+import { renderFocus, focusSource } from "./focus.js";
 import "./style.css";
 import { panoramaRows, referenceLabel } from "./panorama.js";
 import { laborPeriod, laborExport } from "./labor.js";
@@ -673,6 +674,12 @@ function overview() {
   );
 }
 function credit() {
+  if (state["credit-view"] === "focus") {
+    renderFocus(main, data.focus, {
+      el, state, select, note, message, month, number, details, charts, table, download, link,
+    });
+    return;
+  }
   if (state["credit-view"] === "concessions") {
     renderConcessions(main, data, {
       el, state, select, note, message, month, number, details, charts, table, download, link,
@@ -1756,6 +1763,14 @@ function brDate(date) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 function quality() {
+  if (data.focus?.rows?.length) {
+    const last = data.focus.rows.at(-1);
+    main.append(el("h3", {}, "Pesquisa Focus · Juro real ex-ante"),
+      note(`Estimativa do Observatório · Última pesquisa de ${last.survey_date.split("-").reverse().join("/")} · Coleta em ${localTime(data.focus.collected_at)}. A atualização é independente das séries do SGS.`),
+      el("div", { class: "actions" },
+        el("a", { href: shareHash("credit", { "credit-view": "focus" }) }, "Abrir juro real ex-ante"),
+        link("Expectativas de mercado do BCB", focusSource)));
+  }
   if (data.treasury?.rows?.length) {
     const t = data.treasury;
     main.append(el("h3", {}, "Tesouro Nacional · Governo Central"),
@@ -1882,8 +1897,13 @@ function render() {
     else a.removeAttribute("aria-current");
   }
   const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
+  const isFocus = page === "credit" && state["credit-view"] === "focus";
   const t = data.treasury;
-  document.getElementById("metadata").textContent = isTreasury
+  document.getElementById("metadata").textContent = isFocus
+    ? data.focus?.rows?.length
+      ? `Pesquisa Focus · BCB · Coleta em ${localTime(data.focus.collected_at)} · Histórico de ${month(data.focus.rows[0].date)} a ${month(data.focus.rows.at(-1).date)}`
+      : "Pesquisa Focus · BCB"
+    : isTreasury
     ? t?.rows?.length
       ? `Tesouro Nacional · RTN · Atualização da fonte em ${t.source_updated_at.slice(0, 10).split("-").reverse().join("/")} · Histórico de ${month(t.rows[0].date)} a ${month(t.rows.at(-1).date)}`
       : "Tesouro Nacional · RTN"
@@ -1893,9 +1913,9 @@ function render() {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
     const views = page === "fiscal"
       ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]]
-      : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"]];
+      : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"], ["focus", "Juro real ex-ante"]];
     const activeView = page === "fiscal" ? (isTreasury ? "tesouro" : "bcb")
-      : state["credit-view"] === "concessions" ? "concessions" : creditView;
+      : isFocus ? "focus" : state["credit-view"] === "concessions" ? "concessions" : creditView;
     main.append(el("div", { class: "panel-views", role: "group", "aria-label": pageTitle },
       ...views.map(([key, label]) => el("a", {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
@@ -1979,6 +1999,12 @@ function updateHealth() {
     box = document.getElementById("health");
   box.replaceChildren();
   if (currentPage() === "fiscal" && state["fiscal-view"] === "tesouro") return;
+  if (currentPage() === "credit" && state["credit-view"] === "focus") {
+    const latest = data.focus?.rows?.at(-1)?.survey_date;
+    if (latest && Date.now() - Date.parse(latest) > 15 * 86400000)
+      box.append(message("A última pesquisa Focus disponível tem mais de 15 dias. Confira a data antes de usar a estimativa.", "alert"));
+    return;
+  }
   if (status !== "ok") box.append(message(text, "alert"));
   if (data.monitoring_error)
     box.append(message(data.monitoring_error, "alert"));

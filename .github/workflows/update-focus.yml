@@ -1,0 +1,66 @@
+name: Atualizar expectativas do Focus
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '21 19 * * 1-5' # 16h21 de Brasília
+  pull_request:
+    paths:
+      - 'requirements.txt'
+      - 'requirements-update.txt'
+      - 'scripts/update_focus.py'
+      - 'observatorio/focus*.py'
+      - 'observatorio/credit_calendar.py'
+      - '.github/workflows/update-focus.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'requirements.txt'
+      - 'requirements-update.txt'
+      - 'scripts/publish_collection_pr.sh'
+      - 'scripts/update_focus.py'
+      - 'observatorio/focus*.py'
+      - 'observatorio/credit_calendar.py'
+      - '.github/workflows/update-focus.yml'
+permissions:
+  contents: read
+concurrency:
+  group: focus-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: 'requirements*.txt'
+      - run: python -m pip install -r requirements-update.txt
+      - name: Coletar e validar as expectativas de Selic e IPCA
+        id: data
+        run: |
+          python scripts/update_focus.py
+          test -s data/focus/expectations.json
+          git add -- data/focus/expectations.json
+          if ! git diff --cached --quiet; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Autorizar publicação de uma nova versão
+        if: github.ref == 'refs/heads/main' && steps.data.outputs.changed == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.COLLECTOR_APP_ID }}
+          private-key: ${{ secrets.COLLECTOR_APP_PRIVATE_KEY }}
+      - name: Submeter aos testes e publicar
+        if: github.ref == 'refs/heads/main' && steps.data.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash scripts/publish_collection_pr.sh focus
