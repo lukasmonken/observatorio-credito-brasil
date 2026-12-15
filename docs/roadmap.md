@@ -153,6 +153,10 @@ Implementação dos indicadores DBGG (13762), DLSP (4513), primário (5793), nom
 
 Implementada a coleta independente de receitas, despesas e resultado primário do Governo Central pelo Tesouro Nacional. A primeira base cobre 358 meses de janeiro de 1997 a outubro de 2026. O painel permite acompanhar 13 rubricas, comparar períodos, alternar entre mês, acumulado no ano e 12 meses e baixar o CSV. [Definições e critérios](contas-publicas.md)
 
+## Concessões de crédito — implementado (15/12/2026)
+
+Em **Juros e crédito**, o painel compara o volume mensal original, a média por dia útil financeiro e a série com ajuste sazonal do BCB para total, PF e PJ. Inclui variações mensal e anual, acumulados do volume original, histórico, tabela, CSV e imagem. [Fontes, calendário e exemplos](concessoes.md)
+
 ## Dependências — acompanhamento
 
 Pendente: atualizar a dependência uuid do ExcelJS e validar exportações, conforme [risco e critérios registrados](encerramento-qualidade.md#riscos-e-tarefas-que-permanecem-abertas).

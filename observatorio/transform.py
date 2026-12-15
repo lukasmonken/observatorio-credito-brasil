@@ -2,6 +2,7 @@ import math
 from datetime import date
 import numpy as np
 import pandas as pd
+from .credit_calendar import business_days
 
 
 def parse_value(value):
@@ -77,6 +78,18 @@ def price_index(inflation):
 def indicators(x, spec, prices=None):
     out = pd.DataFrame({"original": x})
     allowed = spec["allowed_transforms"]
+    if "daily_average" in allowed or "business_days" in allowed:
+        if (
+            spec["frequency"] != "M"
+            or spec["measure_type"] != "flow"
+            or spec.get("seasonally_adjusted") is not False
+        ):
+            raise ValueError("Média diária exige fluxo mensal sem ajuste sazonal")
+        days = pd.Series([business_days(t.year, t.month) for t in x.index], index=x.index)
+        if "business_days" in allowed:
+            out["business_days"] = days
+        if "daily_average" in allowed:
+            out["daily_average"] = x / days
     if "sum12" in allowed or "sum_ytd" in allowed:
         calendar = x.reindex(pd.date_range(x.index.min(), x.index.max(), freq="MS"))
         if "sum12" in allowed:

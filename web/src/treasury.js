@@ -76,11 +76,11 @@ export function renderTreasury(main, data, ui) {
   const previous = series.find(row => monthNumber(row.date) === monthNumber(ref.date) - 12);
   const all = { ...state, treasurystart: raw[0].date, treasuryend: raw.at(-1).date };
   const full = rows.length === raw.length;
-  main.append(el("div", { class: "treasury-range" },
+  main.append(el("div", { class: "summary-range" },
     el("span", {}, `Resumo de ${periodLabel(ref)} · R$ bilhões`),
     full ? null : el("a", { href: shareHash("fiscal", all) }, "Ver histórico desde " + month(raw[0].date))));
 
-  const cards = el("div", { class: "kpis treasury-cards" });
+  const cards = el("div", { class: "kpis summary-cards treasury-cards" });
   for (const key of ["net", "expense", "primary"]) {
     const value = ref[key];
     const diff = delta(value, previous?.[key]);

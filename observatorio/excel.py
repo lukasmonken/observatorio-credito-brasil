@@ -7,6 +7,8 @@ import math
 import pandas as pd
 
 METRIC_LABELS = {
+    "business_days": "Dias úteis financeiros",
+    "daily_average": "Média por dia útil",
     "qoq_pct": "Variação trimestral (%)",
     "sum12": "Acumulado em 12 meses",
     "sum_ytd": "Acumulado no ano",
@@ -24,6 +26,8 @@ METRIC_LABELS = {
 }
 
 METRIC_FORMULAS = {
+    "business_days": "Dias de segunda a sexta, excluídos os feriados nacionais do calendário financeiro da ANBIMA.",
+    "daily_average": "Concessões do mês sem ajuste sazonal divididas pelos dias úteis financeiros da ANBIMA. O cálculo preserva outros efeitos sazonais.",
     "qoq_pct": "(xₜ / xₜ₋₁ trimestre − 1) × 100, com ajuste sazonal; denominador zero ou ausente gera ausência.",
     "sum12": "Soma dos 12 meses até a referência; exige todos os meses presentes.",
     "sum_ytd": "Soma de janeiro até a referência; exige todos os meses desde janeiro.",

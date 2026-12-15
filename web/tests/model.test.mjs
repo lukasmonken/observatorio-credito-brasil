@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { treasuryExport, treasurySeries } from "../src/treasury.js";
+import { concessionRows, concessionExport } from "../src/concessions.js";
 import {
   rebase,
   periodRows,
@@ -350,6 +351,33 @@ test("CSV em português preserva precisão, separadores e protege texto", () => 
   assert.ok(analysis.includes('"-1234.567891234"'));
   assert.throws(() => csv([{value:Infinity}]), /não finito/);
   assert.throws(() => csv(rows, undefined, "invalid"), /Perfil/);
+});
+
+test("Concessões comparam meses exatos, preservam zeros e mantêm ajustes independentes", () => {
+  const rows = concessionRows([
+    {date:"2025-03-01",daily_average:80},
+    {date:"2026-02-01",business_days:18,original:1800,daily_average:100},
+    {date:"2026-03-01",business_days:22,original:2200,daily_average:100},
+    {date:"2026-04-01",daily_average:0},
+    {date:"2026-05-01",daily_average:20},
+  ], [{date:"2026-03-01",original:2180,mom_pct:-1}, {date:"2026-06-01",original:123}]);
+  assert.equal(rows[1].daily_mom_pct, null);
+  assert.equal(rows[1].adjusted, null);
+  assert.equal(rows[2].daily_mom_pct, 0);
+  assert.equal(rows[2].daily_yoy_pct, 25);
+  assert.equal(rows[2].adjusted, 2180);
+  assert.equal(rows[2].adjusted_mom_pct, -1);
+  assert.equal(rows[3].daily_mom_pct, -100);
+  assert.equal(rows[4].daily_mom_pct, null);
+  assert.equal(rows[5].original, null);
+  assert.equal(rows[5].adjusted, 123);
+  const [one] = concessionExport(rows.slice(2,3), {segment:"PJ",code:20632,unit:"R$ milhões"},
+    {code:24440}, {snapshot_id:"a",as_of:"2026-12-15"});
+  assert.equal(one.daily_unit, "R$ milhões por dia útil");
+  assert.equal(one.adjusted_code, 24440);
+  assert.equal(one.business_days, 22);
+  assert.equal(one.daily_average, 100);
+  assert.equal(one.snapshot_id, "a");
 });
 
 test("Composição exportável preserva dados, unidades e lacunas", async () => {

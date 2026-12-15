@@ -193,6 +193,10 @@ with st.expander("Opções de exportação"):
 
 
 def unit_for(code, metric):
+    if metric == "business_days":
+        return "dias úteis"
+    if metric == "daily_average":
+        return "R$ milhões por dia útil"
     if metric in ("qoq_pct", "mom_pct", "yoy_pct", "real_yoy_pct", "inflation12", "inflation_ytd"):
         return "%"
     if metric in ("diff_pp", "diff12_pp"):

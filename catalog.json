@@ -138,27 +138,33 @@
     "aggregation": "identity_month",
     "allowed_transforms": [
       "original",
+      "daily_average",
+      "business_days",
       "ma3",
       "mom_pct",
       "yoy_pct",
       "base100",
       "real",
-      "real_yoy_pct"
+      "real_yoy_pct",
+      "sum_ytd",
+      "sum12"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "Fluxo mensal sem ajuste sazonal. A quantidade de dias úteis e os padrões sazonais afetam a comparação com o mês anterior.",
+      "Dividir pelo número de dias úteis fornece uma média diária. A série com ajuste sazonal é publicada separadamente pelo BCB.",
+      "Os acumulados usam os valores nominais e exigem todos os meses da janela."
     ],
-    "metadata_verified_at": "2026-10-26",
+    "metadata_verified_at": "2026-12-15",
     "coverage_observed": {
       "start": null,
       "end": null
     },
-    "metadata_evidence": "data/metadata/20631.json",
+    "metadata_evidence": "docs/concessoes.md",
     "max_lag_days": 90,
     "producer": "Banco Central do Brasil",
-    "distributor": "BCB/SGS"
+    "distributor": "BCB/SGS",
+    "seasonally_adjusted": false,
+    "refresh_full_history": true
   },
   {
     "code": 20632,
@@ -178,27 +184,33 @@
     "aggregation": "identity_month",
     "allowed_transforms": [
       "original",
+      "daily_average",
+      "business_days",
       "ma3",
       "mom_pct",
       "yoy_pct",
       "base100",
       "real",
-      "real_yoy_pct"
+      "real_yoy_pct",
+      "sum_ytd",
+      "sum12"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "Fluxo mensal sem ajuste sazonal. A quantidade de dias úteis e os padrões sazonais afetam a comparação com o mês anterior.",
+      "Dividir pelo número de dias úteis fornece uma média diária. A série com ajuste sazonal é publicada separadamente pelo BCB.",
+      "Os acumulados usam os valores nominais e exigem todos os meses da janela."
     ],
-    "metadata_verified_at": "2026-10-26",
+    "metadata_verified_at": "2026-12-15",
     "coverage_observed": {
       "start": null,
       "end": null
     },
-    "metadata_evidence": "data/metadata/20632.json",
+    "metadata_evidence": "docs/concessoes.md",
     "max_lag_days": 90,
     "producer": "Banco Central do Brasil",
-    "distributor": "BCB/SGS"
+    "distributor": "BCB/SGS",
+    "seasonally_adjusted": false,
+    "refresh_full_history": true
   },
   {
     "code": 20633,
@@ -218,27 +230,33 @@
     "aggregation": "identity_month",
     "allowed_transforms": [
       "original",
+      "daily_average",
+      "business_days",
       "ma3",
       "mom_pct",
       "yoy_pct",
       "base100",
       "real",
-      "real_yoy_pct"
+      "real_yoy_pct",
+      "sum_ytd",
+      "sum12"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "Fluxo mensal sem ajuste sazonal. A quantidade de dias úteis e os padrões sazonais afetam a comparação com o mês anterior.",
+      "Dividir pelo número de dias úteis fornece uma média diária. A série com ajuste sazonal é publicada separadamente pelo BCB.",
+      "Os acumulados usam os valores nominais e exigem todos os meses da janela."
     ],
-    "metadata_verified_at": "2026-10-26",
+    "metadata_verified_at": "2026-12-15",
     "coverage_observed": {
       "start": null,
       "end": null
     },
-    "metadata_evidence": "data/metadata/20633.json",
+    "metadata_evidence": "docs/concessoes.md",
     "max_lag_days": 90,
     "producer": "Banco Central do Brasil",
-    "distributor": "BCB/SGS"
+    "distributor": "BCB/SGS",
+    "seasonally_adjusted": false,
+    "refresh_full_history": true
   },
   {
     "code": 20714,
@@ -2935,5 +2953,122 @@
     "distributor": "BCB/SGS",
     "refresh_full_history": true,
     "fiscal_basis": "flow12"
+  },
+  {
+    "code": 24439,
+    "official_name": "Concessões de crédito sazonalmente ajustadas - Total",
+    "name": "Concessões de crédito - Total com ajuste sazonal",
+    "short_name": "Concessões totais · com ajuste sazonal",
+    "description": "Valor das novas operações de crédito contratadas no mês, com recursos livres e direcionados e ajuste sazonal do Banco Central.",
+    "source": "Banco Central do Brasil — BCB/SGS",
+    "source_url": "https://dadosabertos.bcb.gov.br/dataset/24439-concessoes-de-credito-sazonalmente-ajustadas---total",
+    "unit": "R$ milhões",
+    "official_unit": "Milhões de reais",
+    "frequency": "M",
+    "classification": "Concessões",
+    "measure_type": "flow",
+    "segment": "Total",
+    "modality": "Agregado",
+    "resources": "Livres e direcionados",
+    "aggregation": "identity_month",
+    "allowed_transforms": [
+      "original",
+      "mom_pct",
+      "yoy_pct"
+    ],
+    "limitations": [
+      "O BCB pode revisar o histórico do ajuste sazonal a cada divulgação.",
+      "O ajuste é feito separadamente para o total, as pessoas físicas e as pessoas jurídicas. A soma de PF e PJ pode diferir do total publicado.",
+      "Para medir o valor efetivamente contratado no ano ou em 12 meses, use os fluxos originais."
+    ],
+    "metadata_verified_at": "2026-12-15",
+    "coverage_observed": {
+      "start": null,
+      "end": null
+    },
+    "metadata_evidence": "docs/concessoes.md",
+    "max_lag_days": 90,
+    "producer": "Banco Central do Brasil",
+    "distributor": "BCB/SGS",
+    "seasonally_adjusted": true,
+    "refresh_full_history": true
+  },
+  {
+    "code": 24440,
+    "official_name": "Concessões de crédito sazonalmente ajustadas - Pessoas jurídicas - Total",
+    "name": "Concessões de crédito - Pessoas jurídicas - Total com ajuste sazonal",
+    "short_name": "Concessões PJ · com ajuste sazonal",
+    "description": "Valor das novas operações de crédito a pessoas jurídicas contratadas no mês, com recursos livres e direcionados e ajuste sazonal do Banco Central.",
+    "source": "Banco Central do Brasil — BCB/SGS",
+    "source_url": "https://dadosabertos.bcb.gov.br/dataset/24440-concessoes-de-credito-sazonalmente-ajustadas---pessoas-juridicas---total",
+    "unit": "R$ milhões",
+    "official_unit": "Milhões de reais",
+    "frequency": "M",
+    "classification": "Concessões",
+    "measure_type": "flow",
+    "segment": "PJ",
+    "modality": "Agregado",
+    "resources": "Livres e direcionados",
+    "aggregation": "identity_month",
+    "allowed_transforms": [
+      "original",
+      "mom_pct",
+      "yoy_pct"
+    ],
+    "limitations": [
+      "O BCB pode revisar o histórico do ajuste sazonal a cada divulgação.",
+      "O ajuste é feito separadamente para o total, as pessoas físicas e as pessoas jurídicas. A soma de PF e PJ pode diferir do total publicado.",
+      "Para medir o valor efetivamente contratado no ano ou em 12 meses, use os fluxos originais."
+    ],
+    "metadata_verified_at": "2026-12-15",
+    "coverage_observed": {
+      "start": null,
+      "end": null
+    },
+    "metadata_evidence": "docs/concessoes.md",
+    "max_lag_days": 90,
+    "producer": "Banco Central do Brasil",
+    "distributor": "BCB/SGS",
+    "seasonally_adjusted": true,
+    "refresh_full_history": true
+  },
+  {
+    "code": 24441,
+    "official_name": "Concessões de crédito sazonalmente ajustadas - Pessoas físicas - Total",
+    "name": "Concessões de crédito - Pessoas físicas - Total com ajuste sazonal",
+    "short_name": "Concessões PF · com ajuste sazonal",
+    "description": "Valor das novas operações de crédito a pessoas físicas contratadas no mês, com recursos livres e direcionados e ajuste sazonal do Banco Central.",
+    "source": "Banco Central do Brasil — BCB/SGS",
+    "source_url": "https://dadosabertos.bcb.gov.br/dataset/24441-concessoes-de-credito-sazonalmente-ajustadas---pessoas-fisicas---total",
+    "unit": "R$ milhões",
+    "official_unit": "Milhões de reais",
+    "frequency": "M",
+    "classification": "Concessões",
+    "measure_type": "flow",
+    "segment": "PF",
+    "modality": "Agregado",
+    "resources": "Livres e direcionados",
+    "aggregation": "identity_month",
+    "allowed_transforms": [
+      "original",
+      "mom_pct",
+      "yoy_pct"
+    ],
+    "limitations": [
+      "O BCB pode revisar o histórico do ajuste sazonal a cada divulgação.",
+      "O ajuste é feito separadamente para o total, as pessoas físicas e as pessoas jurídicas. A soma de PF e PJ pode diferir do total publicado.",
+      "Para medir o valor efetivamente contratado no ano ou em 12 meses, use os fluxos originais."
+    ],
+    "metadata_verified_at": "2026-12-15",
+    "coverage_observed": {
+      "start": null,
+      "end": null
+    },
+    "metadata_evidence": "docs/concessoes.md",
+    "max_lag_days": 90,
+    "producer": "Banco Central do Brasil",
+    "distributor": "BCB/SGS",
+    "seasonally_adjusted": true,
+    "refresh_full_history": true
   }
 ]
