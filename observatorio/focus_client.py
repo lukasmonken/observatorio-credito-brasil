@@ -19,6 +19,10 @@ Forecasts = dict[date, dict[str, float]]
 LOGGER = logging.getLogger(__name__)
 
 
+class ServiceUnavailable(RuntimeError):
+    """O serviço não entregou uma resposta legível após as tentativas locais."""
+
+
 def _download(session: requests.Session, url: str) -> bytes:
     with session.get(
         url, timeout=(10, 45), stream=True, allow_redirects=False,
@@ -49,34 +53,28 @@ def fetch_json(session: requests.Session, url: str) -> dict:
     for attempt in range(3):
         try:
             body = _download(session, url)
-            try:
-                payload = json.loads(body)
-            except (json.JSONDecodeError, UnicodeDecodeError):
-                # O serviço pode devolver HTTP 200 com uma página de erro.
-                kind = "HTML/XML" if body.lstrip().startswith(b"<") else "conteúdo inválido"
-                detail = f"{parsed.path}: HTTP 200 sem JSON ({kind}, {len(body)} bytes)"
-                if attempt == 2:
-                    raise ValueError(detail) from None
-                LOGGER.warning("%s. Nova tentativa em %s s.", detail, 2**attempt)
-                time.sleep(2**attempt)
-                continue
+            payload = json.loads(body)
             if not isinstance(payload, dict):
                 raise ValueError("Formato JSON inesperado do BCB")
             return payload
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            # O serviço pode devolver HTTP 200 com uma página de erro.
+            kind = "HTML/XML" if body.lstrip().startswith(b"<") else "conteúdo inválido"
+            reason = f"HTTP 200 sem JSON ({kind}, {len(body)} bytes)"
         except requests.HTTPError as exc:
-            if (
-                attempt == 2
-                or exc.response is None
-                or exc.response.status_code not in TRANSIENT_HTTP
-            ):
+            if exc.response is None or exc.response.status_code not in TRANSIENT_HTTP:
                 raise
+            reason = f"HTTP {exc.response.status_code}"
         except (
             requests.Timeout,
             requests.ConnectionError,
             requests.exceptions.ChunkedEncodingError,
-        ):
-            if attempt == 2:
-                raise
+        ) as exc:
+            reason = type(exc).__name__
+        detail = f"{parsed.path}: {reason}"
+        if attempt == 2:
+            raise ServiceUnavailable(detail)
+        LOGGER.warning("%s. Nova tentativa em %s s.", detail, 2**attempt)
         time.sleep(2**attempt)
     raise RuntimeError("Falha ao consultar o BCB")
 

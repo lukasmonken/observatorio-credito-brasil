@@ -188,7 +188,7 @@ def test_persistent_html_aborts_without_printing_body(monkeypatch, caplog):
     session = MagicMock()
     session.get.return_value = response({})
     session.get.return_value.iter_content.return_value = [b"<html>message</html>"]
-    with pytest.raises(ValueError, match="HTTP 200 sem JSON.*HTML") as exc:
+    with pytest.raises(client.ServiceUnavailable, match="HTTP 200 sem JSON.*HTML") as exc:
         client.fetch_json(session, URL)
     assert session.get.call_count == 3
     assert "message" not in str(exc.value) + caplog.text
@@ -198,6 +198,23 @@ def test_retry_limit(monkeypatch):
     monkeypatch.setattr(client.time, "sleep", lambda _: None)
     session = MagicMock()
     session.get.side_effect = requests.ConnectionError()
-    with pytest.raises(requests.ConnectionError):
+    with pytest.raises(client.ServiceUnavailable, match="ConnectionError"):
         client.fetch_json(session, URL)
     assert session.get.call_count == 3
+
+
+def test_retry_collection_only_when_service_is_unavailable(monkeypatch):
+    from scripts import update_focus
+
+    monkeypatch.setattr(client.time, "sleep", lambda _: None)
+    session = MagicMock()
+    session.get.return_value = response({}, 503)
+    monkeypatch.setattr(update_focus, "collect", lambda _: client.fetch_json(session, URL))
+    publish = MagicMock()
+    monkeypatch.setattr(update_focus, "publish", publish)
+    assert update_focus.main() == 75
+    assert session.get.call_count == 3
+    session.get.return_value = response([])
+    with pytest.raises(ValueError, match="Formato JSON"):
+        update_focus.main()
+    publish.assert_not_called()

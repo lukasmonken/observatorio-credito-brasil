@@ -31,7 +31,12 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 55
-    steps:
+    outputs:
+      retry: ${{ steps.data.outputs.retry }}
+    steps: &focus_steps
+      - name: Aguardar o restabelecimento do serviço
+        if: github.job == 'recover'
+        run: sleep 60
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
@@ -45,7 +50,15 @@ jobs:
       - name: Coletar e validar as expectativas de Selic e IPCA
         id: data
         run: |
-          python scripts/update_focus.py
+          python scripts/update_focus.py || {
+            code=$?
+            if [[ "$code" == 75 && "$GITHUB_JOB" == collect ]]; then
+              echo "retry=true" >> "$GITHUB_OUTPUT"
+              echo "::warning::Serviço do BCB indisponível. A coleta será repetida uma vez."
+              exit 0
+            fi
+            exit "$code"
+          }
           test -s data/focus/expectations.json
           git add -- data/focus/expectations.json
           if ! git diff --cached --quiet; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
@@ -64,3 +77,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           bash scripts/publish_collection_pr.sh focus
+  recover:
+    needs: collect
+    if: needs.collect.outputs.retry == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps: *focus_steps
