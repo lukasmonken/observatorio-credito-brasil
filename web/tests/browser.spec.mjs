@@ -77,6 +77,64 @@ test("Três séries com cores distintas e seleção interativa", async ({
     .poll(() => page.locator(".js-plotly-plot").evaluate((n) => n.data.length))
     .toBe(2);
 });
+test("Explorador exige escolha explícita da segunda média e preserva links", async ({ page }) => {
+  await page.goto("#explorer");
+  const indicator = page.locator("#explorer-code");
+  const metric = page.locator("#explorer-metric");
+  const info = page.locator("#explorer-average-note");
+  await metric.selectOption("ma3");
+  await expect(page.locator(".chart-wrap h3")).toContainText("fechamentos mensais");
+  await expect(info).toHaveCount(0);
+  await indicator.selectOption("29034");
+  await expect(metric).toHaveValue("original");
+  await expect(info).toContainText("O BCB já publica uma média móvel");
+  await expect(info).not.toHaveClass(/alert/);
+  await metric.selectOption("ma3");
+  await expect(info).toHaveClass(/alert/);
+  await expect(metric).toHaveAttribute("aria-describedby", "explorer-average-note");
+  const link = await page.locator("#share-url").inputValue();
+  await page.goto(link);
+  await page.reload();
+  await expect(metric).toHaveValue("ma3");
+  await expect(info).toContainText("três valores consecutivos");
+  await expect(page.locator(".chart-wrap h3")).toContainText("Média móvel adicional");
+  await expect(page.locator(".chart-export [data-export-field=title]")).toHaveValue(/Média móvel adicional/);
+  await metric.selectOption("diff_pp");
+  await expect(info).not.toHaveClass(/alert/);
+  await indicator.selectOption("29037");
+  await metric.selectOption("ma3");
+  await expect(info).toHaveCount(0);
+  await expect(metric.locator("option:checked")).toHaveText("Média móvel de 3 meses");
+});
+
+test("Média adicional identifica a série oficial na tabela, no CSV e no Excel", async ({ page }) => {
+  const { readFile } = await import("node:fs/promises");
+  await page.goto("#explorer?v=1&explorer-code=29034&explorer-metric=ma3&explorerstart=2020-01-01&explorerend=2020-06-01");
+  await page.getByText("Ver tabela", { exact: true }).click();
+  const original = "Original do BCB · média móvel de 3 meses";
+  const extra = "Média móvel adicional de 3 meses";
+  for (const label of [original, extra])
+    await expect(page.getByRole("columnheader", { name: "Ordenar por " + label, exact: true })).toBeVisible();
+  async function download(format) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Baixar dados filtrados · " + format }).click();
+    return (await pending).path();
+  }
+  const localized = await readFile(await download("CSV"), "utf8");
+  expect(localized).toContain(`"${original}";"${extra}"`);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.readFile(await download("Excel"));
+  const sheet = book.getWorksheet("Dados");
+  expect(sheet.getCell("D1").value).toBe(original);
+  expect(sheet.getCell("F1").value).toBe(extra);
+  expect(book.getWorksheet("Metodologia").getCell("B2").value).toBe(extra);
+  const mean = ["D2", "D3", "D4"].reduce((sum, key) => sum + sheet.getCell(key).value, 0) / 3;
+  expect(sheet.getCell("F4").value).toBeCloseTo(mean, 8);
+  await page.getByText("Opções de exportação", { exact: true }).click();
+  await page.locator("#csv-profile").selectOption("analysis");
+  expect(await readFile(await download("CSV"), "utf8")).toContain('"original","ma3"');
+});
+
 test("Excel exporta recorte com base 100 e quatro abas", async ({ page }) => {
   await page.goto("#explorer");
   await page.locator("#explorer-code").selectOption("20539");

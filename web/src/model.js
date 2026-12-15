@@ -223,7 +223,7 @@ export function health(monitor, manifest, now = Date.now()) {
   return ["ok", "Última coleta concluída com sucesso."];
 }
 export const columnLabel = (key) => exportColumns[key] || key;
-export function csv(rows, columns, profile = "analysis") {
+export function csv(rows, columns, profile = "analysis", header = columnLabel) {
   if (!["excel", "analysis"].includes(profile)) throw new Error("Perfil CSV inválido");
   const keys = columns || [...new Set(rows.flatMap(r => Object.keys(r)))];
   const localized = profile === "excel", separator = localized ? ";" : ",";
@@ -237,7 +237,7 @@ export function csv(rows, columns, profile = "analysis") {
     return '"' + s.replaceAll('"', '""') + '"';
   };
   return "\ufeff" + [
-    keys.map(k => value(localized ? columnLabel(k) : k)).join(separator),
+    keys.map(k => value(localized ? header(k) : k)).join(separator),
     ...rows.map(r => keys.map(k => value(r[k], k)).join(separator)),
   ].join("\r\n");
 }

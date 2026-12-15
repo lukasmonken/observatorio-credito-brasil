@@ -44,7 +44,7 @@ export async function excelFile(data, rows, spec, metric, period) {
       "SGS",
       "Referência",
       "Indicador",
-      "Valor original",
+      data.labels.original,
       "Unidade original",
     ];
   if (metric !== "original")
