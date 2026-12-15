@@ -47,6 +47,17 @@ const pages = [
   ["quality", "Fontes e qualidade"],
 ];
 const pickerUI = {};
+// O BCB já publica o comprometimento de renda como média móvel trimestral.
+const incomeCommitmentCode = 29034;
+function transformLabels(code) {
+  if (code === incomeCommitmentCode) return {
+    ...data.labels,
+    original: "Original do BCB · média móvel de 3 meses",
+    ma3: "Média móvel adicional de 3 meses",
+  };
+  if (code === 432) return { ...data.labels, ma3: "Média dos 3 últimos fechamentos mensais" };
+  return data.labels;
+}
 const state = readShare(location.hash).state,
   main = document.querySelector("main");
 let data, byCode, series, dates, signature, chartsPromise, qualityDate;
@@ -115,10 +126,10 @@ function save(content, filename, type = "text/csv;charset=utf-8") {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function download(label, rows, filename, columns) {
+function download(label, rows, filename, columns, header) {
   return el(
     "button",
-    { type: "button", onclick: () => save(csv(rows, columns, state["csv-profile"] || "excel"), filename) },
+    { type: "button", onclick: () => save(csv(rows, columns, state["csv-profile"] || "excel", header), filename) },
     label,
   );
 }
@@ -150,6 +161,9 @@ function select(key, label, options, initial) {
         return;
       }
       if (key === "activity-code") delete state["activity-metric"];
+      // Não herdar uma segunda média. Links que a solicitam explicitamente são preservados.
+      if (key === "explorer-code" && Number(e.target.value) === incomeCommitmentCode &&
+          state["explorer-metric"] === "ma3") state["explorer-metric"] = "original";
       render();
     },
   });
@@ -486,7 +500,12 @@ function chart(
   );
   parent.append(box);
   charts()
-    .then((c) => c.drawLines(plot, selected, units, {title:title || specs.map(s=>s.short_name||s.name).join(" · "), source:`Fonte: BCB/SGS ${codes.join(", ")} · ${data.labels[metricName]}`, period:chartDates.length ? month(chartDates[0])+"–"+month(chartDates.at(-1)) : "", asOf:data.manifest.as_of}))
+    .then((c) => c.drawLines(plot, selected, units, {
+      title: title || specs.map(s => s.short_name || s.name).join(" · "),
+      source: `Fonte: BCB/SGS ${codes.join(", ")} · ${transformLabels(specs.length === 1 ? specs[0].code : null)[metricName]}`,
+      period: chartDates.length ? month(chartDates[0]) + "–" + month(chartDates.at(-1)) : "",
+      asOf: data.manifest.as_of,
+    }))
     .catch((error) => {
       console.error(error);
       if (plot.isConnected)
@@ -1115,17 +1134,27 @@ function explorer() {
     ),
   );
   const code = Number(state["explorer-code"]),
-    spec = byCode.get(code);
+    spec = byCode.get(code),
+    labels = transformLabels(code);
   controls.append(
     select(
       "explorer-metric",
       "Transformação",
-      spec.allowed_transforms.map((m) => [m, data.labels[m]]),
+      spec.allowed_transforms.map((m) => [m, labels[m]]),
       "original",
     ),
   );
   main.append(controls, period("explorer", series.get(code)));
   const metricName = state["explorer-metric"];
+  if (code === incomeCommitmentCode) {
+    const sourceNote = "O BCB já publica uma média móvel de 3 meses com ajuste sazonal.";
+    const info = metricName === "ma3"
+      ? message(sourceNote + " A média adicional combina três valores consecutivos dessa série e pode atenuar mudanças recentes. Para ver a série oficial, selecione “Original do BCB”.", "alert")
+      : note(sourceNote);
+    info.id = "explorer-average-note";
+    controls.querySelector("#explorer-metric").setAttribute("aria-describedby", info.id);
+    main.append(info);
+  }
   let rows = filtered("explorer", series.get(code));
   if (!rows.length) {
     main.append(
@@ -1148,7 +1177,10 @@ function explorer() {
         `Deflação pelo IPCA encadeado; mês-base ${data.manifest.price_base_month}. Sem inflação disponível, o valor real permanece ausente.`,
       ),
     );
-  chart(main, [code], metricName, rows);
+  const title = metricName === "ma3" || code === incomeCommitmentCode
+    ? `${spec.name} · ${labels[metricName]}` : undefined;
+  chart(main, [code], metricName, rows, title);
+  const header = key => ["original", "ma3"].includes(key) ? labels[key] : columnLabel(key);
   const exported = rows.map((r) => ({
     code,
     date: r.date,
@@ -1170,6 +1202,8 @@ function explorer() {
       "Baixar dados filtrados · CSV",
       exported,
       `sgs_${code}_${metricName}.csv`,
+      undefined,
+      header,
     ),
   );
   const excel = el(
@@ -1182,7 +1216,7 @@ function explorer() {
         excel.textContent = "Preparando Excel…";
         try {
           const { excelFile } = await import("./excel.js");
-          const content = await excelFile(data, rows, spec, metricName, [
+          const content = await excelFile({ ...data, labels }, rows, spec, metricName, [
             state.explorerstart,
             state.explorerend,
           ]);
@@ -1212,7 +1246,7 @@ function explorer() {
     note(
       "O Excel inclui o recorte exibido, unidades, fonte, metodologia e identificação da coleta.",
     ),
-    details("Ver tabela", table(exported, Object.keys(exported[0]).map(key => [key, columnLabel(key)]))),
+    details("Ver tabela", table(exported, Object.keys(exported[0]).map(key => [key, header(key)]))),
   );
 }
 const permitted = (spec) =>
