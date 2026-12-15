@@ -61,6 +61,7 @@ def test_yearly_filters_and_same_day_forecasts():
         assert params["$top"] == ["10000"] and params["$orderby"] == ["Data desc"]
         assert call.kwargs["allow_redirects"] is False
         assert call.kwargs["timeout"] == (10, 45)
+        assert call.kwargs["headers"]["Accept"] == "application/json"
 
 
 @pytest.mark.parametrize(
@@ -169,6 +170,28 @@ def test_retry_transient_failures_only(monkeypatch):
     with pytest.raises(requests.HTTPError):
         client.fetch_json(session, URL)
     assert session.get.call_count == 4 and pause.call_count == 2
+
+
+@pytest.mark.parametrize("body", [b"", b"<html>indisponivel</html>", b'{"value":', b"\xff"])
+def test_retry_non_json_http_200(monkeypatch, body):
+    monkeypatch.setattr(client.time, "sleep", lambda _: None)
+    invalid = response({})
+    invalid.iter_content.return_value = [body]
+    session = MagicMock()
+    session.get.side_effect = [invalid, response({"value": [SELIC]})]
+    assert client.fetch_json(session, URL) == {"value": [SELIC]}
+    assert session.get.call_count == 2
+
+
+def test_persistent_html_aborts_without_printing_body(monkeypatch, caplog):
+    monkeypatch.setattr(client.time, "sleep", lambda _: None)
+    session = MagicMock()
+    session.get.return_value = response({})
+    session.get.return_value.iter_content.return_value = [b"<html>message</html>"]
+    with pytest.raises(ValueError, match="HTTP 200 sem JSON.*HTML") as exc:
+        client.fetch_json(session, URL)
+    assert session.get.call_count == 3
+    assert "message" not in str(exc.value) + caplog.text
 
 
 def test_retry_limit(monkeypatch):

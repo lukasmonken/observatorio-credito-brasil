@@ -2,6 +2,7 @@
 
 from datetime import date
 import json
+import logging
 import math
 import re
 import time
@@ -15,11 +16,16 @@ MAX_ROWS = 10_000
 START_YEAR = 2010
 TRANSIENT_HTTP = {408, 429, 500, 502, 503, 504}
 Forecasts = dict[date, dict[str, float]]
+LOGGER = logging.getLogger(__name__)
 
 
 def _download(session: requests.Session, url: str) -> bytes:
     with session.get(
-        url, timeout=(10, 45), stream=True, allow_redirects=False
+        url, timeout=(10, 45), stream=True, allow_redirects=False,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "ObservatorioBrasil/1.0 (+https://lukasmonken.github.io/observatorio-credito-brasil/)",
+        },
     ) as response:
         response.raise_for_status()
         if response.status_code != 200:
@@ -42,7 +48,18 @@ def fetch_json(session: requests.Session, url: str) -> dict:
         raise ValueError("URL fora dos serviços oficiais do BCB")
     for attempt in range(3):
         try:
-            payload = json.loads(_download(session, url))
+            body = _download(session, url)
+            try:
+                payload = json.loads(body)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                # O serviço pode devolver HTTP 200 com uma página de erro.
+                kind = "HTML/XML" if body.lstrip().startswith(b"<") else "conteúdo inválido"
+                detail = f"{parsed.path}: HTTP 200 sem JSON ({kind}, {len(body)} bytes)"
+                if attempt == 2:
+                    raise ValueError(detail) from None
+                LOGGER.warning("%s. Nova tentativa em %s s.", detail, 2**attempt)
+                time.sleep(2**attempt)
+                continue
             if not isinstance(payload, dict):
                 raise ValueError("Formato JSON inesperado do BCB")
             return payload
