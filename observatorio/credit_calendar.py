@@ -1,4 +1,4 @@
-"""Dias úteis financeiros do calendário nacional da ANBIMA para concessões."""
+"""Dias úteis financeiros do calendário nacional da ANBIMA."""
 
 from calendar import monthrange
 from datetime import date, timedelta
@@ -19,12 +19,11 @@ def _holidays(year: int) -> frozenset[date]:
     return frozenset({date(year, m, d) for m, d in fixed} | movable)
 
 
+def is_business_day(day: date) -> bool:
+    return day.weekday() < 5 and day not in _holidays(day.year)
+
+
 @lru_cache(maxsize=1200)
 def business_days(year: int, month: int) -> int:
     """Conta cada dia uma vez, inclusive quando dois feriados coincidem."""
-    holidays = _holidays(year)
-    weekday, days = monthrange(year, month)
-    return sum(
-        (weekday + d - 1) % 7 < 5 and date(year, month, d) not in holidays
-        for d in range(1, days + 1)
-    )
+    return sum(is_business_day(date(year, month, d)) for d in range(1, monthrange(year, month)[1] + 1))

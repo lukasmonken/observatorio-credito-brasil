@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'web/**'
+      - 'data/focus/**'
+      - 'observatorio/focus*.py'
+      - 'observatorio/credit_calendar.py'
       - 'data/treasury/**'
       - 'observatorio/treasury.py'
       - 'observatorio/export_columns.json'
