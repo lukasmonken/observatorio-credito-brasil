@@ -57,6 +57,8 @@ export function rebase(rows) {
   }));
 }
 export function unit(spec, metric, manifest) {
+  if (metric === "business_days") return "dias úteis";
+  if (metric === "daily_average") return "R$ milhões por dia útil";
   if (["qoq_pct", "mom_pct", "yoy_pct", "real_yoy_pct", "inflation12", "inflation_ytd"].includes(metric))
     return "%";
   if (["diff_pp", "diff12_pp"].includes(metric)) return "p.p.";

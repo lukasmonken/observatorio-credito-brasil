@@ -8,7 +8,7 @@ O catálogo principal reúne estatísticas agregadas oficiais do BCB/SGS. O IPCA
 - Em Fontes e qualidade, a data limite indica até quando aguardar a próxima referência. As agendas do BCB informam a data da divulgação do grupo. A referência esperada para cada série é uma estimativa do Observatório. O alerta começa no dia seguinte ao limite, pelo horário de Brasília.
 - Comprometimento de renda e endividamento das famílias têm janela de oito semanas a partir do fim do próximo mês de referência esperado. Se a divulgação de crédito estiver prevista para depois, o painel aguarda a data do grupo. Nas séries sem agenda aplicável, o painel usa o limite de dias do catálogo contado do fechamento.
 - Selic 432: meta anual diária, agregada pelo último valor observado de cada mês concluído. O mês corrente fica fora da base mensal, mesmo se houver dados diários.
-- Séries originalmente mensais não são somadas nem reponderadas. Estoques são saldos de fim de período; concessões são fluxos do mês; taxas e spreads mantêm a ponderação oficial.
+- Os valores mensais originais preservam a apuração da fonte. Estoques são saldos de fim de período. Concessões são fluxos do mês. Taxas e spreads mantêm a ponderação oficial.
 - Valores monetários em R$ milhões. A ficha genérica da série 20539 foi confrontada com a ficha detalhada SGS, que confirma a escala. Nenhuma conversão monetária implícita.
 - Juros são % a.a.; inadimplência, endividamento e comprometimento são percentuais; spread é p.p. A diferença entre duas taxas percentuais é expressa em p.p., não em variação percentual.
 - O comprometimento 29034 já é média móvel trimestral com ajuste sazonal. Endividamento 29037 usa renda acumulada em 12 meses (RNDBF). Não se compara diretamente o nível dos dois indicadores.
@@ -24,6 +24,10 @@ Para taxas: diferença mensal ou em 12 meses, em p.p. A média móvel exige trê
 
 Base 100 no snapshot usa o primeiro valor válido de cada série; portanto bases iniciais podem diferir. No explorador, recalcula-se no primeiro valor válido do intervalo selecionado e informa-se a referência. Não se utiliza base 100 para comparar o nível de taxas.
 
+## Concessões de crédito
+
+A média por dia útil divide o volume mensal original pelos dias úteis financeiros do calendário da ANBIMA. A série com ajuste sazonal vem diretamente do BCB. Para total, PF e PJ, os pares de códigos SGS original e ajustado são 20631/24439, 20633/24441 e 20632/24440. O total ajustado pode divergir da soma de PF e PJ. Os acumulados no ano e em 12 meses somam apenas os volumes originais e exigem todos os meses da janela. [Calendário, fontes e exemplos](https://github.com/lukasmonken/observatorio-credito-brasil/blob/main/docs/concessoes.md)
+
 ## Comparabilidade e revisões
 
 PF/PJ totais incluem recursos livres e direcionados. Juros PF de recursos livres 20740 não equivalem ao total PF 20716. Cheque especial, crédito pessoal não consignado e renegociação têm estruturas de prazo e risco distintas. A série 20743 é subconjunto de 20742; não somar ambas.
@@ -38,7 +42,7 @@ Fontes de contexto: [estatísticas monetárias e de crédito](https://www.bcb.go
 
 Defasagem positiva k: X(t−k) pareado com Y(t). Primeiro se reindexa o calendário mensal, depois se defasa, por fim se descartam pares incompletos. O período apresentado é o de Y. Cada correlação mostra n e período; n<12 ou variância nula não produz coeficiente.
 
-Análises principais usam diferenças em p.p. ou crescimento real. Séries em nível com tendência podem gerar associações espúrias. Diferenças não eliminam automaticamente autocorrelação; crescimento em 12 meses possui janelas sobrepostas. Concessões são sazonais e não foram dessazonalizadas pelo projeto. Não há testes causais, p-valores corrigidos, previsão, seleção automática da melhor defasagem ou inferência sobre indivíduos.
+Análises principais usam diferenças em p.p. ou crescimento real. Séries em nível com tendência podem gerar associações espúrias. Diferenças não eliminam automaticamente autocorrelação. O crescimento em 12 meses possui janelas sobrepostas. Nas concessões, o volume original e a média por dia útil podem refletir sazonalidade. Não há testes causais, p-valores corrigidos, previsão, seleção automática da melhor defasagem ou inferência sobre indivíduos.
 
 ## Dicionário no painel
 

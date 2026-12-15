@@ -1,5 +1,6 @@
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderTreasury } from "./treasury.js";
+import { renderConcessions } from "./concessions.js";
 import "./style.css";
 import { panoramaRows, referenceLabel } from "./panorama.js";
 import { laborPeriod, laborExport } from "./labor.js";
@@ -672,6 +673,12 @@ function overview() {
   );
 }
 function credit() {
+  if (state["credit-view"] === "concessions") {
+    renderConcessions(main, data, {
+      el, state, select, note, message, month, number, details, charts, table, download, link,
+    });
+    return;
+  }
   main.append(
     el(
       "div",
@@ -1882,14 +1889,19 @@ function render() {
       : "Tesouro Nacional · RTN"
     : `Fonte: Banco Central do Brasil · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
   main.append(el("h2", { id: "page-heading" }, pageTitle));
-  if (page === "fiscal") {
-    const views = [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]];
-    main.append(el("div", { class: "fiscal-views", role: "group", "aria-label": "Contas públicas por fonte" },
+  if (page === "fiscal" || page === "credit") {
+    const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
+    const views = page === "fiscal"
+      ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]]
+      : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"]];
+    const activeView = page === "fiscal" ? (isTreasury ? "tesouro" : "bcb")
+      : state["credit-view"] === "concessions" ? "concessions" : creditView;
+    main.append(el("div", { class: "panel-views", role: "group", "aria-label": pageTitle },
       ...views.map(([key, label]) => el("a", {
-        href: shareHash(page, { ...state, "fiscal-view": key }),
-        "aria-current": key === (isTreasury ? "tesouro" : "bcb") ? "page" : null,
+        href: shareHash(page, { ...state, [page + "-view"]: key }),
+        "aria-current": key === activeView ? "page" : null,
       }, label))));
-  } else {
+  } else if (page !== "credit") {
     main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
   main.append(details("Opções de exportação",
