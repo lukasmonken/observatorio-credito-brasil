@@ -7,6 +7,7 @@ const wrap = (value, width) => {
 };
 // Uma linha precisa de dois pontos. Um mês isolado deve permanecer visível.
 export const lineMode = values => values.filter(Number.isFinite).length === 1 ? "markers" : "lines";
+export const breakColor = dark => dark ? "#f0b562" : "#a15b08";
 export function exportFigure(traces, layout, meta, options = {}) {
   const width = [1000, 1200, 1600].includes(Number(options.width)) ? Number(options.width) : 1200;
   const height = [700, 900, 1100].includes(Number(options.height)) ? Number(options.height) : 900;
@@ -23,7 +24,8 @@ export function exportFigure(traces, layout, meta, options = {}) {
     if (t.type === "bar") { delete t.mode; delete t.line; delete t.connectgaps; }
     else { t.mode = scatter || options.kind === "points" ? "markers" : lineMode(t.y); t.connectgaps = false; }
     const last = t.y.findLastIndex(v => typeof v === "number" && Number.isFinite(v));
-    t.text = t.y.map((v, i) => typeof v === "number" && Number.isFinite(v) && (labels === "all" || labels === "last" && i === last) ? v.toLocaleString("pt-BR", {maximumFractionDigits: 2}) : "");
+    const suffix = t.meta?.unit?.startsWith("%") ? t.meta.unit : "";
+    t.text = t.y.map((v, i) => typeof v === "number" && Number.isFinite(v) && (labels === "all" || labels === "last" && i === last) ? v.toLocaleString("pt-BR", {maximumFractionDigits: 2}) + suffix : "");
     if (labels !== "none") {
       if (t.type !== "bar") t.mode += "+text";
       t.textposition = t.type === "bar" ? "outside" : "top center";
@@ -34,7 +36,11 @@ export function exportFigure(traces, layout, meta, options = {}) {
   const axis = base => ({...base, range: undefined, autorange: true, fixedrange: true, visible:true, showticklabels:true, tickfont:{size}, title:{...base?.title,font:{size}}, automargin:true, gridcolor:dark?"#333":"#e5e5e5", zerolinecolor:dark?"#666":"#999"});
   const title = String(options.title || meta.title || "Observatório de Crédito Brasil").slice(0, 180);
   const subtitle = String(options.subtitle || "").slice(0, 160);
-  const footer = `${meta.source} · ${meta.period || ""} · Coleta: ${meta.asOf || "não informada"}`;
+  const footer = [
+    meta.source, meta.period, "Coleta: " + (meta.asOf || "não informada"),
+    meta.recessions?.length && layout.shapes?.some(s => s.type === "rect") && "Faixas de recessão (CODACE/FGV)",
+    layout.shapes?.some(s => s.type === "line") && meta.methodologyBreak?.label,
+  ].filter(Boolean).join(" · ");
   const result = {...structuredClone(layout), width, height, autosize:false, template:undefined,
     title:{text:wrap(title, 65)+(subtitle?"<br><sup>"+wrap(subtitle,80)+"</sup>":""),x:0.04,xanchor:"left",y:0.97,yanchor:"top",font:{size:size+6,color:fg}},
     font:{family:"Arial, sans-serif",size,color:fg},paper_bgcolor:bg,plot_bgcolor:bg,separators:",.",
@@ -44,6 +50,10 @@ export function exportFigure(traces, layout, meta, options = {}) {
     annotations:[{text:wrap(footer,100),xref:"paper",yref:"paper",x:0,y:0,yshift:-95,xanchor:"left",yanchor:"top",showarrow:false,align:"left",font:{size:11,color:fg}}],
   };
   if (layout.yaxis2) { result.yaxis2 = axis(layout.yaxis2); result.margin.r = 410; result.legend.x = 1.18; }
+  for (const shape of result.shapes || []) {
+    if (shape.type === "line" && shape.x0 === meta.methodologyBreak?.date)
+      shape.line.color = breakColor(dark);
+  }
   return {data:cloned,layout:result,notice: options.labels === "all" && points > 60 ? "Para evitar sobreposição em mais de 60 pontos, os rótulos aparecem apenas no último valor de cada série." : ""};
 }
 
@@ -77,7 +87,9 @@ export function attachExport(Plotly, node, traces, layout, meta) {
   const status=document.createElement("p");status.setAttribute("role","status");
   const preview=document.createElement("img");preview.className="export-preview";preview.alt="Prévia do arquivo para download";preview.hidden=true;
   const link=document.createElement("a");link.textContent="Baixar imagem";link.className="export-download";link.hidden=true;
-  panel.append(help,button,status,preview,link);node.after(panel);
+  panel.append(help,button,status,preview,link);
+  const context = node.nextElementSibling;
+  (context?.classList.contains("methodology-break") ? context : node).after(panel);
   let version=0;
   form.addEventListener("input",()=>{version++;link.hidden=true;preview.hidden=true;status.textContent="Atualize a prévia para aplicar as alterações.";});
   button.onclick=async()=>{

@@ -14,8 +14,16 @@
     <script type="module" src="{{JS}}"></script>
   </head>
   <body>
-    <button id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro" aria-pressed="false"></button>
     <a class="skip" href="#content">Ir para os dados</a>
+    <button id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro" aria-pressed="false">
+      <svg class="moon" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M20.8 14.4A9 9 0 0 1 9.6 3.2a9 9 0 1 0 11.2 11.2Z"/>
+      </svg>
+      <svg class="sun" aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+      </svg>
+    </button>
     <aside>
       <a class="brand" href="#panorama">OBSERVATÓRIO / BRASIL</a>
       <nav aria-label="Navegação principal" id="nav"></nav>

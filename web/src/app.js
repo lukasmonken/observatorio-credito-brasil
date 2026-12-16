@@ -2,6 +2,7 @@ import { renderInflationDetail } from "./inflation-detail.js";
 import { renderTreasury } from "./treasury.js";
 import { renderConcessions } from "./concessions.js";
 import { renderFocus, focusSource } from "./focus.js";
+import { accountingChange, coversAccountingChange, cycleSource, monthlyTrend, recessions } from "./credit-context.js";
 import "./style.css";
 import { panoramaRows, referenceLabel } from "./panorama.js";
 import { laborPeriod, laborExport } from "./labor.js";
@@ -70,6 +71,8 @@ const number = (value, digits = 2) =>
     : "—";
 const month = (value) =>
   value ? value.slice(5, 7) + "/" + value.slice(0, 4) : "—";
+const amount = (value, unit, digits = 2) =>
+  number(value, digits) + (unit.startsWith("%") ? "" : " ") + unit;
 const localTime = (value) =>
   value
     ? new Date(value).toLocaleString("pt-BR", {
@@ -486,6 +489,7 @@ function chart(
     );
   box.append(plot);
   const selected = specs.map((s, index) => ({
+    code: s.code,
     name: s.short_name || s.name,
     unit: unit(s, metricName, data.manifest),
     metric: metricName,
@@ -493,6 +497,17 @@ function chart(
     color: customColors?.[s.code] || colors[index % colors.length],
   }));
   const chartDates = selected.flatMap((s) => s.rows.map((r) => r.date)).sort();
+  for (const s of selected)
+    s.methodologyBreak = coversAccountingChange(s.code, s.rows, s.metric);
+  const methodologyBreak = selected.some(s => s.methodologyBreak) ? accountingChange : undefined;
+  if (methodologyBreak) {
+    const id = "accounting-" + codes.join("-");
+    plot.setAttribute("aria-describedby", id);
+    box.append(el("div", { class: "methodology-break", id, role: "note" },
+      el("strong", {}, methodologyBreak.label),
+      el("p", {}, "Com as novas regras, parte dos créditos em atraso ficou mais tempo na carteira antes da baixa. Isso pode elevar a taxa de inadimplência mesmo sem novos atrasos. ",
+        link("Estudo do Banco Central", methodologyBreak.source))));
+  }
   box.append(
     note(
       `Fonte: BCB/SGS ${codes.join(", ")} · ${chartDates.length ? month(chartDates[0]) + "–" + month(chartDates.at(-1)) : "sem período"} · ${units.join(" / ")}`,
@@ -501,6 +516,8 @@ function chart(
   parent.append(box);
   charts()
     .then((c) => c.drawLines(plot, selected, units, {
+      methodologyBreak,
+      recessions: box.classList.contains("overview-chart") ? recessions : undefined,
       title: title || specs.map(s => s.short_name || s.name).join(" · "),
       source: `Fonte: BCB/SGS ${codes.join(", ")} · ${transformLabels(specs.length === 1 ? specs[0].code : null)[metricName]}`,
       period: chartDates.length ? month(chartDates[0]) + "–" + month(chartDates.at(-1)) : "",
@@ -529,10 +546,11 @@ const eventColumns = [
   ["unit", "Unidade"],
   ["difference_unit", "Unidade da diferença"],
 ];
-function collectionBulletin() {
+function collectionBulletin(parent = main) {
   const b = data.bulletin;
   if (!b) return;
   const box = details("Boletim da coleta");
+  box.className = "collection-bulletin";
   box.append(note(`Coleta validada: ${localTime(b.created_at)} · Brasília`));
   for (const text of b.paragraphs) box.append(el("p", {}, text));
   for (const [title, items] of [["Novas referências e variações mensais", b.highlights], ["Revisões históricas", b.revisions]]) {
@@ -546,14 +564,14 @@ function collectionBulletin() {
       el("button", {type: "button", id: "download-bulletin", onclick: () => save(b.markdown, `boletim-${b.snapshot_id}.md`, "text/markdown;charset=utf-8")}, "Baixar boletim · Markdown"),
       el("button", {type: "button", onclick: () => save(JSON.stringify(b, null, 2), `boletim-${b.snapshot_id}.json`, "application/json")}, "Baixar boletim completo · JSON")),
     note(`Coleta: ${b.snapshot_id} · Anterior: ${b.previous_snapshot_id || "não disponível"}`));
-  main.append(box);
+  parent.append(box);
 }
 function panorama() {
   main.append(note("Um retrato da economia brasileira com a última referência de cada indicador. As datas diferem e os valores estão sujeitos a revisões."));
   const rows = panoramaRows(data.rows, data.catalog);
   const cards = el("div", {class:"kpis panorama-kpis"});
   for (const row of rows) {
-    const card = metric(row.label, finite(row.value) ? `${number(row.value, row.code === 3698 ? 4 : 2)} ${row.unit}` : "Indisponível", referenceLabel(row.date,row.period));
+    const card = metric(row.label, finite(row.value) ? amount(row.value, row.unit, row.code === 3698 ? 4 : 2) : "Indisponível", referenceLabel(row.date,row.period));
     card.append(el("p", {class:"note panorama-description"}, row.description), el("p", {class:"panorama-source"}, `${row.source} · SGS ${row.code}`));
     const links = el("div", {class:"panorama-links"});
     if (row.source_url) links.append(link("Consultar fonte", row.source_url));
@@ -586,9 +604,9 @@ function overviewChart(parent, code, metricName, title, column) {
   } else {
     summary.append("Sem valores disponíveis no período.");
   }
-  plot.setAttribute("aria-describedby", id);
+  plot.setAttribute("aria-describedby", [id, plot.getAttribute("aria-describedby")].filter(Boolean).join(" "));
   const history = el("details", { class: "chart-history" },
-    el("summary", { "aria-label": "Ver histórico em tabela · " + title }, "Ver histórico em tabela"));
+    el("summary", { "aria-label": "Ver histórico em tabela · " + title }, "Ver tabela"));
   // A tabela já está na ordem de foco ao abrir o painel, mesmo sem Plotly.
   const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const grid = el("table", {},
@@ -606,39 +624,66 @@ function overviewChart(parent, code, metricName, title, column) {
       "aria-label": "Abrir no Explorador · " + title,
     }, "Abrir no Explorador"),
   );
-  plot.before(summary, history);
+  plot.before(el("div", { class: "chart-headline" }, summary, history));
   box.classList.add("overview-chart");
+  box.dataset.series = code;
 }
 
 const overviewIndicators = [
-  [432, "Meta Selic", "Taxa básica anual definida pelo Copom. O cartão mostra a meta em vigor no fim do último mês fechado."],
-  [21084, "Inadimplência PF", "Parcela da carteira de crédito de pessoas físicas com pelo menos uma prestação em atraso há mais de 90 dias."],
-  [29037, "Endividamento", "Saldo das dívidas das famílias com o sistema financeiro em relação à renda acumulada nos últimos 12 meses."],
-  [29034, "Comprometimento de renda", "Parcela da renda mensal das famílias destinada aos pagamentos previstos das dívidas. Média móvel de três meses com ajuste sazonal."],
+  [432, "Meta Selic", "Taxa básica de juros definida pelo Copom.",
+    "A taxa é anual. O cartão mostra a meta em vigor no fim do último mês fechado. O efeito de uma mudança depende da inflação e da atividade econômica."],
+  [21084, "Inadimplência PF", "Crédito a pessoas físicas com atraso acima de 90 dias.",
+    "A taxa mede o saldo dos contratos com ao menos uma parcela em atraso há mais de 90 dias. Uma alta indica maior peso desses créditos na carteira. A regra contábil mudou em janeiro de 2025."],
+  [29037, "Endividamento", "Dívidas das famílias em relação à renda de 12 meses.",
+    "O saldo das dívidas com o sistema financeiro é dividido pela renda acumulada nos últimos 12 meses. A relação pode cair se a renda crescer, mesmo com o saldo devedor estável."],
+  [29034, "Comprometimento de renda", "Parcela da renda mensal destinada às prestações.",
+    "Quanto maior o percentual, menos renda sobra após as prestações previstas. O Banco Central calcula uma média móvel de três meses com ajuste sazonal."],
 ];
+
+function overviewTrend(code, row) {
+  const trend = monthlyTrend(code, row?.diff_pp);
+  if (!trend) return el("small", { class: "monthly-trend" }, "Sem comparação mensal");
+  return el("div", { class: "monthly-trend " + trend.tone },
+    el("span", { class: "trend-value" },
+      el("span", { "aria-hidden": "true" }, trend.arrow),
+      ` ${trend.value > 0 ? "+" : ""}${number(trend.value)} p.p.`),
+    el("span", {}, trend.text + " no mês"));
+}
+
+function overviewReference(date, latest) {
+  if (!date) return el("small", {}, "Sem referência");
+  const lag = monthNumber(latest) - monthNumber(date);
+  const difference = !lag ? "Mais recente" : lag === 1 ? "1 mês antes" : lag + " meses antes";
+  return el("div", { class: "card-reference" },
+    el("time", { datetime: date.slice(0, 7) }, month(date)),
+    el("span", { class: "reference-gap", title: "Em relação ao mês mais recente destes cartões" }, difference));
+}
 
 function overview() {
   const kpis = el("div", { class: "kpis overview-kpis" });
-  for (const [code, label, definition] of overviewIndicators) {
-    const row = series.get(code)?.findLast(r => finite(r.original));
+  const readings = overviewIndicators.map(([code]) => series.get(code)?.findLast(r => finite(r.original)));
+  const latest = readings.filter(Boolean).map(r => r.date).sort().at(-1);
+  for (const [i, [code, label, subtitle, definition]] of overviewIndicators.entries()) {
+    const row = readings[i];
     const id = "indicator-" + code;
     kpis.append(el("article", { class: "kpi", "aria-labelledby": id },
       el("h3", { id, class: "label" }, label),
-      el("div", { class: "value" }, row ? `${number(row.original)} ${byCode.get(code).unit}` : "Sem dados"),
-      el("small", {}, row ? `Referência ${month(row.date)} · SGS ${code}` : `SGS ${code}`),
-      el("small", {}, finite(row?.diff_pp)
-        ? `${row.diff_pp > 0 ? "+" : ""}${number(row.diff_pp)} p.p. no mês`
-        : "Sem variação disponível"),
+      el("p", { class: "card-subtitle" }, subtitle),
+      el("div", { class: "value" }, row ? amount(row.original, byCode.get(code).unit) : "Sem dados"),
+      overviewTrend(code, row),
+      overviewReference(row?.date, latest),
       el("details", { class: "indicator-help" },
         el("summary", { "aria-label": "Como interpretar · " + label }, "Como interpretar"),
         el("p", {}, definition),
         el("p", {}, "Pontos percentuais (p.p.) medem a diferença entre taxas. Passar de 10% para 11% é subir 1 p.p."),
+        el("p", {}, `SGS ${code} é o código desta série no Sistema Gerenciador de Séries Temporais do Banco Central.`),
         el("a", {
           href: shareHash("dictionary", { "dictionary-code": String(code) }),
           "aria-label": "Ver no Dicionário · " + label,
         }, "Ver no Dicionário"))));
   }
-  main.append(kpis);
+  main.append(el("p", { class: "overview-key" }, "Variação em pontos percentuais (p.p.) frente ao mês anterior. ",
+    latest ? `Os selos mostram quantos meses separam cada indicador de ${month(latest)}, a referência mais recente.` : ""), kpis);
   const changed = lastChanges(data.history, data.history_meta),
     box = details("O que mudou na última atualização");
   box.className = "overview-changes";
@@ -680,12 +725,18 @@ function overview() {
       ),
     );
   }
-  main.append(box);
-  collectionBulletin();
+  const updates = el("section", { class: "overview-updates", "aria-label": "Última atualização" }, box);
+  collectionBulletin(updates);
+  main.append(updates);
   const grid = el("div", { class: "grid2" });
-  main.append(grid);
-  overviewChart(grid, 20539, "real_yoy_pct", "Estoque de crédito · crescimento real em 12 meses", "Crescimento real em 12 meses");
+  const legend = el("div", { class: "cycle-key" },
+    el("span", {}, el("span", { class: "cycle-swatch", "aria-hidden": "true" }),
+      "Recessões · abr/2014 a dez/2016 e jan a jun/2020 · ", link("CODACE/FGV", cycleSource)));
+  main.append(legend, grid);
+  overviewChart(grid, 20539, "real_yoy_pct", "Saldo de crédito · variação real em 12 meses", "Variação real em 12 meses");
   overviewChart(grid, 21084, "original", "Inadimplência · pessoas físicas", "Inadimplência PF");
+  if (grid.querySelector(".methodology-break"))
+    legend.append(el("span", { class: "accounting-key" }, "Inadimplência · " + accountingChange.label));
   main.append(
     note(
       "Leitura conjunta: crescimento real do crédito, custo e atrasos. As séries mostram associações históricas; não estabelecem causalidade.",
@@ -819,7 +870,7 @@ function activity() {
       : series.get(code)?.some(row => finite(row.original))
         ? "Sem referência no período"
         : "Série indisponível na base publicada";
-    cards.append(metric(label, r && finite(r[m]) ? `${number(r[m])} %` : "—", reference));
+    cards.append(metric(label, r && finite(r[m]) ? amount(r[m], "%") : "—", reference));
   }
   main.append(cards,note("Cada cartão informa sua própria referência. Comparação trimestral usa PIB ajustado; comparação anual usa PIB observado. No IBC-Br, a comparação mensal usa a série com ajuste sazonal e a anual usa a série sem ajuste. Variações são calculadas antes do filtro, sem preencher períodos ausentes."));
   const controls=el("div",{class:"filters labor-filters"});
@@ -872,7 +923,7 @@ function fiscal() {
       const r = rows.find(r => r.code === s.code && r.date === ref);
       const valid = finite(r?.original);
       const sign = valid && [5793,5727].includes(s.code) ? (r.original > 0 ? " · Déficit" : r.original < 0 ? " · Superávit" : " · Equilíbrio") : "";
-      cards.append(metric(s.short_name, valid ? number(r.original) + " % do PIB" : "—", month(ref) + " · " + s.segment + sign + (valid ? "" : " · Indisponível nesta referência")));
+      cards.append(metric(s.short_name, valid ? amount(r.original, "% do PIB") : "—", month(ref) + " · " + s.segment + sign + (valid ? "" : " · Indisponível nesta referência")));
     }
     main.append(cards);
   }
@@ -908,7 +959,7 @@ function external() {
   const ref = state["external-reference"], cards = el("div", {class:"kpis external-kpis"});
   for (const s of specs) {
     const r = rows.find(r => r.code === s.code && r.date === ref);
-    cards.append(metric(s.short_name || s.name, finite(r?.original) ? `${number(r.original, s.code === 3698 ? 4 : 2)} ${s.unit}` : "—", `${month(ref)} · ${s.code === 3698 ? "Média do mês" : s.measure_type === "stock" ? "Fim do mês" : "Fluxo do mês"}${finite(r?.original) ? "" : " · Indisponível nesta referência"}`));
+    cards.append(metric(s.short_name || s.name, finite(r?.original) ? amount(r.original, s.unit, s.code === 3698 ? 4 : 2) : "—", `${month(ref)} · ${s.code === 3698 ? "Média do mês" : s.measure_type === "stock" ? "Fim do mês" : "Fluxo do mês"}${finite(r?.original) ? "" : " · Indisponível nesta referência"}`));
   }
   main.append(cards, note("Todos os cartões usam a referência escolhida. — indica dado indisponível, não zero. Os fluxos são mensais; reservas são estoque e dólar é cotação média."));
   const controls = el("div", {class:"filters labor-filters"});
@@ -969,7 +1020,7 @@ function labor() {
   const ref = state["labor-reference"], cards = el("div", {class:"kpis labor-kpis"});
   for (const spec of specs) {
     const r = rows.find(r => r.code === spec.code && r.date === ref);
-    cards.append(metric(spec.short_name || spec.name, finite(r?.original) ? `${number(r.original)} ${spec.unit}` : "—", `${laborPeriod(ref)}${finite(r?.original) ? "" : " · Indisponível nesta referência"}`));
+    cards.append(metric(spec.short_name || spec.name, finite(r?.original) ? amount(r.original, spec.unit) : "—", `${laborPeriod(ref)}${finite(r?.original) ? "" : " · Indisponível nesta referência"}`));
   }
   main.append(cards);
   const lastIncome = all.filter(r => r.code === 24382 && finite(r.original)).map(r => r.date).sort().at(-1);
@@ -1011,7 +1062,7 @@ function inflation() {
   const measure = state["inflation-metric"], cards = el("div", {class: "kpis inflation-kpis"});
   for (const spec of general) {
     const latest = rows.filter(r => r.code === spec.code && finite(r.original)).at(-1);
-    cards.append(metric(spec.short_name || spec.name, latest ? `${number(latest[measure])} %` : "—", latest ? `${month(latest.date)} · ${measure === "original" ? "No mês" : measure === "inflation_ytd" ? "No ano" : "Em 12 meses"}` : "Sem referência no recorte"));
+    cards.append(metric(spec.short_name || spec.name, latest ? amount(latest[measure], "%") : "—", latest ? `${month(latest.date)} · ${measure === "original" ? "No mês" : measure === "inflation_ytd" ? "No ano" : "Em 12 meses"}` : "Sem referência no recorte"));
   }
   main.append(cards, note("Os cartões usam a última referência disponível de cada índice dentro do período. Ausência de acumulado aparece como —; não é zero."));
   main.append(checks("inflation-codes", "Índices para comparar", general.map(s => [s.code, s.short_name || s.name]), general.map(s => String(s.code))));
@@ -1927,8 +1978,11 @@ function render() {
     if (chartsPromise) chartsPromise.then((c) => c.dispose(node));
   main.replaceChildren();
   for (const a of document.querySelectorAll("nav a")) {
-    if (readShare(a.hash).page === page) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
+    if (a.dataset.page === page) {
+      a.setAttribute("aria-current", "page");
+      if (changedPage)
+        a.closest(".nav-group")?.querySelector("button").setAttribute("aria-expanded", "true");
+    } else a.removeAttribute("aria-current");
   }
   const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
   const isFocus = page === "credit" && state["credit-view"] === "focus";
@@ -1955,13 +2009,15 @@ function render() {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
         "aria-current": key === activeView ? "page" : null,
       }, label))));
-  } else if (page !== "credit") {
+  } else if (page !== "overview") {
     main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
-  main.append(details("Opções de exportação",
+  const exportSettings = details("Opções de exportação",
     select("csv-profile", "Formato dos arquivos CSV", [["excel", "Excel em português"], ["analysis", "CSV para análise"]], "excel"),
     note("Excel em português: ponto e vírgula entre colunas, vírgula decimal e cabeçalhos em português. CSV para análise: vírgula entre colunas, ponto decimal e nomes de campos estáveis. Ambos preservam acentos, datas ISO e a precisão dos valores; células vazias indicam ausência."),
-    note("CSV não guarda cores nem larguras de coluna. Para uma planilha formatada e identificadores como texto, baixe Excel no Explorador. Ao importar CSV, defina códigos e identificadores como texto para preservar zeros à esquerda.")));
+    note("CSV não guarda cores nem larguras de coluna. Para uma planilha formatada e identificadores como texto, baixe Excel no Explorador. Ao importar CSV, defina códigos e identificadores como texto para preservar zeros à esquerda."));
+  exportSettings.className = "export-settings";
+  main.append(exportSettings);
   try {
     ({
       panorama,
@@ -2082,21 +2138,17 @@ async function load() {
     ]),
   );
   dates = data.rows.map((r) => r.date).sort();
-  document
-    .getElementById("sidebar-meta")
-    .replaceChildren(
-      el(
-        "div",
-        {},
-        `BCB · ${data.manifest.series} séries · ${number(data.manifest.rows, 0)} observações`,
-      ),
-      el("div", {}, "Snapshot: " + data.manifest.snapshot_id.slice(0, 8)),
-      el(
-        "button",
-        { onclick: () => location.reload() },
-        "Verificar atualização",
-      ),
-    );
+  document.getElementById("nav-edition").replaceChildren(
+    `${data.manifest.series} séries · ${number(data.manifest.rows, 0)} observações`,
+    el("br"), "Versão " + data.manifest.snapshot_id.slice(0, 8),
+  );
+  document.getElementById("sidebar-meta").replaceChildren(
+    el("div", {}, el("strong", {}, "Última atualização"),
+      el("time", { datetime: data.manifest.created_at, title: "Coleta do Banco Central · Horário de Brasília" },
+        localTime(data.manifest.created_at))),
+    el("button", { type: "button", "aria-label": "Atualizar painel", title: "Atualizar painel",
+      onclick: () => location.reload() }, el("span", { "aria-hidden": "true" }, "↻")),
+  );
   return true;
 }
 const themeButton = document.getElementById("theme-toggle");
@@ -2106,7 +2158,6 @@ function syncThemeButton() {
   themeButton.setAttribute("aria-label", label);
   themeButton.setAttribute("title", label);
   themeButton.setAttribute("aria-pressed", String(dark));
-  themeButton.replaceChildren(el("span", { "aria-hidden": true }, dark ? "☀" : "☾"));
 }
 syncThemeButton();
 themeButton.addEventListener("click", () => {
@@ -2116,12 +2167,33 @@ themeButton.addEventListener("click", () => {
   syncThemeButton();
   render();
 });
-const navSections = {panorama: "Visão do Brasil", credit: "Indicadores", comparison: "Análises", revisions: "Sobre os dados"};
+const nav = document.getElementById("nav");
+const navSections = { credit: "Indicadores", comparison: "Análises", revisions: "Sobre os dados" };
+const navDescriptions = { panorama: "Economia em resumo", overview: "Crédito e famílias" };
+let navLinks = nav;
 for (const [key, label] of pages) {
-  const nav = document.getElementById("nav");
-  if (navSections[key]) nav.append(el("span", {class:"nav-section", "aria-hidden":"true"}, navSections[key]));
-  nav.append(el("a", { href: "#" + key, "data-page": key }, label));
+  if (navSections[key]) {
+    const heading = el("button", {
+      type: "button", class: "nav-section", id: "nav-heading-" + key,
+      "aria-expanded": String(key !== "revisions"), "aria-controls": "nav-links-" + key,
+      onclick: (event) => {
+        const button = event.currentTarget;
+        button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
+      },
+    }, navSections[key]);
+    navLinks = el("div", { id: "nav-links-" + key, class: "nav-links" });
+    nav.append(el("div", { class: "nav-group", role: "group", "aria-labelledby": heading.id }, heading, navLinks));
+  }
+  const anchor = el("a", { href: "#" + key, "data-page": key }, label);
+  if (navDescriptions[key]) {
+    const hint = el("span", { class: "nav-hint", id: "nav-hint-" + key }, navDescriptions[key]);
+    anchor.setAttribute("aria-label", label);
+    anchor.setAttribute("aria-describedby", hint.id);
+    anchor.append(hint);
+  }
+  navLinks.append(anchor);
 }
+document.getElementById("nav-links-revisions").append(el("small", { id: "nav-edition" }));
 document.querySelector(".skip").addEventListener("click", (event) => {
   // The hash stores the analysis and its filters. Move focus within this page.
   event.preventDefault();

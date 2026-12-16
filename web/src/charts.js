@@ -1,4 +1,4 @@
-import { attachExport, lineMode } from "./chart-export.js";
+import { attachExport, breakColor, lineMode } from "./chart-export.js";
 import Plotly from "plotly.js-basic-dist-min";
 import { finite } from "./model.js";
 const plotOptions = {
@@ -59,6 +59,28 @@ function themeColor(color) {
   if (document.documentElement.dataset.theme !== "dark" || !/^#[0-9a-f]{6}$/i.test(color)) return color;
   return "#" + color.slice(1).match(/../g).map((v) => Math.round(parseInt(v, 16) * .6 + 255 * .4).toString(16).padStart(2, "0")).join("");
 }
+
+function contextShapes(series, meta) {
+  if (!meta.recessions?.length && !meta.methodologyBreak) return [];
+  const dates = series.flatMap(s => s.rows.filter(r => finite(r[s.metric])).map(r => r.date)).sort();
+  const first = dates[0], last = dates.at(-1);
+  const shapes = [];
+  // Limitar à parte observada para que as faixas não ampliem o eixo de datas.
+  for (const { start, end } of meta.recessions || []) {
+    const x0 = start < first ? first : start, x1 = end > last ? last : end;
+    if (x0 < x1) shapes.push({
+      type: "rect", xref: "x", x0, x1, yref: "paper", y0: 0, y1: 1,
+      layer: "below", line: { width: 0 }, fillcolor: "rgba(125,133,144,0.18)",
+    });
+  }
+  const date = meta.methodologyBreak?.date;
+  if (date >= first && date <= last) shapes.push({
+    type: "line", xref: "x", x0: date, x1: date, yref: "paper", y0: 0, y1: 1,
+    line: { color: breakColor(document.documentElement.dataset.theme === "dark"), width: 2, dash: "dash" },
+  });
+  return shapes;
+}
+
 export async function drawLines(node, series, units, meta = {}) {
   if (!node.isConnected) return;
   const layout = chartLayout();
@@ -67,19 +89,37 @@ export async function drawLines(node, series, units, meta = {}) {
       "Sem valores disponíveis para essa transformação no período.";
     return;
   }
+  const overview = node.closest(".overview-chart")?.dataset.series;
+  if (overview === "20539" || overview === "21084") {
+    layout.height = Math.min(310, Math.max(202, Math.round(window.innerHeight * 0.265)));
+    layout.margin = { l: 48, r: 14, t: 16, b: 40 };
+    layout.xaxis = {
+      ...layout.xaxis, type: "date", showticklabels: true, ticks: "outside",
+      ticklen: 5, tickcolor: layout.xaxis.linecolor, tickangle: 0,
+      tickformatstops: [{ dtickrange: ["M12", null], value: "%Y" }],
+      hoverformat: "%m/%Y",
+    };
+    if (overview === "21084") layout.yaxis.rangemode = "tozero";
+  }
+  layout.shapes = contextShapes(series, meta);
   const traces = series.map((s) => ({
     type: "scatter",
     mode: lineMode(s.rows.map(r => r[s.metric])),
     name: s.name,
     x: s.rows.map((r) => r.date),
-    customdata: s.rows.map(r => r.reference_period || (r.date.slice(5,7)+"/"+r.date.slice(0,4))),
+    meta: { unit: s.unit },
+    customdata: s.rows.map(r => {
+      const period = r.reference_period || (r.date.slice(5,7)+"/"+r.date.slice(0,4));
+      return s.methodologyBreak && r.date === meta.methodologyBreak?.date
+        ? period + "<br>" + meta.methodologyBreak.label : period;
+    }),
     y: s.rows.map((r) => r[s.metric] ?? null),
     connectgaps: false,
     line: { color: themeColor(s.color), width: 2 },
     marker: { color: themeColor(s.color), size: 8 },
     yaxis: s.unit !== units[0] ? "y2" : "y",
     hovertemplate:
-      "%{customdata}<br>%{y:,.3f} " + s.unit + "<extra>%{fullData.name}</extra>",
+      "%{customdata}<br>%{y:,.3f}" + (s.unit.startsWith("%") ? "" : " ") + s.unit + "<extra>%{fullData.name}</extra>",
   }));
   node.replaceChildren();
   await Plotly.newPlot(
@@ -87,7 +127,7 @@ export async function drawLines(node, series, units, meta = {}) {
     traces,
     {
       ...layout,
-      height: units.length > 1 ? 430 : 350,
+      height: units.length > 1 ? 430 : layout.height,
       yaxis: { ...layout.yaxis, title: { text: units[0] } },
       ...(units.length > 1
         ? {
