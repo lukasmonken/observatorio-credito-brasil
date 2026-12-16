@@ -75,6 +75,25 @@ test("Cartões explicam as medidas e abrem a ficha do indicador correto", async 
   }
 });
 
+test("Cartões mostram conceito, direção e defasagem antes de abrir os detalhes", async ({ page }) => {
+  const cards = page.locator(".overview-kpis .kpi");
+  const dates = await cards.locator("time").evaluateAll(nodes => nodes.map(n => Date.parse(n.dateTime)));
+  const newest = new Date(Math.max(...dates));
+  expect(dates).toHaveLength(4);
+  for (const [i, date] of dates.entries()) {
+    const card = cards.nth(i);
+    await expect(card.locator(".card-subtitle")).toBeVisible();
+    await expect(card.locator(".value")).toHaveText(/\d,\d{2}%/);
+    await expect(card.locator(".monthly-trend")).toContainText(/Alta|Queda|Estável|Sem comparação/);
+    const ref = new Date(date);
+    const lag = (newest.getUTCFullYear()-ref.getUTCFullYear())*12 + newest.getUTCMonth()-ref.getUTCMonth();
+    await expect(card.locator(".reference-gap")).toHaveText(!lag ? "Mais recente" : lag === 1 ? "1 mês antes" : lag+" meses antes");
+  }
+  await expect(cards.first().locator(".monthly-trend")).toHaveClass(/neutral/);
+  await expect(page.locator(".overview-chart .methodology-break")).toHaveCount(1);
+  await expect(page.locator(".methodology-break a")).toHaveAttribute("href", /bcb\.gov\.br.*rpm202509b6p\.pdf/);
+});
+
 test("Controles em português com foco e contraste nos dois temas", async ({ page }) => {
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") await page.locator("#theme-toggle").click();

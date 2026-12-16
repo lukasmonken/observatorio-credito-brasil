@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { coversAccountingChange, monthlyTrend } from "../src/credit-context.js";
 import { treasuryExport, treasurySeries } from "../src/treasury.js";
 import { concessionRows, concessionExport } from "../src/concessions.js";
 import {
@@ -20,6 +21,30 @@ import {
 const config = JSON.parse(
   await readFile(new URL("../generated/site.json", import.meta.url)),
 );
+test("Cores de pressão da dívida distinguem direção, estabilidade e ausência", () => {
+  for (const code of [21084, 29034, 29037]) {
+    assert.equal(monthlyTrend(code, 0.14).tone, "adverse");
+    assert.equal(monthlyTrend(code, -0.05).tone, "favorable");
+    assert.equal(monthlyTrend(code, 0).tone, "neutral");
+    assert.equal(monthlyTrend(code, null), null);
+  }
+  for (const change of [-0.25, 0, 0.25]) assert.equal(monthlyTrend(432, change).tone, "neutral");
+  assert.equal(monthlyTrend(21084, -1e-12).value, 0);
+});
+test("A linha de janeiro de 2025 depende da série, da medida e do intervalo", () => {
+  const rows = [
+    {date:"2024-12-01", original:3, diff_pp:null},
+    {date:"2025-01-01", original:3.1, diff_pp:0.1},
+    {date:"2025-02-01", original:3.2, diff_pp:0.1},
+  ];
+  for (const code of [21082,21083,21084]) {
+    assert.ok(coversAccountingChange(code, rows, "original"));
+    assert.ok(!coversAccountingChange(code, rows, "diff_pp"));
+    assert.ok(!coversAccountingChange(code, rows.slice(1), "original"));
+    assert.ok(!coversAccountingChange(code, rows.slice(0,1), "original"));
+  }
+  for (const code of [20539,29034,29037,432]) assert.ok(!coversAccountingChange(code, rows, "original"));
+});
 const data = JSON.parse(
   await readFile(new URL("../generated/" + config.data, import.meta.url)),
 );

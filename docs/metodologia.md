@@ -40,7 +40,13 @@ PF/PJ totais incluem recursos livres e direcionados. Juros PF de recursos livres
 
 Inadimplência mede parcela da carteira com ao menos uma prestação em atraso superior a 90 dias, excluindo operações baixadas a prejuízo. Não equivale à porcentagem de pessoas negativadas.
 
-As estatísticas sofrem revisões históricas. A ficha SGS da 20539 registra revisão em fevereiro de 2017. O BCB descreve revisão anual ordinária em junho e, em 2026, alterações em financiamentos imobiliários, prazos do cartão na apuração do comprometimento e captura de inadimplência de instituições não bancárias. Mudanças contábeis a partir de 2025 podem afetar reconhecimento e permanência de créditos nas carteiras; não atribuir toda variação posterior ao ciclo econômico. O projeto não estima tamanho desse efeito nem corrige as séries automaticamente.
+Nos gráficos de inadimplência total (SGS 21082), de empresas (21083) e de pessoas físicas (21084), a linha tracejada marca janeiro de 2025 quando há valores antes e a partir dessa data. As novas regras contábeis prolongaram a permanência de parte dos créditos em atraso na carteira antes da baixa a prejuízo. Isso limita a comparação entre os dois períodos. O Observatório mantém os dados originais e não estima o tamanho do efeito. Consulte o [estudo do Banco Central de setembro de 2025](https://www.bcb.gov.br/content/ri/relatorioinflacao/202509/rpm202509b6p.pdf).
+
+As faixas cinza da Visão geral representam recessões na [cronologia trimestral do CODACE/FGV](https://portalibre.fgv.br/codace). Elas cobrem o segundo trimestre de 2014 até o quarto de 2016 e os dois primeiros trimestres de 2020. A coincidência de datas não estabelece causalidade.
+
+Nos cartões da Visão geral, as setas indicam o sentido da mudança mensal. O vermelho indica aumento da inadimplência ou do peso das dívidas sobre a renda. O verde indica redução. A Selic e as variações estáveis usam cor neutra. A diferença de meses compara cada referência com a mais recente dos quatro cartões. As fontes têm calendários de divulgação próprios.
+
+As estatísticas sofrem revisões históricas. A ficha SGS da 20539 registra revisão em fevereiro de 2017. O BCB descreve revisão anual ordinária em junho e, em 2026, alterações em financiamentos imobiliários, prazos do cartão na apuração do comprometimento e captura de inadimplência de instituições não bancárias.
 
 Fontes de contexto: [estatísticas monetárias e de crédito](https://www.bcb.gov.br/estatisticas/estatisticasmonetariascredito) e metadados detalhados preservados em `data/metadata`. A extensão quantitativa das quebras permanece uma limitação, e exige documentação adicional para inferência econométrica.
 

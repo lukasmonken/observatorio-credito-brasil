@@ -590,7 +590,7 @@ test("Atividade: distingue série ausente da base e período sem referência", a
   await expect(annual.locator(".value")).toHaveText("—");
   await expect(annual.locator("small")).toHaveText("Série indisponível na base publicada");
   await expect(page.locator("#activity-code option[value='24363']")).toHaveCount(0);
-  await expect(cards.filter({hasText:"IBC-Br · mês anterior"}).locator(".value")).toHaveText("1,00 %");
+  await expect(cards.filter({hasText:"IBC-Br · mês anterior"}).locator(".value")).toHaveText("1,00%");
   await page.locator("#activitystart").fill("2025-02-01");
   await page.locator("#activityend").fill("2025-02-01");
   await expect(cards.filter({hasText:"PIB · trimestre anterior"}).locator("small")).toHaveText("Sem referência no período");
@@ -614,7 +614,7 @@ test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) =
   await page.locator("#activity-code").selectOption("24363");
   await expect(page.locator("#activity-metric")).toHaveValue("yoy_pct");
   const annual = page.locator(".external-kpis .kpi").filter({hasText:"IBC-Br · mesmo mês do ano anterior"});
-  await expect(annual.locator(".value")).toHaveText("4,00 %");
+  await expect(annual.locator(".value")).toHaveText("4,00%");
   await expect(annual.locator("small")).toContainText("Sem ajuste sazonal");
   await expect.poll(()=>page.locator(".js-plotly-plot").evaluate(n=>n.data[0].y.at(-1))).toBe(4);
   await page.locator("#activity-metric").selectOption("mom_pct");
@@ -883,11 +883,11 @@ test("Contas públicas: sinais, referências, unidades e exportação", async ({
   await page.goto("#fiscal");
   await expect(page.locator(".fiscal-kpis .kpi")).toHaveCount(5);
   const primary=page.locator(".fiscal-kpis .kpi").filter({hasText:"Resultado primário"});
-  await expect(primary).toContainText("3,00 % do PIB");
+  await expect(primary).toContainText("3,00% do PIB");
   await expect(primary).toContainText("Déficit");
   await expect(page.locator(".fiscal-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#fiscal-reference").selectOption("2025-01-01");
-  await expect(primary).toContainText("-2,00 % do PIB");
+  await expect(primary).toContainText("-2,00% do PIB");
   await expect(primary).toContainText("Superávit");
   await page.locator("#fiscal-code").selectOption("5793");
   await expect(page.locator("#fiscal-metric option")).toHaveCount(3);
