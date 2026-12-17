@@ -15,6 +15,15 @@ export const colors = [
 ];
 export const finite = (value) =>
   typeof value === "number" && Number.isFinite(value);
+export const number = (value, digits = 2) =>
+  finite(value)
+    ? new Intl.NumberFormat("pt-BR", {
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits,
+      }).format(value)
+    : "—";
+export const amount = (value, unit, digits = 2) =>
+  number(value, digits) + (unit.startsWith("%") ? "" : " ") + unit;
 export const monthNumber = (date) =>
   Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 export const monthDate = (month) =>
