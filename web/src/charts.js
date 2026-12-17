@@ -1,6 +1,6 @@
 import { attachExport, breakColor, lineMode } from "./chart-export.js";
 import Plotly from "plotly.js-basic-dist-min";
-import { finite } from "./model.js";
+import { finite, monthDate, monthNumber } from "./model.js";
 const plotOptions = {
   responsive: true,
   displaylogo: false,
@@ -145,6 +145,52 @@ export async function drawLines(node, series, units, meta = {}) {
   );
   attachExport(Plotly, node, node.data, node.layout, meta);
 }
+
+export async function drawRollingCorrelation(node, rows, meta) {
+  if (!node.isConnected) return;
+  const layout = chartLayout();
+  const y = rows.map(row => finite(row.r) ? row.r : null);
+  if (!y.some(finite)) {
+    node.textContent = "Nenhuma janela com correlação disponível neste período.";
+    return;
+  }
+  const x = rows.map(row => row.date);
+  const month = date => date.slice(5, 7) + "/" + date.slice(0, 4);
+  const prior = date => month(monthDate(monthNumber(date) - meta.lag));
+  // A escala automática pode sugerir duas marcas por mês nos recortes curtos.
+  const ticks = x.length <= 4 ? x : Array.from({ length: 4 }, (_, i) => x[Math.round(i * (x.length - 1) / 3)]);
+  const color = themeColor("#216f65");
+  const trace = {
+    type: "scatter", name: "Pearson · " + meta.months + " meses",
+    x, y, mode: lineMode(y) === "markers" ? "markers" : "lines+markers",
+    connectgaps: false, cliponaxis: false, line: { color, width: 2 },
+    // As pontas de cada trecho incluem os meses isolados entre duas lacunas.
+    marker: { color, size: y.map((_, i) => finite(y[i - 1]) && finite(y[i + 1]) ? 0 : 7) },
+    customdata: rows.map(row => [
+      month(row.start) + " a " + month(row.date),
+      prior(row.start) + " a " + prior(row.date), row.n,
+    ]),
+    hovertemplate: "<b>r = %{y:.3f}</b> · n = %{customdata[2]} pares" +
+      "<br>Y · %{customdata[0]}<br>X · %{customdata[1]}<extra></extra>",
+  };
+  node.replaceChildren();
+  await Plotly.newPlot(node, [trace], {
+    ...layout, height: undefined, autosize: true, hovermode: "closest",
+    xaxis: {
+      ...layout.xaxis, type: "date", title: { text: "Fim da janela de Y" },
+      tickformatstops: [{ dtickrange: ["M12", null], value: "%Y" }],
+      ...(x.length > 1 ? { autorangeoptions: { minallowed: Date.parse(x[0]), maxallowed: Date.parse(x.at(-1)) } } : {}),
+      ...(x.length <= 18 ? { tickmode: "array", tickvals: ticks, ticktext: ticks.map(month) } : {}),
+    },
+    yaxis: {
+      ...layout.yaxis, title: { text: "r de Pearson" }, fixedrange: true,
+      range: [-1, 1], autorange: false, dtick: 0.5, tickformat: ".1f",
+      zeroline: true, zerolinewidth: 1.5, zerolinecolor: "#788680",
+    },
+  }, plotOptions);
+  attachExport(Plotly, node, node.data, node.layout, { ...meta, rollingCorrelation: true });
+}
+
 export async function drawScatter(node, pairs, xunit, yunit, meta = {}) {
   if (!node.isConnected) return;
   const layout = chartLayout();

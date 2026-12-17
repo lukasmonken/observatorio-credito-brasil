@@ -13,19 +13,27 @@ export function exportFigure(traces, layout, meta, options = {}) {
   const height = [700, 900, 1100].includes(Number(options.height)) ? Number(options.height) : 900;
   const size = [12, 16, 20].includes(Number(options.fontSize)) ? Number(options.fontSize) : 16;
   const dark = options.theme === "dark", fg = dark ? "#eeeeee" : "#24292e", bg = dark ? "#151515" : "#ffffff";
+  const decimals = meta.rollingCorrelation
+    ? { minimumFractionDigits: 3, maximumFractionDigits: 3 }
+    : { maximumFractionDigits: 2 };
   const points = traces.reduce((n, t) => n + t.y.filter(v => typeof v === "number" && Number.isFinite(v)).length, 0);
   const labels = options.labels === "all" && points > 60 ? "last" : options.labels || "none";
+  const rollingLine = meta.rollingCorrelation && (options.kind || "line") === "line";
   const cloned = traces.map((trace, index) => {
     const t = structuredClone(trace), scatter = meta.scatter;
     const color = /^#[0-9a-f]{6}$/i.test(options.colors?.[index]) ? options.colors[index] : t.line?.color || t.marker?.color || "#285c50";
     t.visible = true; t.name = wrap(t.name || "Série", 30); t.showlegend = true;
-    t.line = { ...t.line, color }; t.marker = { ...t.marker, color, size: 6 };
+    t.line = { ...t.line, color }; t.marker = { ...t.marker, color, size: rollingLine ? t.marker?.size ?? 6 : 6 };
     t.type = !scatter && options.kind === "bar" ? "bar" : "scatter";
     if (t.type === "bar") { delete t.mode; delete t.line; delete t.connectgaps; }
-    else { t.mode = scatter || options.kind === "points" ? "markers" : lineMode(t.y); t.connectgaps = false; }
+    else {
+      if (scatter || options.kind === "points") t.mode = "markers";
+      else if (!rollingLine) t.mode = lineMode(t.y);
+      t.connectgaps = false;
+    }
     const last = t.y.findLastIndex(v => typeof v === "number" && Number.isFinite(v));
     const suffix = t.meta?.unit?.startsWith("%") ? t.meta.unit : "";
-    t.text = t.y.map((v, i) => typeof v === "number" && Number.isFinite(v) && (labels === "all" || labels === "last" && i === last) ? v.toLocaleString("pt-BR", {maximumFractionDigits: 2}) + suffix : "");
+    t.text = t.y.map((v, i) => typeof v === "number" && Number.isFinite(v) && (labels === "all" || labels === "last" && i === last) ? v.toLocaleString("pt-BR", decimals) + suffix : "");
     if (labels !== "none") {
       if (t.type !== "bar") t.mode += "+text";
       t.textposition = t.type === "bar" ? "outside" : "top center";
@@ -35,7 +43,7 @@ export function exportFigure(traces, layout, meta, options = {}) {
   });
   const axis = base => ({...base, range: undefined, autorange: true, fixedrange: true, visible:true, showticklabels:true, tickfont:{size}, title:{...base?.title,font:{size}}, automargin:true, gridcolor:dark?"#333":"#e5e5e5", zerolinecolor:dark?"#666":"#999"});
   const title = String(options.title || meta.title || "Observatório de Crédito Brasil").slice(0, 180);
-  const subtitle = String(options.subtitle || "").slice(0, 160);
+  const subtitle = String(options.subtitle ?? meta.subtitle ?? "").slice(0, 160);
   const footer = [
     meta.source, meta.period, "Coleta: " + (meta.asOf || "não informada"),
     meta.recessions?.length && layout.shapes?.some(s => s.type === "rect") && "Faixas de recessão (CODACE/FGV)",
@@ -49,6 +57,12 @@ export function exportFigure(traces, layout, meta, options = {}) {
     xaxis:axis(layout.xaxis),yaxis:axis(layout.yaxis),
     annotations:[{text:wrap(footer,100),xref:"paper",yref:"paper",x:0,y:0,yshift:-95,xanchor:"left",yanchor:"top",showarrow:false,align:"left",font:{size:11,color:fg}}],
   };
+  if (meta.rollingCorrelation) {
+    result.showlegend = false;
+    result.margin.r = 80;
+    result.yaxis.autorange = false;
+    result.yaxis.range = [-1, 1];
+  }
   if (layout.yaxis2) { result.yaxis2 = axis(layout.yaxis2); result.margin.r = 410; result.legend.x = 1.18; }
   for (const shape of result.shapes || []) {
     if (shape.type === "line" && shape.x0 === meta.methodologyBreak?.date)
@@ -72,7 +86,7 @@ export function attachExport(Plotly, node, traces, layout, meta) {
     control.value=initial; wrapper.append(control);form.append(wrapper);fields[key]=control;
   }
   field("title","Título",null,meta.title);
-  field("subtitle","Subtítulo",null,"");
+  field("subtitle","Subtítulo",null,meta.subtitle || "");
   field("kind","Tipo de gráfico",meta.scatter?[["points","Dispersão"]]:[["line","Linhas"],["bar","Barras"],["points","Pontos"]],meta.scatter?"points":"line");
   field("labels","Rótulos de valores",[["none","Sem rótulos"],["last","Último valor"],["all","Todos (até 60 pontos)"]],"last");
   field("theme","Fundo",[["light","Claro"],["dark","Escuro"]],"light");
@@ -82,7 +96,11 @@ export function attachExport(Plotly, node, traces, layout, meta) {
   field("format","Formato da imagem",[["png","PNG"],["svg","SVG (vetorial)"]],"png");
   field("scale","Resolução PNG",[[1,"Normal (1×)"],[2,"Alta (2×)"]],1);
   traces.forEach((t,i)=>field("color"+i,"Cor · "+(t.name||"Série "+(i+1)),null,t.line?.color||t.marker?.color||"#285c50","color"));
-  const help=document.createElement("p");help.className="note";help.textContent="A imagem inclui todas as séries e o período selecionados nos filtros, sem aplicar o zoom ou ocultações temporárias da legenda. Fonte, data da coleta e unidades acompanham o arquivo. Rótulos usam até duas casas decimais; os dados não são arredondados.";
+  const help=document.createElement("p");help.className="note";
+  help.textContent = "A imagem inclui todas as séries e o período selecionados nos filtros, sem aplicar o zoom ou ocultações temporárias da legenda. " +
+    (meta.rollingCorrelation
+      ? "A escala vai de −1 a 1. Os rótulos mostram a correlação com três casas decimais."
+      : "Fonte, data da coleta e unidades acompanham o arquivo. Os rótulos usam até duas casas decimais. Os dados conservam a precisão original.");
   const button=document.createElement("button");button.type="button";button.textContent="Atualizar prévia";
   const status=document.createElement("p");status.setAttribute("role","status");
   const preview=document.createElement("img");preview.className="export-preview";preview.alt="Prévia do arquivo para download";preview.hidden=true;

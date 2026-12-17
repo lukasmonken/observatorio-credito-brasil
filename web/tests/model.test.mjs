@@ -9,6 +9,7 @@ import {
   periodRows,
   lagPairs,
   pearson,
+  rollingPearson,
   subtract,
   compareCollections,
   health,
@@ -169,6 +170,63 @@ test("Defasagem usa mês calendário e não posição", () => {
     null,
   );
   assert.equal(pearson([{ x: 1, y: 2 }]), null);
+});
+const monthlyDate = i => new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 10);
+test("Correlação móvel confere com somas de produtos em todas as janelas", () => {
+  const pairs = Array.from({ length: 65 }, (_, i) => ({
+    date: monthlyDate(i), x: i % 7, y: (i * 3) % 11 - 5,
+  }));
+  for (const months of [12, 24, 36, 60]) {
+    const rows = rollingPearson(pairs, pairs[0].date, pairs.at(-1).date, months);
+    assert.equal(rows.length, pairs.length - months + 1);
+    rows.forEach((row, i) => {
+      const sample = pairs.slice(i, i + months);
+      const sum = f => sample.reduce((total, p) => total + f(p), 0);
+      const x = sum(p => p.x), y = sum(p => p.y);
+      const expected = (months * sum(p => p.x * p.y) - x * y) / Math.sqrt(
+        (months * sum(p => p.x ** 2) - x ** 2) * (months * sum(p => p.y ** 2) - y ** 2),
+      );
+      assert.equal(row.start, sample[0].date);
+      assert.equal(row.date, sample.at(-1).date);
+      assert.equal(row.n, months);
+      assert.ok(Math.abs(row.r - expected) < 1e-12);
+    });
+  }
+  for (const months of [0, 11, 12.5, 13, 61, NaN, "12"])
+    assert.throws(() => rollingPearson(pairs, monthlyDate(0), monthlyDate(64), months));
+});
+test("Uma lacuna invalida somente as janelas que incluem o mês ausente", () => {
+  const pairs = Array.from({ length: 25 }, (_, i) => ({
+    date: monthlyDate(i), x: i, y: i < 12 ? i : -i,
+  }));
+  for (const missing of [[], [{ ...pairs[12], x: NaN }], [{ ...pairs[12], y: null }]]) {
+    const input = [...pairs.slice(0, 12), ...missing, ...pairs.slice(13)];
+    const rows = rollingPearson(input, "2020-01-01", "2022-01-01", 12);
+    assert.equal(rows.length, 14);
+    assert.deepEqual(rows[0], { start: "2020-01-01", date: "2020-12-01", n: 12, r: 1 });
+    assert.ok(rows.slice(1, -1).every(row => row.n === 11 && row.r === null));
+    assert.deepEqual(rows.at(-1), { start: "2021-02-01", date: "2022-01-01", n: 12, r: -1 });
+  }
+  assert.deepEqual(rollingPearson([], "2020-01-01", "2020-12-01", 12),
+    [{ start: "2020-01-01", date: "2020-12-01", n: 0, r: null }]);
+});
+test("Janela usa o calendário de Y e pode incluir X anterior ao filtro", () => {
+  const x = Array.from({ length: 14 }, (_, i) => ({ date: monthlyDate(i), value: i }));
+  const y = x.map((p, i) => ({ date: monthlyDate(i + 6), value: 2 * p.value }));
+  const pairs = lagPairs(x, y, 6, "2020-07-01", "2021-08-01");
+  assert.deepEqual(rollingPearson(pairs, "2020-07-02", "2021-07-31", 12),
+    [{ start: "2020-08-01", date: "2021-07-01", n: 12, r: 1 }]);
+  assert.deepEqual(rollingPearson(pairs, "2020-07-02", "2021-06-30", 12), []);
+});
+test("Série decimal constante preserva a contagem e deixa a correlação ausente", () => {
+  for (const axis of ["x", "y"]) {
+    const pairs = Array.from({ length: 12 }, (_, i) => ({
+      date: monthlyDate(i), x: i, y: i, [axis]: 0.1,
+    }));
+    assert.equal(pearson(pairs), null);
+    assert.deepEqual(rollingPearson(pairs, pairs[0].date, pairs.at(-1).date, 12),
+      [{ start: "2020-01-01", date: "2020-12-01", n: 12, r: null }]);
+  }
 });
 test("Decimais exatos, adições, revisões anuladas e continuidade", () => {
   assert.equal(subtract("9007199254740993.001", "9007199254740993"), "0.001");

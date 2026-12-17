@@ -52,9 +52,29 @@ Fontes de contexto: [estatísticas monetárias e de crédito](https://www.bcb.go
 
 ## Correlações
 
-Defasagem positiva k: X(t−k) pareado com Y(t). Primeiro se reindexa o calendário mensal, depois se defasa, por fim se descartam pares incompletos. O período apresentado é o de Y. Cada correlação mostra n e período; n<12 ou variância nula não produz coeficiente.
+O filtro delimita os meses de Y. Uma defasagem de k meses combina X(t−k) com
+Y(t) pelo mês exato no calendário. Com k igual a 6, por exemplo, o valor de
+janeiro de X acompanha o de julho de Y. X pode anteceder o início do filtro.
+As transformações são calculadas sobre o histórico da série antes do filtro.
+O PIB trimestral fica fora dessa comparação mensal.
 
-Análises principais usam diferenças em p.p. ou crescimento real. Séries em nível com tendência podem gerar associações espúrias. Diferenças não eliminam automaticamente autocorrelação. O crescimento em 12 meses possui janelas sobrepostas. Nas concessões, o volume original e a média por dia útil podem refletir sazonalidade. Não há testes causais, p-valores corrigidos, previsão, seleção automática da melhor defasagem ou inferência sobre indivíduos.
+O coeficiente de Pearson para o período inteiro usa os pares válidos, exige
+ao menos 12 pares e só é calculado se as duas séries variarem. A tabela de
+defasagens repete o cálculo de zero a 24 meses. O número de pares pode mudar.
+
+A **correlação móvel** usa janelas de 12, 24, 36 ou 60 meses, com 36 meses
+por padrão. Cada ponto representa o último mês da janela de Y. A primeira
+janela começa dentro do filtro. Se um par faltar ou uma série ficar constante,
+o gráfico mostra uma lacuna e o CSV deixa o coeficiente vazio. A tabela informa
+o motivo e os intervalos de X e Y. O valor zero é preservado.
+
+Ao selecionar um indicador, o painel prioriza diferenças em pontos percentuais
+para taxas e crescimento real em 12 meses para crédito quando disponíveis.
+Séries em nível com tendência podem gerar associações espúrias. A sazonalidade
+e a autocorrelação também podem influenciar o resultado. Janelas móveis
+consecutivas de 36 meses compartilham 35 pares. O número n conta pares
+observados. O painel não estima o tamanho efetivo de uma amostra independente
+nem testa significância estatística. A associação observada não comprova causalidade.
 
 ## Dicionário no painel
 

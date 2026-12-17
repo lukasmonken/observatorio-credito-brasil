@@ -1,3 +1,4 @@
+import { rollingWindows } from "./model.js";
 // Only public, supported controls are serialized. No arbitrary application state.
 const periods = (prefix) => [prefix + "start", prefix + "end"];
 export const pageKeys = {
@@ -16,7 +17,7 @@ export const pageKeys = {
   comparison: ["comparison-codes", ...periods("comparison")],
   family: periods("family"),
   explorer: ["explorer-code", "explorer-metric", ...periods("explorer")],
-  relations: ["relation-x", "relation-y", "relation-xm", "relation-ym", "lag", ...periods("relations")],
+  relations: ["relation-x", "relation-y", "relation-xm", "relation-ym", "lag", "relation-window", ...periods("relations")],
   revisions: ["revision-codes", "revision-types", "revision-start", "revision-end", "compare-initial", "compare-final"],
   dictionary: ["dictionary-search", "dictionary-code"],
   quality: [],
@@ -29,6 +30,7 @@ function valid(key, value) {
     return [...new Set(value)];
   }
   if (key === "lag") return Number.isInteger(value) && value >= 0 && value <= 24 ? value : undefined;
+  if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
   if (key.endsWith("start") || key.endsWith("end")) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
