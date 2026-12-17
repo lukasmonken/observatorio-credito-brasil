@@ -96,6 +96,9 @@ export function lagPairs(x, y, lag, start, end) {
 }
 export function pearson(pairs) {
   if (pairs.length < 12) return null;
+  // A média de valores decimais idênticos pode diferir do valor por arredondamento.
+  if (pairs.every(p => p.x === pairs[0].x) || pairs.every(p => p.y === pairs[0].y))
+    return null;
   const n = pairs.length,
     ax = pairs.reduce((a, p) => a + p.x, 0) / n,
     ay = pairs.reduce((a, p) => a + p.y, 0) / n;
@@ -112,6 +115,35 @@ export function pearson(pairs) {
   return xx > 0 && yy > 0
     ? Math.max(-1, Math.min(1, xy / Math.sqrt(xx * yy)))
     : null;
+}
+export const rollingWindows = [12, 24, 36, 60];
+// Os pares de lagPairs já estão datados pelo mês de Y. Cada ponto fecha uma
+// janela inteira do calendário filtrado, mesmo quando faltam pares no meio.
+export function rollingPearson(pairs, start, end, months) {
+  if (!rollingWindows.includes(months)) throw new Error("Janela de correlação inválida.");
+  const byMonth = new Map();
+  for (const p of periodRows(pairs, start, end)) {
+    if (finite(p.x) && finite(p.y)) byMonth.set(monthNumber(p.date), p);
+  }
+  // As referências são sempre no dia 01. Um filtro que começa no dia 02 ou
+  // depois já excluiu aquela referência.
+  const first = monthNumber(start) + (start.slice(8) === "01" ? 0 : 1);
+  const last = monthNumber(end);
+  const result = [];
+  for (let from = first; from + months - 1 <= last; from++) {
+    const sample = [];
+    for (let m = from; m < from + months; m++) {
+      const pair = byMonth.get(m);
+      if (pair) sample.push(pair);
+    }
+    result.push({
+      start: monthDate(from),
+      date: monthDate(from + months - 1),
+      n: sample.length,
+      r: sample.length === months ? pearson(sample) : null,
+    });
+  }
+  return result;
 }
 function decimal(value) {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));

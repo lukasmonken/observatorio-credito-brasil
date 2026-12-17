@@ -1,6 +1,7 @@
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderTreasury } from "./treasury.js";
 import { renderConcessions } from "./concessions.js";
+import { renderRelations } from "./relations.js";
 import { renderFocus, focusSource } from "./focus.js";
 import { accountingChange, coversAccountingChange, cycleSource, monthlyTrend, recessions } from "./credit-context.js";
 import "./style.css";
@@ -21,8 +22,6 @@ import {
   unit,
   priceBaseMonth,
   timeTreatment,
-  lagPairs,
-  pearson,
   compareCollections,
   lastChanges,
   latestMonthlyReading,
@@ -170,6 +169,8 @@ function select(key, label, options, initial) {
       // Não herdar uma segunda média. Links que a solicitam explicitamente são preservados.
       if (key === "explorer-code" && Number(e.target.value) === incomeCommitmentCode &&
           state["explorer-metric"] === "ma3") state["explorer-metric"] = "original";
+      // A nova série começa com a transformação recomendada para ela.
+      if (key === "relation-x" || key === "relation-y") delete state[key + "m"];
       render();
     },
   });
@@ -1303,142 +1304,9 @@ function explorer() {
     details("Ver tabela", table(exported, Object.keys(exported[0]).map(key => [key, header(key)]))),
   );
 }
-const permitted = (spec) =>
-  spec.allowed_transforms.filter((m) =>
-    [
-      "original",
-      "mom_pct",
-      "yoy_pct",
-      "diff_pp",
-      "diff12_pp",
-      "real_yoy_pct",
-    ].includes(m),
-  );
 function relations() {
-  main.append(
-    note(
-      "Compare dois indicadores e explore a associação entre referências mensais. PIB trimestral fica fora desta análise de defasagens mensais.",
-    ),
-  );
-  const controls = el("div", { class: "filters" });
-  for (const [axis, initial, label] of [
-    ["x", 432, "X · indicador antecedente"],
-    ["y", 21084, "Y · indicador posterior"],
-  ])
-    controls.append(
-      select(
-        "relation-" + axis,
-        label,
-        data.catalog.filter(s => s.frequency !== "Q").map((s) => [s.code, s.name]),
-        initial,
-      ),
-    );
-  for (const axis of ["x", "y"]) {
-    const opts = permitted(byCode.get(Number(state["relation-" + axis])));
-    controls.append(
-      select(
-        "relation-" + axis + "m",
-        "Transformação de " + axis.toUpperCase(),
-        opts.map((m) => [m, data.labels[m]]),
-        opts.includes("diff_pp") ? "diff_pp" : opts.at(-1),
-      ),
-    );
-  }
-  state.lag ??= 6;
-  controls.append(
-    el(
-      "label",
-      { for: "lag" },
-      `Defasagem de X em meses: ${state.lag}`,
-      el("input", {
-        type: "range",
-        id: "lag",
-        min: 0,
-        max: 24,
-        step: 1,
-        value: state.lag,
-        oninput: (e) => {
-          state.lag = Number(e.target.value);
-          render();
-        },
-      }),
-    ),
-  );
-  main.append(controls, period("relations"));
-  const included = filtered("relations", data.rows);
-  if (!included.length) {
-    main.append(message("Não há observações no intervalo selecionado."));
-    return;
-  }
-  const x = series
-      .get(Number(state["relation-x"]))
-      .map((r) => ({ date: r.date, value: r[state["relation-xm"]] })),
-    y = series
-      .get(Number(state["relation-y"]))
-      .map((r) => ({ date: r.date, value: r[state["relation-ym"]] }));
-  const pairs = lagPairs(
-      x,
-      y,
-      Number(state.lag),
-      state.relationsstart,
-      state.relationsend,
-    ),
-    r = pearson(pairs);
-  main.append(
-    el(
-      "p",
-      { class: "inline-stats", id: "correlation" },
-      finite(r)
-        ? `X(t−${state.lag}) × Y(t) · n = ${pairs.length} pares mensais · correlação de Pearson = ${number(r, 3)}`
-        : `n = ${pairs.length} · amostra insuficiente ou série constante.`,
-    ),
-  );
-  if (pairs.length) {
-    main.append(
-      note(
-        `Período de Y: ${month(pairs[0].date)} a ${month(pairs.at(-1).date)}. X pode anteceder o início desse período.`,
-      ),
-    );
-    const node = el("div", { class: "chart" }, "Carregando gráfico…");
-    main.append(node);
-    charts()
-      .then((c) =>
-        c.drawScatter(
-          node,
-          pairs,
-          unit(
-            byCode.get(Number(state["relation-x"])),
-            state["relation-xm"],
-            data.manifest,
-          ),
-          unit(
-            byCode.get(Number(state["relation-y"])),
-            state["relation-ym"],
-            data.manifest,
-          ),
-          {title:"Relações e defasagens", source:`Fonte: BCB/SGS · X: ${state["relation-x"]} (${data.labels[state["relation-xm"]]}) · Y: ${state["relation-y"]} (${data.labels[state["relation-ym"]]}) · Defasagem de X: ${state.lag} meses`, period:month(pairs[0].date)+"–"+month(pairs.at(-1).date),asOf:data.manifest.as_of},
-        ),
-      )
-      .catch(() => {
-        if (node.isConnected)
-          node.textContent = "Não foi possível carregar o gráfico.";
-      });
-  }
-  const lags = Array.from({ length: 13 }, (_, lag) => {
-    const p = lagPairs(x, y, lag, state.relationsstart, state.relationsend);
-    return { lag, n: p.length, r: pearson(p) };
-  });
-  main.append(
-    table(lags, [
-      ["lag", "Defasagem (meses)"],
-      ["n", "n"],
-      ["r", "r", (v) => number(v, 3)],
-    ]),
-    message(
-      "Exploração, não causalidade. Tendência, sazonalidade, autocorrelação, janelas de 12 meses sobrepostas e quebras metodológicas afetam as correlações. Não há teste de significância ajustado para dependência temporal.",
-      "alert",
-    ),
-  );
+  renderRelations(main, data, { series, byCode, dates, el, state, select, note, message,
+    period, month, number, details, charts, table, download, link, render });
 }
 function revisions() {
   main.append(
@@ -1976,7 +1844,7 @@ function render() {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
         "aria-current": key === activeView ? "page" : null,
       }, label))));
-  } else if (page !== "overview" && page !== "dictionary") {
+  } else if (!["overview", "relations", "dictionary"].includes(page)) {
     main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
   const exportSettings = details("Opções de exportação",

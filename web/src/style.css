@@ -714,13 +714,51 @@ th button, [data-theme="dark"] th button { min-height: 0; border: 0; border-radi
 }
 .brand, .kpi, .overview-chart, .overview-changes, summary { overflow-wrap: anywhere; }
 summary { min-height: 24px; }
-.workspace:has(main[data-page="overview"]) header { margin-bottom: 18px; padding-bottom: 16px; }
-.workspace:has(main[data-page="overview"]) header p { display: none; }
-main[data-page="overview"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-main[data-page="overview"] > * { grid-column: 1 / -1; min-width: 0; }
-main[data-page="overview"] > h2 { grid-column: 1; margin: 0; }
-main[data-page="overview"] .export-settings { margin: 0; border: 0; padding: 0; }
-main[data-page="overview"] .export-settings:not([open]) { grid-column: 2; align-self: center; }
+.workspace:has(main:is([data-page="overview"], [data-page="relations"])) header { margin-bottom: 18px; padding-bottom: 16px; }
+.workspace:has(main:is([data-page="overview"], [data-page="relations"])) header p { display: none; }
+main:is([data-page="overview"], [data-page="relations"]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+main:is([data-page="overview"], [data-page="relations"]) > * { grid-column: 1 / -1; min-width: 0; }
+main:is([data-page="overview"], [data-page="relations"]) > h2 { grid-column: 1; margin: 0; }
+main:is([data-page="overview"], [data-page="relations"]) .export-settings { margin: 0; border: 0; padding: 0; }
+main:is([data-page="overview"], [data-page="relations"]) .export-settings:not([open]) { grid-column: 2; align-self: center; }
+.relation-series, .relation-period { display: grid; align-items: end; gap: 12px 16px; }
+.relation-series { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); margin: 16px 0 0; }
+.relation-period { grid-template-columns: 1fr 1fr 1.25fr 1fr; margin: 12px 0 0; }
+.relation-series label, .relation-period label { min-width: 0; }
+.relation-series select, .relation-period select, .relation-period input { width: 100%; max-width: 100%; min-width: 0; }
+.relation-period input[type="range"] { height: 42px; margin: 0; }
+.relation-period .lag-value { font-weight: 650; color: var(--ink); }
+#rolling-correlation { padding: 18px 20px 0; margin: 18px 0 0; }
+.relation-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.relation-stats > div + div { border-left: 1px solid var(--border); padding-left: 18px; }
+.relation-stats h3, .relation-scatter h3 { margin: 0 0 4px; font-size: 16px; }
+.relation-stats strong { margin-right: 12px; font-variant-numeric: tabular-nums; font-size: 26px; }
+.relation-stats span, .relation-stats small { font-size: 13px; color: var(--muted); }
+.relation-stats small { display: block; }
+#rolling-correlation .chart { min-height: 240px; height: clamp(240px, 100vh - 524px, 310px); }
+#rolling-correlation > .note { margin: 10px 0; font-size: 13px; }
+#rolling-correlation > details:last-child { border-bottom: 0; }
+#rolling-correlation .chart-export { margin: 6px 0 12px; }
+@media (min-width: 901px) and (max-height: 855px) {
+  .workspace:has(main[data-page="relations"]) { padding-top: 20px; }
+  .workspace:has(main[data-page="relations"]) header { margin-bottom: 10px; padding-bottom: 10px; }
+  .relation-series { margin-top: 10px; row-gap: 8px; }
+  .relation-period { margin-top: 8px; }
+  #rolling-correlation { margin-top: 12px; padding-top: 12px; }
+  #rolling-correlation > .note { margin: 6px 0; }
+}
+@media (max-width: 900px) {
+  .relation-period { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .relation-series { grid-template-columns: minmax(0, 1fr); }
+  .relation-stats span { display: block; }
+}
+@media (max-width: 600px) {
+  #rolling-correlation { padding: 12px 10px 0; }
+  .relation-stats { gap: 12px; }
+  .relation-stats h3 { font-size: 14px; }
+  .relation-stats > div + div { padding-left: 12px; }
+  .relation-stats strong { font-size: 22px; }
+}
 .overview-key { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
 .overview-kpis { margin: 14px 0; gap: 14px; }
 .overview-kpis .kpi { display: flex; flex-direction: column; padding: 18px; }
@@ -809,7 +847,7 @@ main[data-page="overview"] > .grid2 { align-items: start; margin: 0 0 10px; gap:
   .overview-chart { padding-top: 12px; }
 }
 @media (max-width: 540px) {
-  main[data-page="overview"] .export-settings:not([open]) { grid-column: 1 / -1; margin-top: 6px; }
+  main:is([data-page="overview"], [data-page="relations"]) .export-settings:not([open]) { grid-column: 1 / -1; margin-top: 6px; }
   .card-subtitle { margin-bottom: 10px; }
   .overview-kpis, .overview-changes .kpis { grid-template-columns: minmax(0, 1fr); }
   .overview-chart { padding: 14px 10px; }
