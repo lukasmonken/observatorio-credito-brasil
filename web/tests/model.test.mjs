@@ -338,6 +338,7 @@ test("Comparação base 100 usa mês comum e equivale ao Python", async () => {
 test("Links preservam filtros, listas vazias, Unicode e defasagem zero", async () => {
   const { readShare, shareHash, pageKeys } = await import("../src/share.js");
   const examples = {
+    overview: { "panorama-code": "29034" },
     fiscal: {
       "fiscal-view": "tesouro", "treasury-period": "rolling",
       "treasury-chart": "primary", "treasury-reference": "2026-02-01",
@@ -356,6 +357,19 @@ test("Links preservam filtros, listas vazias, Unicode e defasagem zero", async (
     assert.deepEqual(readShare(shareHash(page, state)), { page, state });
   }
   assert.deepEqual(readShare("#explorer"), { page: "explorer", state: {} });
+});
+test("Visão geral é a única entrada e recupera filtros válidos de links antigos do Panorama", async () => {
+  const { readShare, shareHash, pageKeys } = await import("../src/share.js");
+  assert.equal(Object.hasOwn(pageKeys, "panorama"), false);
+  const home = { page: "overview", state: {} };
+  for (const hash of ["", "#overview", "#panorama", "#panorama?v=1&panorama-code=888888",
+    "#overview?v=1&panorama-code=433%3Cscript%3E", "#constructor?v=1&panorama-code=432"])
+    assert.deepEqual(readShare(hash), home);
+  const state = { "panorama-code": "22109" };
+  assert.deepEqual(readShare("#panorama?v=1&panorama-code=22109&explorer-code=432"), { page: "overview", state });
+  assert.equal(shareHash("panorama", state), "#overview?v=1&panorama-code=22109");
+  assert.equal(shareHash("overview", { "panorama-code": "433" }), "#overview");
+  assert.equal(shareHash("overview", { "panorama-code": "unknown" }), "#overview");
 });
 test("Links inválidos ignoram chaves desconhecidas, tipos incorretos e datas impossíveis", async () => {
   const { readShare } = await import("../src/share.js");
@@ -498,8 +512,7 @@ test("Composição exportável preserva dados, unidades e lacunas", async () => 
   assert.equal(bars.data[0].type,"bar");assert.ok(bars.notice);assert.equal(bars.data[0].text.filter(Boolean).length,1);
 });
 
-import { readShare } from '../src/share.js';
-import { panoramaRows, referenceLabel } from '../src/panorama.js';
+import { overviewRows, panoramaRows, referenceLabel } from '../src/panorama.js';
 test('Panorama preserva referências distintas, ausências, zeros e déficits', () => {
   const result = panoramaRows([
     {code:433,date:'2026-08-01',original:0.2,inflation12:4.5},
@@ -515,7 +528,46 @@ test('Panorama preserva referências distintas, ausências, zeros e déficits', 
   assert.equal(result.find(r=>r.code===22109).date,null);
   assert.equal(referenceLabel('2026-04-01','quarter'),'2º trimestre de 2026');
   assert.equal(referenceLabel('2026-01-01','rolling'),'Trimestre móvel: 11/2025–01/2026');
-  assert.equal(readShare('').page,'panorama');
+});
+
+test("Visão geral reúne nove indicadores sem repetir a Selic e preserva as variações das famílias", () => {
+  const rows = overviewRows([
+    { code: 432, date: "2026-11-01", original: 13.75, diff_pp: 0 },
+    { code: 22109, date: "2026-07-01", original: 105.3, qoq_pct: 0.8 },
+    { code: 21084, date: "2026-10-01", original: 4.1, diff_pp: 0.14 },
+    { code: 29037, date: "2026-09-01", original: 48.5, diff_pp: -0.05 },
+    { code: 29034, date: "2026-09-01", original: 28, diff_pp: null },
+    { code: 433, date: "2026-11-01", original: 0.3, inflation12: null, diff_pp: 0.1 },
+  ], []);
+  const cards = new Map(rows.map(row => [row.code, row]));
+  assert.equal(rows.length, 9);
+  assert.equal(cards.size, 9);
+  assert.equal(cards.get(432).cardValue, "13,75% a.a.");
+  assert.equal(cards.get(432).change, "Estável");
+  assert.equal(cards.get(22109).end, "2026-09-01");
+  assert.equal(cards.get(22109).gap, "2 meses antes");
+  assert.equal(cards.get(21084).trend.tone, "adverse");
+  assert.equal(cards.get(21084).gap, "1 mês antes");
+  assert.equal(cards.get(29037).trend.tone, "favorable");
+  assert.equal(cards.get(29037).trend.value, -0.05);
+  assert.equal(cards.get(29037).gap, "2 meses antes");
+  assert.equal(cards.get(29034).cardValue, "28,00%");
+  assert.equal(cards.get(29034).trend, null);
+  assert.equal(cards.get(433).cardValue, "Indisponível");
+  assert.equal(cards.get(433).trend, null);
+});
+
+test("O saldo comercial abreviado mantém o sinal e o valor original em milhões de dólares", () => {
+  for (const [original, label] of [
+    [null, "Indisponível"], [0, "US$ 0,00 mi"], [-1.5, "US$ -1,50 mi"],
+    [1000, "US$ 1,00 bi"], [-2356, "US$ -2,36 bi"],
+  ]) {
+    const rows = overviewRows([{ code: 22707, date: "2026-11-01", original }], []);
+    const balance = rows.find(row => row.code === 22707);
+    assert.equal(balance.cardValue, label);
+    assert.equal(balance.value, original);
+    assert.equal(balance.unit, "US$ milhões");
+  }
 });
 
 test('Detalhamento IBGE preserva zeros, negativos, ausências e códigos separados', async () => {

@@ -58,16 +58,25 @@ for (const [i, code, metric] of [[0, "20539", "real_yoy_pct"], [1, "21084", "ori
   });
 }
 
-test("Cartões explicam as medidas e abrem a ficha do indicador correto", async ({ page }) => {
+test("Detalhes técnicos abrem a ficha certa e preservam a navegação por teclado", async ({ page }) => {
   await expect(page.locator(".overview-changes .change-count")).toBeVisible();
-  for (const code of ["432", "21084", "29037", "29034"]) {
+  const panel = page.locator(".technical-details");
+  const sections = panel.locator(".indicator-info");
+  await expect(sections).toHaveCount(9);
+  for (const code of ["433", "432", "21084", "29037", "29034"]) {
     const card = page.locator('article[aria-labelledby="indicator-' + code + '"]');
     await expect(card.getByRole("heading", { level: 3 })).toBeVisible();
-    await card.locator("summary").focus();
+    await expect(card.locator("details, p")).toHaveCount(0);
+    await expect(card).not.toContainText("SGS");
+    const info = sections.and(page.locator('[data-code="' + code + '"]'));
+    await expect(info).toBeHidden();
+    await panel.locator(":scope > summary").focus();
     await page.keyboard.press("Space");
-    await expect(card).toContainText("Pontos percentuais");
-    await page.keyboard.press("Tab");
-    await expect(card.getByRole("link")).toBeFocused();
+    await expect(panel).toContainText("Pontos percentuais");
+    await expect(info).toBeVisible();
+    await expect(info).toContainText("SGS " + code);
+    const link = info.getByRole("link", { name: /Ver no Dicionário/ });
+    await link.focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#dictionary-code")).toHaveValue(code);
     await page.goBack();
@@ -75,21 +84,27 @@ test("Cartões explicam as medidas e abrem a ficha do indicador correto", async 
   }
 });
 
-test("Cartões mostram conceito, direção e defasagem antes de abrir os detalhes", async ({ page }) => {
+test("Cartões únicos exibem valor, referência e direção com defasagem nos detalhes", async ({ page }) => {
   const cards = page.locator(".overview-kpis .kpi");
+  await expect(cards).toHaveCount(9);
+  await expect(cards.locator("time")).toHaveCount(9);
+  await expect(cards.filter({ hasText: "Meta Selic" })).toHaveCount(1);
   const dates = await cards.locator("time").evaluateAll(nodes => nodes.map(n => Date.parse(n.dateTime)));
   const newest = new Date(Math.max(...dates));
-  expect(dates).toHaveLength(4);
   for (const [i, date] of dates.entries()) {
     const card = cards.nth(i);
-    await expect(card.locator(".card-subtitle")).toBeVisible();
-    await expect(card.locator(".value")).toHaveText(/\d,\d{2}%/);
-    await expect(card.locator(".monthly-trend")).toContainText(/Alta|Queda|Estável|Sem comparação/);
+    await expect(card.locator(".value")).toHaveText(/\d,\d{2}/);
     const ref = new Date(date);
     const lag = (newest.getUTCFullYear()-ref.getUTCFullYear())*12 + newest.getUTCMonth()-ref.getUTCMonth();
-    await expect(card.locator(".reference-gap")).toHaveText(!lag ? "Mais recente" : lag === 1 ? "1 mês antes" : lag+" meses antes");
+    const info = page.locator(".indicator-info").nth(i);
+    if (lag) await expect(info).toContainText(lag === 1 ? "1 mês antes" : lag+" meses antes");
+    else await expect(info).not.toContainText("antes que a referência mais recente");
   }
-  await expect(cards.first().locator(".monthly-trend")).toHaveClass(/neutral/);
+  for (const code of [432, 21084, 29037, 29034]) {
+    const trend = page.locator('article[aria-labelledby="indicator-' + code + '"] .monthly-trend');
+    await expect(trend).toContainText(/Alta|Queda|Estável/);
+    if (code === 432) await expect(trend).toHaveClass(/neutral/);
+  }
   await expect(page.locator(".overview-chart .methodology-break")).toHaveCount(1);
   await expect(page.locator(".methodology-break a")).toHaveAttribute("href", /bcb\.gov\.br.*rpm202509b6p\.pdf/);
 });

@@ -2,19 +2,24 @@ import { test, expect } from "@playwright/test";
 
 test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
 
-test("O resumo sem JavaScript corresponde ao Panorama interativo", async ({ page, browser }) => {
+test("O resumo sem JavaScript corresponde à Visão geral interativa", async ({ page, browser }) => {
   await page.goto("./");
-  await expect(page.getByRole("main", { name: "Panorama Brasil" })).toBeVisible();
-  await expect(page.locator("main #page-heading")).toHaveText("Panorama Brasil");
+  await expect(page.getByRole("main", { name: "Visão geral" })).toBeVisible();
+  await expect(page.locator("main #page-heading")).toHaveText("Visão geral");
   await expect(page.locator("#theme-toggle")).toBeHidden();
   await expect(page.locator("nav:empty")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const summary = page.locator("#public-summary");
   const cards = summary.locator(".kpi");
-  await expect(cards).toHaveCount(6);
-  for (const card of await cards.all()) {
-    await expect(card.locator(".panorama-source")).toBeVisible();
-    await expect(card.locator('a[href^="https://"]')).toBeVisible();
+  await expect(cards).toHaveCount(9);
+  const panel = summary.locator(".technical-details");
+  const links = panel.locator('a[href^="https://"]');
+  await expect(links).toHaveCount(9);
+  await expect(links.first()).toBeHidden();
+  await panel.locator("summary").click();
+  for (const source of await links.all()) {
+    await expect(source).toBeVisible();
+    await expect(source).toHaveText(/SGS \d+/);
   }
   const date = await summary.locator("time[datetime]").first().getAttribute("datetime");
   expect(date).toMatch(/^\d{4}-\d{2}-\d{2}/);
@@ -23,10 +28,15 @@ test("O resumo sem JavaScript corresponde ao Panorama interativo", async ({ page
     await interactive.goto(page.url());
     await expect(interactive.locator("#panorama-code")).toBeVisible();
     await expect(interactive.locator("#public-summary")).toHaveCount(0);
-    await expect(interactive.locator("#metadata")).toContainText(date.slice(0, 10).split("-").reverse().join("/"));
-    const liveCards = interactive.locator(".panorama-kpis .kpi");
-    await expect(liveCards).toHaveCount(6);
-    for (const field of [".label", ".value", "small"])
+    const details = interactive.locator(".technical-details");
+    await expect(details).toContainText(date.slice(0, 10).split("-").reverse().join("/"));
+    await expect(details.locator(".indicator-info").first()).toBeHidden();
+    await details.locator(":scope > summary").click();
+    expect(await details.locator('.indicator-info a[href^="https://"]').evaluateAll(nodes => nodes.map(n => n.href)))
+      .toEqual(await links.evaluateAll(nodes => nodes.map(n => n.href)));
+    const liveCards = interactive.locator(".overview-kpis .kpi");
+    await expect(liveCards).toHaveCount(9);
+    for (const field of [".label", ".value", ".card-reference"])
       await expect(cards.locator(field)).toHaveText(await liveCards.locator(field).allTextContents());
   } finally {
     await interactive.close();

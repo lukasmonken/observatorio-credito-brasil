@@ -1,6 +1,6 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { panoramaRows, panoramaValue, referenceLabel } from "./src/panorama.js";
+import { overviewRows, panoramaValue } from "./src/panorama.js";
 import { readFile, writeFile, mkdir, rm, copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -21,17 +21,26 @@ const asOf = manifest.as_of.slice(0, 10);
 const date = asOf.split("-").reverse().join("/");
 const escapeHtml = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-const cards = panoramaRows(rows, catalog).map(row => {
-  const url = new URL(row.source_url);
-  if (url.protocol !== "https:") throw new Error("Fonte inválida no Panorama Brasil");
-  return `<article class="kpi">
-    <h3 class="label">${escapeHtml(row.label)}</h3>
-    <div class="value">${escapeHtml(panoramaValue(row))}</div>
-    <small>${escapeHtml(referenceLabel(row.date, row.period))}</small>
-    <p class="note panorama-description">${escapeHtml(row.description)}</p>
-    <p class="panorama-source">${escapeHtml(row.source)} · SGS ${row.code}</p>
-    <div class="panorama-links"><a href="${escapeHtml(url.href)}" aria-label="Consultar fonte de ${escapeHtml(row.label)}">Consultar fonte</a></div>
+const summary = overviewRows(rows, catalog);
+const cards = summary.map(row => {
+  const trend = row.trend ? `<span class="monthly-trend ${row.trend.tone}">` +
+    `<span class="visually-hidden">${row.trend.value ? escapeHtml(row.trend.text) + " no mês. " : "No mês. "}</span>` +
+    `<span class="trend-value"><span aria-hidden="true">${row.trend.arrow}</span> ${escapeHtml(row.change)}</span></span>` : "";
+  return `<article class="kpi" aria-labelledby="indicator-${row.code}">
+    <h3 class="label" id="indicator-${row.code}">${escapeHtml(row.cardLabel)}</h3>
+    <div class="value">${escapeHtml(row.cardValue)}</div>
+    <div class="card-reference"><span>${escapeHtml(row.cardPeriod)}</span>${trend}</div>
   </article>`;
+}).join("\n");
+const details = summary.map(row => {
+  const url = new URL(row.source_url);
+  if (url.protocol !== "https:") throw new Error("Fonte inválida na Visão geral");
+  return `<section class="indicator-info" data-code="${row.code}">
+    <h3>${escapeHtml(row.label)}</h3>
+    <p>${escapeHtml(panoramaValue(row))} · ${escapeHtml(row.period)}</p>
+    <p>${escapeHtml(row.description)}</p>
+    <a href="${escapeHtml(url.href)}">${escapeHtml(row.source)} · SGS ${row.code}</a>
+  </section>`;
 }).join("\n");
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
@@ -59,10 +68,11 @@ const html = (await readFile(path.join(root, "index.html"), "utf8"))
   .replace("{{CSS}}", css)
   .replace("{{DATA}}", config.data)
   .replaceAll("{{SITE}}", "https://lukasmonken.github.io/observatorio-credito-brasil/")
-  .replaceAll("{{DESCRIPTION}}", escapeHtml(`PIB, inflação, Selic, desocupação, dólar e saldo comercial do Brasil. Consulte as fontes e baixe as séries. Coleta de ${date}.`))
+  .replaceAll("{{DESCRIPTION}}", escapeHtml(`PIB, inflação, Selic, desocupação, dólar, saldo comercial e finanças das famílias no Brasil. Consulte as fontes e baixe as séries. Coleta de ${date}.`))
   .replace("{{AS_OF}}", escapeHtml(asOf))
   .replace("{{DATE}}", escapeHtml(date))
-  .replace("{{CARDS}}", () => cards);
+  .replace("{{CARDS}}", () => cards)
+  .replace("{{DETAILS}}", () => details);
 await writeFile(path.join(dist, "index.html"), html);
 await copyFile(path.join(root, "panorama.png"), path.join(dist, "panorama.png"));
 await writeFile(path.join(dist, config.data), source);

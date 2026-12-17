@@ -1,6 +1,8 @@
 # Observatório Econômico do Brasil
 
-Painel público de Lukas Monken para acompanhar a economia brasileira. O **Panorama Brasil** reúne os indicadores mais recentes com o período de referência de cada medida. O menu dá acesso às análises de juros e crédito, composição do crédito, inflação, trabalho e renda, setor externo, atividade econômica e contas públicas.
+Painel público de Lukas Monken para acompanhar a economia brasileira. A **Visão geral** reúne nove indicadores da economia e das finanças das famílias. Cada cartão mostra o valor e o período de referência. Abra **Detalhes técnicos** para consultar as fontes e entender cada medida.
+
+O menu dá acesso às análises de juros e crédito, composição do crédito, inflação, trabalho e renda, setor externo, atividade econômica e contas públicas.
 
 [Abrir o painel no GitHub Pages](https://lukasmonken.github.io/observatorio-credito-brasil/)
 

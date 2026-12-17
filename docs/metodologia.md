@@ -44,7 +44,9 @@ Nos gráficos de inadimplência total (SGS 21082), de empresas (21083) e de pess
 
 As faixas cinza da Visão geral representam recessões na [cronologia trimestral do CODACE/FGV](https://portalibre.fgv.br/codace). Elas cobrem o segundo trimestre de 2014 até o quarto de 2016 e os dois primeiros trimestres de 2020. A coincidência de datas não estabelece causalidade.
 
-Nos cartões da Visão geral, as setas indicam o sentido da mudança mensal. O vermelho indica aumento da inadimplência ou do peso das dívidas sobre a renda. O verde indica redução. A Selic e as variações estáveis usam cor neutra. A diferença de meses compara cada referência com a mais recente dos quatro cartões. As fontes têm calendários de divulgação próprios.
+Na Visão geral, cada cartão traz o período a que o valor se refere. As setas indicam o sentido da mudança mensal. O vermelho indica aumento da inadimplência ou do peso das dívidas sobre a renda. O verde indica redução. A Selic e as variações estáveis usam cor neutra.
+
+Abra **Detalhes técnicos** para conferir os valores nas unidades originais, os códigos das séries, as fontes e as definições. A diferença em meses compara a data de cada indicador com a referência mais recente entre os nove cartões. As fontes têm calendários de divulgação próprios.
 
 As estatísticas sofrem revisões históricas. A ficha SGS da 20539 registra revisão em fevereiro de 2017. O BCB descreve revisão anual ordinária em junho e, em 2026, alterações em financiamentos imobiliários, prazos do cartão na apuração do comprometimento e captura de inadimplência de instituições não bancárias.
 

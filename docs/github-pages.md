@@ -1,16 +1,16 @@
 # Dashboard no GitHub Pages
 
-O GitHub Pages publica o painel e o resumo do Panorama Brasil. Python continua responsável pela coleta, SQL, validação, inflação, médias e variações. O navegador recebe somente dados públicos da coleta validada. O Streamlit pode ser executado localmente.
+O GitHub Pages abre o painel na **Visão geral**. Python continua responsável pela coleta, SQL, validação, inflação, médias e variações. O navegador recebe somente dados públicos da coleta validada. O Streamlit pode ser executado localmente.
 
 ## Arquitetura
 
 1. As coletas do catálogo principal e da inflação detalhada do IBGE validam os dados e abrem propostas automáticas de atualização na `main`. O GitHub exige as verificações `test` e `build` antes de integrá-las.
 2. `Publicar dashboard no GitHub Pages` é acionado ao término de cada coleta, inclusive após falha. Nessa execução, lê a versão atual da `main` para refletir os últimos dados validados e o estado operacional disponível.
 3. `scripts/build_pages_data.py` gera o manifesto público, o JSON principal, as tabelas de inflação disponíveis e o Parquet das séries. Os descritores incluem o checksum SHA-256 dos arquivos.
-4. `web/build.mjs` confere o SHA-256 do JSON e grava no HTML os seis indicadores do Panorama Brasil, suas referências, fontes e a data da coleta. O resumo usa as mesmas funções de cálculo e formatação do painel interativo. Sem JavaScript, é possível ler os cartões e baixar o JSON. Gráficos e Excel são carregados sob demanda. Não há consulta ao Bacen quando alguém abre ou filtra a página.
+4. `web/build.mjs` confere o SHA-256 do JSON e grava no HTML os cartões da Visão geral, suas referências, fontes e a data da coleta. O resumo usa as mesmas funções de cálculo e formatação do painel interativo. Sem JavaScript, é possível ler os cartões, abrir **Detalhes técnicos** e baixar o JSON. Gráficos e Excel são carregados sob demanda. Não há consulta ao Bacen quando alguém abre ou filtra a página.
 5. O deploy depende de testes de cálculo e navegador. Uma falha no build mantém a publicação anterior.
 
-Os links com filtros usam o fragmento da URL (`#`). Todos usam a prévia pública do Panorama Brasil, com a data da coleta na descrição e uma imagem institucional sem valores. Ao abrir o link, o painel aplica os filtros compartilhados. A imagem publicada em `web/panorama.png` é uma captura de `web/share-card.html` em 1200 × 630 pixels.
+Os links com filtros usam o fragmento da URL (`#`). Os links antigos para `#panorama` abrem a Visão geral (`#overview`) e preservam o indicador selecionado. Todos os links usam a prévia pública do Observatório, com a data da coleta na descrição e uma imagem institucional sem valores. A imagem publicada em `web/panorama.png` é uma captura de `web/share-card.html` em 1200 × 630 pixels.
 
 O site verifica novas versões a cada cinco minutos e verifica a idade da coleta a cada minuto, inclusive quando nenhum job executa. O checksum detecta corrupção de transporte/publicação, não substitui a segurança da conta GitHub. A publicação não contém banco, arquivos brutos, secrets ou credenciais de backup.
 
@@ -18,8 +18,7 @@ O site verifica novas versões a cada cinco minutos e verifica a idade da coleta
 
 | Página | Funcionalidades |
 |---|---|
-| Panorama Brasil | Indicadores por tema e referências de cada medida |
-| Visão geral | KPIs, mudanças da última coleta, crescimento real e inadimplência |
+| Visão geral | Nove indicadores, detalhes técnicos, histórico por indicador, mudanças da última coleta, crescimento real do crédito e inadimplência |
 | Juros e crédito | Segmentos, seleção de séries, cores estáveis, comparação com dois eixos e gráficos separados |
 | Composição do crédito | Saldos e participação das modalidades por segmento |
 | Inflação detalhada | Índices, grupos, itens e recortes regionais disponíveis |
@@ -92,7 +91,9 @@ A verificação HTTP consulta o endereço real, o JavaScript/CSS inicial, `site.
 
 Se a própria base do repositório tiver mais de 30 horas, o relatório avisa sobre a coleta; isso é separado da saúde da hospedagem. O monitor existente de coleta continua responsável por essa falha. Uma publicação nova que coincida com a leitura pode exigir repetir a checagem, pois a referência é o checkout do início do job.
 
-Em seguida, Chromium abre o site público, verifica KPIs e gráficos da visão geral, navega para juros/crédito e confere três séries no gráfico combinado. Essa etapa pode reprovar o job mesmo que o relatório HTTP esteja `ok`. Inclui uma repetição para falha transitória. Ela não substitui a suíte completa executada antes do deploy.
+Em seguida, o Chromium verifica os nove cartões e os três gráficos da Visão geral, navega para Juros e crédito e confere três séries no gráfico combinado. Quando o monitor roda no próprio push, o site ainda pode servir a versão anterior. Nesse caso, o teste abre a Visão geral pelo menu e verifica os gráficos de crédito e inadimplência. A execução após a publicação já exige a página inicial unificada.
+
+Essa etapa pode reprovar o job mesmo que o relatório HTTP esteja `ok`. Inclui uma repetição para falha transitória. Ela não substitui a suíte completa executada antes do deploy.
 
 Relatório JSON, trace e captura de tela quando houver falha ficam no artifact `pages-monitor-*` por sete dias; o resumo do Actions mostra o estado HTTP e os IDs das bases. As notificações dependem das preferências de notificações do GitHub. Nenhum secret novo é necessário, e as permissões do workflow são somente leitura.
 
@@ -118,7 +119,9 @@ O link guarda a seleção, não congela a coleta. A base disponível ao abrir po
 
 ## Boletim automático de coleta
 
-Após uma coleta publicada com sucesso, `scripts/build_bulletin.py` gera Markdown e JSON em `work/bulletin`, adiciona o texto ao resumo da execução no Actions e inclui os arquivos no artifact da coleta (retenção de sete dias). Falhas na coleta não geram um boletim novo. O site e o Streamlit mostram o boletim da última base validada em **Visão geral → Boletim da coleta**, com identificação, fontes e downloads. Avisos operacionais posteriores continuam separados.
+Após uma coleta publicada com sucesso, `scripts/build_bulletin.py` gera Markdown e JSON em `work/bulletin`, adiciona o texto ao resumo da execução no Actions e inclui os arquivos no artifact da coleta (retenção de sete dias). Falhas na coleta não geram um boletim novo.
+
+No site, abra **Visão geral → Detalhes técnicos → Boletim da coleta** para consultar as fontes e baixar os arquivos da última base validada. No Streamlit local, use **Visão geral → Boletim da coleta**. Avisos operacionais posteriores continuam separados.
 
 O texto é gerado por regras determinísticas a partir do histórico validado. Distingue novas referências, revisões, preenchimentos históricos e inclusão de séries. Uma coleta sem mudanças não repete novidades anteriores; sem comparação disponível, essa limitação é explícita. A variação mensal usa meses consecutivos da base atual e apenas transformações permitidas: diferença em pontos percentuais para taxas ou variação percentual com denominador positivo. Não preenche lacunas nem atribui causas econômicas.
 

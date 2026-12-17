@@ -1,9 +1,9 @@
 import { rollingWindows } from "./model.js";
+import { defaultOverviewCode, overviewIndicators } from "./panorama.js";
 // Only public, supported controls are serialized. No arbitrary application state.
 const periods = (prefix) => [prefix + "start", prefix + "end"];
 export const pageKeys = {
-  panorama: ["panorama-code"],
-  overview: [],
+  overview: ["panorama-code"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
   activity: ["activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
@@ -30,6 +30,7 @@ function valid(key, value) {
     return [...new Set(value)];
   }
   if (key === "lag") return Number.isInteger(value) && value >= 0 && value <= 24 ? value : undefined;
+  if (key === "panorama-code") return overviewIndicators.some(item => String(item.code) === value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
   if (key.endsWith("start") || key.endsWith("end")) {
@@ -39,10 +40,16 @@ function valid(key, value) {
   }
   return value;
 }
+function canonicalPage(route) {
+  // Links antigos do Panorama preservam a seleção no resumo unificado.
+  if (route === "panorama") return "overview";
+  return Object.hasOwn(pageKeys, route) ? route : null;
+}
 export function readShare(hash) {
   const [route, query = ""] = hash.replace(/^#/, "").split("?");
-  const page = Object.hasOwn(pageKeys, route) ? route : (route ? "overview" : "panorama");
+  const page = canonicalPage(route);
   const state = {};
+  if (!page) return { page: "overview", state };
   if (query.length > 16000) return { page, state };
   const params = new URLSearchParams(query);
   if (params.get("v") !== "1") return { page, state };
@@ -56,11 +63,13 @@ export function readShare(hash) {
   }
   return { page, state };
 }
-export function shareHash(page, state) {
-  if (!Object.hasOwn(pageKeys, page)) page = "overview";
+export function shareHash(route, state) {
+  const page = canonicalPage(route);
+  if (!page) return "#overview";
   const params = new URLSearchParams({ v: "1" });
   for (const key of pageKeys[page]) {
     const value = valid(key, state[key]);
+    if (key === "panorama-code" && value === String(defaultOverviewCode)) continue;
     if (value !== undefined) params.set(key, arrays.has(key) ? JSON.stringify(value) : String(value));
   }
   return "#" + page + (params.size > 1 ? "?" + params.toString() : "");
