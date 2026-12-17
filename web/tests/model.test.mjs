@@ -13,6 +13,8 @@ import {
   compareCollections,
   health,
   seriesFreshness,
+  priceBaseMonth,
+  timeTreatment,
   latestMonthlyReading,
   lastChanges,
   changeCount,
@@ -48,6 +50,21 @@ test("A linha de janeiro de 2025 depende da série, da medida e do intervalo", (
 const data = JSON.parse(
   await readFile(new URL("../generated/" + config.data, import.meta.url)),
 );
+test("O mês-base depende da deflação aplicada a cada série", () => {
+  const base = { price_base_month: "2026-11-01" };
+  const income = { measure_type: "income_real", income_price_base: "2026-09" };
+  assert.equal(priceBaseMonth(income, base), "2026-09");
+  assert.equal(priceBaseMonth({ ...income, income_price_base: null }, base), "Indisponível");
+  assert.equal(priceBaseMonth({ allowed_transforms: ["real_yoy_pct"] }, base), "2026-11");
+  assert.equal(priceBaseMonth({ allowed_transforms: ["real"] }, {}), "Indisponível");
+  assert.equal(priceBaseMonth({ allowed_transforms: ["original", "diff_pp"] }, base), "Não se aplica");
+});
+test("Referências mensais, trimestres e fechamentos diários têm tratamentos distintos", () => {
+  assert.match(timeTreatment({ frequency: "Q" }), /trimestre inteiro/);
+  assert.match(timeTreatment({ frequency: "M", reference_period: "trimestre móvel" }), /dois meses/i);
+  assert.match(timeTreatment({ frequency: "M" }), /mensal preservada/);
+  assert.match(timeTreatment({ frequency: "D" }), /Última observação/);
+});
 const parity = JSON.parse(
   await readFile(new URL("../generated/parity.json", import.meta.url)),
 );

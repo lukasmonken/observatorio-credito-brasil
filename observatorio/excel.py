@@ -45,6 +45,26 @@ METRIC_FORMULAS = {
         }
 
 
+def price_base_month(spec, manifest):
+    if spec.get("measure_type") == "income_real":
+        base = spec.get("income_price_base")
+    elif {"real", "real_yoy_pct"}.intersection(spec["allowed_transforms"]):
+        base = manifest.get("price_base_month")
+    else:
+        return "Não se aplica"
+    return base[:7] if base else "Indisponível"
+
+
+def time_treatment(spec):
+    if spec["frequency"] == "D":
+        return "Última observação de cada mês concluído, sem média mensal."
+    if spec["frequency"] == "Q":
+        return "A data indica o início do trimestre. O valor cobre o trimestre inteiro."
+    if spec.get("reference_period") == "trimestre móvel":
+        return "O mês de referência encerra um trimestre móvel. Dois meses se repetem entre trimestres consecutivos."
+    return "Referência mensal preservada."
+
+
 def build_excel(data, spec, manifest, metric, transformed_unit, period, methodology):
     if data.empty or len(data) > 1_048_575:
         raise ValueError("Quantidade de linhas inválida para exportação")
@@ -72,7 +92,7 @@ def build_excel(data, spec, manifest, metric, transformed_unit, period, methodol
         values["Unidade da transformação"] = transformed_unit
     if spec["frequency"] == "Q":
         values["Trimestre"] = dates.map(lambda d: f"{d.quarter}º tri/{d.year}")
-    values["Fonte"] = spec.get("source", "Banco Central do Brasil / SGS")
+    values["Fonte"] = spec.get("source") or "Não informada"
     values["URL da fonte"] = spec["source_url"]
     values["Coleta"] = manifest["snapshot_id"]
     values = values.sort_values("Referência")
@@ -80,12 +100,14 @@ def build_excel(data, spec, manifest, metric, transformed_unit, period, methodol
         ("Código SGS", spec["code"]), ("Nome", spec["name"]),
         ("Nome oficial", spec.get("official_name", "Não informado")),
         ("Conceito", spec.get("description", "Não informado")),
-        ("Fonte primária", spec.get("source", "Banco Central do Brasil / SGS")),
+        ("Produtor", spec.get("producer") or "Não informado"),
+        ("Distribuidor", spec.get("distributor") or "Não informado"),
         ("Fonte oficial e metadados", spec["source_url"]),
         ("Unidade original", spec["unit"]),
+        ("Unidade nos metadados oficiais", spec.get("official_unit") or "Não informada"),
         ("Periodicidade de origem", {"D": "Diária", "M": "Mensal", "Q": "Trimestral"}.get(spec["frequency"], spec["frequency"])),
         ("Periodicidade exportada", "Mensal — trimestres móveis" if spec.get("reference_period") == "trimestre móvel" else "Trimestral" if spec["frequency"] == "Q" else "Mensal"),
-        ("Tratamento temporal", "Última observação de cada mês concluído, sem média mensal." if spec["frequency"] == "D" else "Data representa o início do trimestre; não há mensalização." if spec["frequency"] == "Q" else "Referência mensal preservada."),
+        ("Tratamento temporal", time_treatment(spec)),
         ("Categoria", spec["classification"]), ("Segmento", spec["segment"]),
         ("Modalidade", spec.get("modality", "Não informada")),
         ("Recursos", spec.get("resources", "Não informado")),
@@ -99,7 +121,7 @@ def build_excel(data, spec, manifest, metric, transformed_unit, period, methodol
         ("Unidade da transformação", transformed_unit),
         ("Cálculo", METRIC_FORMULAS[metric]),
         ("Mês-base do índice base 100 no recorte", base100),
-        ("Mês-base dos valores reais", (spec.get("income_price_base") if spec.get("measure_type") == "income_real" else manifest.get("price_base_month")) or "Indisponível"),
+        ("Mês-base dos valores reais", price_base_month(spec, manifest)),
         ("Valores ausentes", "Células vazias representam ausência; zero permanece zero. Nenhum dado foi imputado na exportação."),
         ("Percentuais", "Valores na escala indicada pela unidade: 15 significa 15%, não 0,15. Diferenças de taxas são pontos percentuais."),
         ("Cálculos no arquivo", "Valores calculados pelo painel. O arquivo não recalcula indicadores nem contém fórmulas executáveis."),
@@ -108,7 +130,7 @@ def build_excel(data, spec, manifest, metric, transformed_unit, period, methodol
     methods.extend(("Metodologia econômica", paragraph.strip().lstrip("# ")) for paragraph in methodology.split("\n\n") if paragraph.strip())
     collection = [
         ("Projeto", "Observatório de Crédito Brasil"),
-        ("Aplicação", "https://observatorio-credito-brasil.streamlit.app/"),
+        ("Aplicação", "https://lukasmonken.github.io/observatorio-credito-brasil/"),
         ("Snapshot", manifest["snapshot_id"]),
         ("Snapshot criado em (UTC)", manifest["created_at"]),
         ("Data de corte da coleta", manifest["as_of"]),

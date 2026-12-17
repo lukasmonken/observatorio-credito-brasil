@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from observatorio.config import catalog
 from observatorio.excel import build_excel
 
 NS = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
@@ -55,15 +56,55 @@ def test_workbook_has_numeric_zero_missing_blank_dates_and_provenance():
     assert sheets["Dados"][1]["D2"] == 0.0
     assert "D3" not in sheets["Dados"][2]
     assert sheets["Dados"][1]["B2"] == (date(2026, 1, 1) - date(1899, 12, 30)).days
-    fields = {list(row.values())[0]: list(row.values())[1] for row in sheets["Coleta"][1:]}
+    fields = dict(row.values() for row in sheets["Coleta"][1:])
+    assert fields["Aplicação"] == "https://lukasmonken.github.io/observatorio-credito-brasil/"
     assert fields["Snapshot"] == "test-snapshot"
     assert fields["Início solicitado"] == "2026-01-01"
     assert fields["Observações exportadas"] == 2
+    indicator = dict(row.values() for row in sheets["Indicador"][1:])
+    assert indicator["Produtor"] == indicator["Distribuidor"] == "Não informado"
+    assert indicator["Unidade nos metadados oficiais"] == "Não informada"
+    assert sheets["Dados"][1]["F2"] == "Não informada"
     assert sheets["Dados"][1]["G2"] == SPEC["source_url"]
     assert sheets["Dados"][1]["H2"] == MANIFEST["snapshot_id"]
     assert xml["xl/worksheets/sheet1.xml"].find("x:sheetViews/x:sheetView/x:pane", NS).get("xSplit") == "2"
     assert xml["xl/worksheets/sheet1.xml"].find("x:autoFilter", NS) is not None
     assert xml["xl/worksheets/sheet1.xml"].find("x:sheetViews/x:sheetView/x:pane", NS).get("state") == "frozen"
+
+
+@pytest.mark.parametrize("code,producer,base", [
+    (20539, "Banco Central do Brasil", "2026-09"),
+    (21084, "Banco Central do Brasil", "Não se aplica"),
+    (433, "IBGE", "Não se aplica"),
+    (189, "FGV IBRE", "Não se aplica"),
+    (24382, "IBGE", "2026-01"),
+])
+def test_indicator_source_units_and_limitations(code, producer, base):
+    spec = next(s for s in catalog() if s["code"] == code)
+    if code == 24382:
+        spec["income_price_base"] = "2026-01"
+    frame = data().assign(code=code, name=spec["name"])
+    sheets, _ = read_workbook(build_excel(frame, spec, MANIFEST, "original", spec["unit"], PERIOD, ""))
+    indicator = dict(row.values() for row in sheets["Indicador"][1:])
+    methods = dict(row.values() for row in sheets["Metodologia"][1:])
+    assert indicator["Produtor"] == producer
+    assert indicator["Distribuidor"] == "BCB/SGS"
+    assert sheets["Dados"][1]["F2"] == spec["source"]
+    assert indicator["Fonte oficial e metadados"] == spec["source_url"]
+    assert indicator["Unidade original"] == sheets["Dados"][1]["E2"] == spec["unit"]
+    assert indicator["Unidade nos metadados oficiais"] == spec["official_unit"]
+    assert methods["Mês-base dos valores reais"] == base
+    limits = indicator["Limitações"]
+    assert limits.splitlines() == spec["limitations"]
+    if code in {20539, 21084, 433}:
+        assert "incremental" in limits
+    if code == 20539:
+        assert indicator["Unidade original"] == "R$ milhões"
+        assert "inadimplência" not in limits.lower()
+    if code == 21084:
+        assert "janeiro de 2025" in limits
+    if code == 24382:
+        assert "trimestre móvel" in indicator["Tratamento temporal"]
 
 
 def test_selected_transformation_is_exported_without_recalculation_or_mutation():

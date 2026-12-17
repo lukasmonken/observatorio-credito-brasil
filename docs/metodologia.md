@@ -58,17 +58,24 @@ Análises principais usam diferenças em p.p. ou crescimento real. Séries em n�
 
 ## Dicionário no painel
 
-A página **Dicionário e metodologia** permite buscar as séries do catálogo por nome ou
-código SGS. Cada ficha usa o catálogo do snapshot publicado, preservando o conceito
-oficial, unidade, segmento, modalidade, periodicidade, fonte e limitações. O período
-mostrado considera observações originais não ausentes, não a data da coleta. A data
-de conferência dos metadados não representa a última atualização dos valores.
-As fórmulas disponíveis respeitam `allowed_transforms`; não se oferecem variações
-percentuais onde o projeto definiu mudanças em pontos percentuais.
+A página **Dicionário e metodologia** permite buscar as séries por nome ou código
+SGS. A explicação curta acompanha o indicador selecionado. O conceito original fica
+em **Conceito no catálogo**. A ficha e a aba **Indicador** da planilha distinguem
+quem produz o indicador de quem distribui os dados. Por exemplo, o IBGE produz
+o IPCA e o Banco Central distribui a série pelo SGS. A unidade usada no painel
+aparece separada do rótulo da fonte. O saldo de crédito total (20539) permanece
+em R$ milhões.
 
-O job diário executa coleta completa do período configurado. A limitação de
-reconsulta de 18 meses presente nos catálogos se aplica ao modo incremental do
-pipeline, não ao job diário atual. O histórico de revisões compara snapshots
+O período com valores considera as observações originais disponíveis. O PIB
+tem referências trimestrais. Na PNAD Contínua, o mês de referência encerra um
+trimestre móvel. A base de preços do rendimento real acompanha a publicação do
+IBGE. Para os valores de crédito corrigidos pelo IPCA, vale o mês-base do deflator
+calculado pelo Observatório. A data de conferência dos metadados e a data de
+atualização dos valores podem ser diferentes.
+
+A coleta diária consulta todo o período configurado. O modo incremental usa por
+padrão uma janela de 18 meses para reconsultar o histórico, exceto nas séries
+configuradas para atualização integral. O histórico de revisões compara snapshots
 publicados e registra a data de detecção, não a data em que a fonte realizou a
 revisão. Valores anteriores ao início desse registro não são reconstruídos.
 

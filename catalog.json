@@ -25,9 +25,8 @@
       "real_yoy_pct"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
       "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia.",
       "Ficha CKAN usa unidade genérica; SGS confirma R$ milhões. Série revisada em fevereiro de 2017."
     ],
     "metadata_verified_at": "2026-10-26",
@@ -66,9 +65,8 @@
       "real_yoy_pct"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -106,9 +104,8 @@
       "real_yoy_pct"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -281,9 +278,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -318,9 +314,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -355,9 +350,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -392,9 +386,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -429,9 +422,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -466,9 +458,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -503,9 +494,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
       "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia.",
       "Subconjunto do crédito pessoal não consignado; não somar à série 20742."
     ],
     "metadata_verified_at": "2026-10-26",
@@ -541,9 +531,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -578,9 +567,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -615,9 +603,8 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
-      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
+      "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -652,9 +639,9 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
       "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A partir de janeiro de 2025, as regras contábeis alteraram o tempo de permanência de parte dos créditos em atraso na carteira. A comparação da inadimplência com meses anteriores exige cautela."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -689,9 +676,9 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
       "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A partir de janeiro de 2025, as regras contábeis alteraram o tempo de permanência de parte dos créditos em atraso na carteira. A comparação da inadimplência com meses anteriores exige cautela."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -726,9 +713,9 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
       "Agregados refletem composição de modalidades e ponderação oficial; PF/PJ não são carteiras de risco idêntico.",
-      "Mudanças contábeis a partir de 2025 exigem cautela nas comparações de inadimplência; ver metodologia."
+      "A partir de janeiro de 2025, as regras contábeis alteraram o tempo de permanência de parte dos créditos em atraso na carteira. A comparação da inadimplência com meses anteriores exige cautela."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -846,7 +833,7 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas.",
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas.",
       "Indicador oficial já é média móvel trimestral com ajuste sazonal; não representa proporção de famílias inadimplentes."
     ],
     "metadata_verified_at": "2026-10-26",
@@ -883,7 +870,7 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -918,7 +905,7 @@
       "diff12_pp"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {
@@ -952,7 +939,7 @@
       "inflation12"
     ],
     "limitations": [
-      "Revisões históricas podem alterar resultados; reconsulta de 18 meses não detecta revisões mais antigas."
+      "A coleta diária consulta todo o período configurado. No modo incremental, a janela padrão de 18 meses pode deixar de fora revisões mais antigas."
     ],
     "metadata_verified_at": "2026-10-26",
     "coverage_observed": {

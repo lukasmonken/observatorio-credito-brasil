@@ -1,0 +1,31 @@
+{
+  "by_classification": {
+    "Estoque": "O saldo mostra quanto ainda está em aberto no fim do mês. Novos empréstimos, pagamentos e baixas alteram esse valor.",
+    "Concessões": "O valor mede o crédito contratado durante o mês. Para comparar meses consecutivos, confira se a série tem ajuste sazonal.",
+    "Juros": "A taxa média anual considera as operações contratadas no período, ponderadas pelo valor de cada concessão.",
+    "Spread": "O spread mede a diferença entre os juros médios das novas operações e o custo de captação de referência, em pontos percentuais.",
+    "Inadimplência": "A taxa mede a parcela do saldo de crédito com ao menos uma prestação em atraso há mais de 90 dias. Um contrato de maior valor pesa mais no resultado.",
+    "Inflação": "A taxa mede a variação dos preços no mês. Para obter o acumulado, o painel compõe as taxas mensais de forma sucessiva.",
+    "Crescimento e atividade": "O índice acompanha o volume de atividade ao longo do tempo. Para medir o crescimento, compare a variação percentual entre períodos da mesma série.",
+    "Crédito/PIB": "O saldo de crédito do Sistema Financeiro Nacional é comparado ao PIB nominal acumulado em 12 meses. Tanto o crédito quanto o PIB influenciam a razão.",
+    "Custo do crédito": "O custo médio da carteira inclui contratos antigos. Uma mudança nos juros das novas operações pode levar tempo para aparecer no indicador.",
+    "Contas públicas": "O valor é expresso como percentual do PIB. Uma mudança na razão pode refletir tanto a evolução das contas públicas quanto a do PIB."
+  },
+  "by_code": {
+    "432": "O Copom define a meta da Selic em taxa anual. O painel mostra a meta vigente no último dia com informação de cada mês concluído.",
+    "24364": "O IBC-Br com ajuste sazonal permite acompanhar a atividade mês a mês, descontando padrões recorrentes do calendário.",
+    "24363": "O IBC-Br sem ajuste sazonal inclui oscilações típicas de cada época do ano. Compare com o mesmo mês do ano anterior.",
+    "29034": "O comprometimento indica quanto da renda mensal se destina ao pagamento das dívidas. A série já usa média móvel de três meses com ajuste sazonal.",
+    "29037": "O endividamento compara o saldo das dívidas das famílias com a renda acumulada nos últimos 12 meses. A razão pode cair com o crescimento da renda.",
+    "24369": "A taxa representa a parcela da força de trabalho que está desocupada. O denominador inclui pessoas ocupadas e desocupadas.",
+    "24379": "A estimativa de pessoas ocupadas está em milhares de pessoas. Uma unidade na série representa mil pessoas.",
+    "24380": "A estimativa de pessoas desocupadas está em milhares de pessoas. Uma unidade na série representa mil pessoas.",
+    "24382": "O rendimento habitual já vem corrigido pela inflação. Compare os períodos usando a mesma edição da série e a mesma base de preços.",
+    "3698": "A cotação média mostra quantos reais compram um dólar. Uma alta indica desvalorização do real frente ao dólar.",
+    "3546": "O saldo das reservas internacionais é medido no fim do mês. Variações nos preços e nas moedas dos ativos também afetam esse saldo.",
+    "22708": "As exportações representam o valor dos bens vendidos ao exterior no mês segundo o balanço de pagamentos.",
+    "22709": "As importações representam o valor dos bens comprados do exterior no mês segundo o balanço de pagamentos.",
+    "22707": "O saldo de bens é a diferença entre exportações e importações. Um valor positivo indica superávit no período.",
+    "22701": "O saldo reúne bens, serviços e rendas. Um valor negativo indica déficit em transações correntes no período."
+  }
+}

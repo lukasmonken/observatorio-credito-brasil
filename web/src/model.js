@@ -19,6 +19,20 @@ export const monthNumber = (date) =>
   Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 export const monthDate = (month) =>
   `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, "0")}-01`;
+export function priceBaseMonth(spec, manifest) {
+  if (spec.measure_type === "income_real")
+    return spec.income_price_base?.slice(0, 7) || "Indisponível";
+  if (spec.allowed_transforms?.some(m => m === "real" || m === "real_yoy_pct"))
+    return manifest.price_base_month?.slice(0, 7) || "Indisponível";
+  return "Não se aplica";
+}
+export function timeTreatment(spec) {
+  if (spec.frequency === "D") return "Última observação de cada mês concluído, sem média mensal.";
+  if (spec.frequency === "Q") return "A data indica o início do trimestre. O valor cobre o trimestre inteiro.";
+  if (spec.reference_period === "trimestre móvel")
+    return "O mês de referência encerra um trimestre móvel. Dois meses se repetem entre trimestres consecutivos.";
+  return "Referência mensal preservada.";
+}
 // Datas civis de Brasília representadas em ISO, sem conversão para a hora local.
 export function seriesFreshness(spec, reference, today, window) {
   if (!reference) return { lag: null, deadline: null, basis: null, status: "Sem dados" };

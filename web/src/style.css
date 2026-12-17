@@ -563,6 +563,10 @@ header { padding-right: 68px; }
 /* Long labor measure labels wrap into full-width controls on small screens. */
 .labor-filters label { flex: 1 1 260px; min-width: 0; }
 .labor-filters select { width: 100%; min-width: 0; max-width: 100%; }
+.dictionary-filters label { flex: 1 1 245px; min-width: 0; }
+.dictionary-filters label + label { flex: 3 1 420px; }
+.dictionary-filters input, .dictionary-filters select { width: 100%; min-width: 0; max-width: 100%; }
+.indicator-limits li + li { margin-top: 0.45rem; }
 
 /* Six external indicators: keep amounts intact at every screen size. */
 .external-kpis {
