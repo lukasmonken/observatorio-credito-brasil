@@ -10,7 +10,7 @@ Este documento distingue funcionalidades planejadas de funcionalidades já dispo
 | 4 | Compartilhamento dos filtros por URL | Disponível |
 | 5 | Boletim automático da coleta, com novas referências, variações e revisões separadas | Implementado |
 | 6 | Instituições financeiras: capital, Basileia e comparação entre instituições | Planejado; adicionado em 05/11/2026 |
-| 7 | Evolução para Observatório Econômico do Brasil, com navegação por módulos e panorama geral de KPIs | Panorama Brasil implementado em 10/11/2026; módulos futuros permanecem no backlog |
+| 7 | Evolução para Observatório Econômico do Brasil, com navegação por módulos e resumo de indicadores | Visão geral unificada no site em 17/12/2026 |
 | 8 | Crescimento e atividade: PIB, IBC-Br, indústria, comércio e serviços | Implementado: PIB trimestral, oito componentes, IBC-Br com e sem ajuste sazonal e três pesquisas mensais; filtros, comparação anual e exportações |
 | 9 | Setor externo: balança comercial, câmbio, reservas e contas externas | Implementado: seis séries mensais BCB, filtros, acumulados e exportação. Detalhamento Comex Stat por parceiros/produtos permanece planejado. |
 | 10 | Mercado imobiliário e construção: FipeZap, Secovi-SP, INCC, SINAPI e crédito imobiliário | Planejado; acesso às fontes condicionado conforme catálogo |
@@ -53,11 +53,11 @@ Critérios de aceite: título, eixos, legenda, unidades e fonte presentes no arq
 
 ## Direção do produto: Observatório Econômico do Brasil
 
-Solicitação registrada em 05/11/2026. Ampliar o escopo do Observatório para a economia brasileira, preservando o crédito como módulo próprio. Panorama Brasil implementado em 10/11/2026 como página inicial no site e no Streamlit, com a marca Observatório Econômico do Brasil. A visão anterior de crédito permanece disponível em Visão geral.
+Solicitação registrada em 05/11/2026. Ampliar o escopo do Observatório para a economia brasileira, preservando o crédito como módulo próprio. O Panorama Brasil chegou ao site e ao Streamlit em 10/11/2026. Em 17/12/2026, o site reuniu o resumo da economia e os indicadores das famílias na Visão geral.
 
 Menu proposto:
 
-1. **Panorama Brasil**: visão geral com PIB, IPCA em 12 meses, Selic, desemprego, câmbio e saldo comercial. Cada cartão informa sua própria data-base, unidade e fonte.
+1. **Visão geral** reúne os principais indicadores da economia e das finanças das famílias, com o período de referência de cada medida.
 2. **Crédito**: manter as análises atuais e ampliar modalidades e composição.
 3. **Instituições financeiras**: módulo IFData descrito abaixo, com capital e Basileia.
 4. **Inflação**: IPCA, IPCA-15, INPC, IGP-M e INCC, com seletor da variante e metodologia.
@@ -71,7 +71,7 @@ Manter o menu selecionável, responsividade, tipografia de sistema e temas claro
 ### Sequência proposta, ainda sem cronograma
 
 - Preparar catálogo de múltiplas fontes, com identificadores próprios: nem toda série será identificada por código SGS.
-- Implementar Panorama Brasil, expansão da inflação e atividade usando APIs públicas documentadas.
+- A Visão geral, a expansão da inflação e os indicadores de atividade já usam APIs públicas documentadas.
 - Acrescentar Comex Stat e PTAX; executar o módulo IFData como entrega própria.
 - Integrar FipeZap por planilha oficial e SINAPI; INCC/FGV e Secovi avançam conforme disponibilidade e condições de reutilização.
 - Ampliar trabalho/renda, fiscal e regiões após estabilizar os módulos anteriores.
@@ -110,9 +110,11 @@ Validar os requisitos regulatórios por entidade e período antes de oferecer qu
 
 Critérios de aceite: reconciliar amostras com o IFData oficial; validar unidades, zeros, ausências e duplicidades; testar atualização e revisões; mostrar fonte e perímetro em cada visualização. Este módulo ainda não está implementado.
 
-## Panorama Brasil — implementado
+## Visão geral do site — implementada
 
-Seis cartões com referências próprias: PIB trimestral com ajuste sazonal (variação trimestral), IPCA em 12 meses, Meta Selic no fim do mês concluído, desocupação no trimestre móvel, dólar médio mensal e saldo mensal de bens do balanço de pagamentos. Inclui histórico selecionável, exportação de imagem, resumo CSV com medida, unidade e fonte, e atalhos aos módulos. Não recua para uma referência anterior quando o cálculo da última observação estiver ausente. Rotas antigas preservadas.
+A página inicial reúne nove cartões. Os seis indicadores da economia são a variação trimestral do PIB com ajuste sazonal, o IPCA em 12 meses, a meta Selic no fim do mês concluído, a desocupação no trimestre móvel, o dólar médio mensal e o saldo mensal de bens do balanço de pagamentos. Os outros três mostram inadimplência das pessoas físicas, endividamento das famílias e comprometimento da renda.
+
+Cada cartão tem sua própria referência. Se faltar o cálculo da última observação, o cartão informa a ausência. A seção **Detalhes técnicos** reúne fontes, códigos e explicações. A página mantém o histórico selecionável, a exportação de imagem, o resumo CSV e os atalhos aos módulos. Links antigos para `#panorama` abrem a Visão geral com a seleção preservada.
 
 ## Revisão de qualidade — ciclo encerrado em 03/12/2026
 
@@ -136,13 +138,13 @@ Revisão do código que entrou na [PR 71](https://github.com/lukasmonken/observa
 
 - **Implementado — Alinhar os indicadores SQL às transformações do catálogo.** Com valores de teste 1, 2 e 3, a consulta v_monthly_changes devolveu variação mensal nula para o câmbio SGS 3698 e média móvel 2 para o IPCA SGS 433. O catálogo autoriza a variação do câmbio e não oferece essa média para o IPCA. Comparar cada campo da consulta com as transformações autorizadas e com o cálculo Python, inclusive lacunas e denominadores zero. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/sql/views.sql#L26) · [Todoist](https://app.todoist.com/app/task/6j342QFQ4VwvcHw6)
 - **Implementado — Manter os metadados relacionais sincronizados com o catálogo.** Ao recadastrar uma série em SQLite com outro segmento, o JSON recebeu o novo segmento e a coluna usada pelas consultas manteve Brasil. A atualização também omite classificação e tipo de medida. Recadastrar com metadados alterados e conferir coerência nas colunas, no JSON e nas consultas, preservando a proteção de unidade e frequência. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/observatorio/db.py#L96) · [Todoist](https://app.todoist.com/app/task/6j342QG78gVVpxh6)
-- **Implementado — Monitorar os arquivos publicados de inflação e Parquet.** Em simulação, site.json declarou um arquivo de inflação e um Parquet ausentes. O monitor HTTP retornou ok. O teste de navegador em produção percorre Panorama, Visão geral e Juros e crédito. Simular arquivo ausente e corrompido em cada formato. O monitor no GitHub deve identificar qual arquivo falhou. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/scripts/monitor_pages.py#L87) · [Todoist](https://app.todoist.com/app/task/6j342QMcXWHCpwrc)
+- **Implementado — Monitorar os arquivos publicados de inflação e Parquet.** Em simulação, site.json declarou um arquivo de inflação e um Parquet ausentes. O monitor HTTP retornou ok. Na época, o teste de navegador em produção percorria Panorama, Visão geral e Juros e crédito. Simular arquivo ausente e corrompido em cada formato. O monitor no GitHub deve identificar qual arquivo falhou. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/scripts/monitor_pages.py#L87) · [Todoist](https://app.todoist.com/app/task/6j342QMcXWHCpwrc)
 - **Implementado — Preservar a seção ao usar o atalho de teclado para os dados.** O atalho usa #content. A função de roteamento interpretou esse fragmento como overview. Ao acionar o atalho em outra seção, o evento de navegação troca a análise. Em Trabalho e renda e Inflação, mover o foco ao conteúdo principal mantendo a página, o histórico e os filtros. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/web/index.html#L18) · [Todoist](https://app.todoist.com/app/task/6j342QPm7HR4JHXc)
 - **Implementado — Incluir o trimestre e o território no link da análise regional.** Ao serializar a visão regional, UFs e trimestre 202602, o resultado foi apenas #labor. Quem abre o link recebe a visão nacional padrão. Compartilhar e reabrir cada combinação de visão, nível territorial e trimestre, mantendo compatibilidade com links antigos. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/web/src/share.js#L8) · [Todoist](https://app.todoist.com/app/task/6j342QJCQ2WXC6P6)
 - **Implementado — Identificar corretamente a frequência no arquivo de cobertura.** A consulta conta observações trimestrais sob os nomes observed_months e missing_months. Esses nomes são exportados para coverage.csv. Um registro de PIB representa um trimestre. Validar uma série mensal e outra trimestral, incluindo uma lacuna. Explicitar a unidade da contagem e prever compatibilidade com os consumidores do CSV. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/sql/views.sql#L13) · [Todoist](https://app.todoist.com/app/task/6j342QMcc59pXgp6)
 - **Implementado — Evitar novo download da base quando só muda o horário de geração.** O horário de geração entra no conteúdo que determina o nome e o hash do JSON. Duas publicações dos mesmos dados em horários distintos recebem hashes diferentes e o navegador baixa a base novamente. Gerar duas vezes com os mesmos insumos e verificar que o identificador dos dados é estável. Uma alteração real dos dados deve continuar sendo detectada. [Código](https://github.com/lukasmonken/observatorio-credito-brasil/blob/328102351d6a7860d1131a9dc48343f96b2d9de0/scripts/build_pages_data.py#L78) · [Todoist](https://app.todoist.com/app/task/6j342QRr2VvcPhgc)
 
-O carregamento inicial já tem mensagem de falha e opção de tentar novamente. Panorama e Visão geral têm rotas próprias. Conteúdo sem JavaScript e prévias sociais seguem na tarefa existente. A revisão não reconciliou todas as observações históricas com as fontes externas.
+Na data da revisão, o carregamento inicial já tinha mensagem de falha e opção de tentar novamente. Panorama e Visão geral tinham rotas próprias. O resumo sem JavaScript e a prévia pública dos links foram implementados depois. A revisão não reconciliou todas as observações históricas com as fontes externas.
 
 
 ## Contas públicas — primeira entrega BCB (26/11/2026)

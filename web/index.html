@@ -9,19 +9,19 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Observatório Econômico do Brasil" />
-    <meta property="og:title" content="Panorama Brasil · Observatório Econômico do Brasil" />
+    <meta property="og:title" content="Visão geral · Observatório Econômico do Brasil" />
     <meta property="og:description" content="{{DESCRIPTION}}" />
     <meta property="og:url" content="{{SITE}}" />
     <meta property="og:image" content="{{SITE}}panorama.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Observatório Econômico do Brasil · Panorama Brasil" />
+    <meta property="og:image:alt" content="Observatório Econômico do Brasil · Visão geral" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Panorama Brasil · Observatório Econômico do Brasil" />
+    <meta name="twitter:title" content="Visão geral · Observatório Econômico do Brasil" />
     <meta name="twitter:description" content="{{DESCRIPTION}}" />
     <meta name="twitter:image" content="{{SITE}}panorama.png" />
-    <meta name="twitter:image:alt" content="Observatório Econômico do Brasil · Panorama Brasil" />
+    <meta name="twitter:image:alt" content="Observatório Econômico do Brasil · Visão geral" />
     <script>try { document.documentElement.dataset.theme = localStorage.getItem("observatorio-theme") === "dark" ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "light"; }</script>
     <title>Observatório Econômico do Brasil</title>
     <link rel="stylesheet" href="{{CSS}}" />
@@ -39,7 +39,7 @@
       </svg>
     </button>
     <aside>
-      <a class="brand" href="#panorama">OBSERVATÓRIO / BRASIL</a>
+      <a class="brand" href="#overview">OBSERVATÓRIO / BRASIL</a>
       <nav aria-label="Navegação principal" id="nav"></nav>
       <div id="sidebar-meta"></div>
     </aside>
@@ -53,9 +53,13 @@
       <div id="page-status" class="visually-hidden" role="status" aria-atomic="true"></div>
       <main id="content" tabindex="-1" aria-labelledby="page-heading">
         <section id="public-summary">
-          <h2 id="page-heading">Panorama Brasil</h2>
-          <p class="note">Coleta de <time datetime="{{AS_OF}}">{{DATE}}</time>. Cada indicador tem seu próprio período de referência.</p>
-          <div class="kpis panorama-kpis">{{CARDS}}</div>
+          <h2 id="page-heading">Visão geral</h2>
+          <div class="kpis overview-kpis">{{CARDS}}</div>
+          <details class="technical-details">
+            <summary>Detalhes técnicos</summary>
+            <p>Coleta de <time datetime="{{AS_OF}}">{{DATE}}</time>. As setas mostram a variação mensal em pontos percentuais (p.p.).</p>
+            {{DETAILS}}
+          </details>
         </section>
         <noscript>
           <p>Ative o JavaScript para utilizar os filtros e gráficos ou

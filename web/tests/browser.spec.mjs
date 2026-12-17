@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import ExcelJS from "exceljs";
 const pages = [
-  "panorama",
   "overview",
   "inflation",
   "labor",
@@ -369,11 +368,12 @@ test("Tema funciona com armazenamento bloqueado", async ({ page }) => {
   await page.goto("#overview");
   await page.getByRole("button", {name: "Ativar modo escuro"}).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+  await expect(page.locator(".js-plotly-plot")).toHaveCount(3);
 });
 
 test("Boletim da coleta exibe identificação e exporta Markdown", async ({ page }) => {
   await page.goto("#overview");
+  await page.locator(".technical-details > summary").click();
   await page.getByText("Boletim da coleta", {exact: true}).click();
   await expect(page.locator("main")).toContainText("Novas referências e variações mensais");
   const download = page.waitForEvent("download");
@@ -384,7 +384,7 @@ test("Boletim da coleta exibe identificação e exporta Markdown", async ({ page
   expect(text).toContain("# Boletim da coleta");
   expect(text).toContain("Coleta anterior:");
   expect(file.suggestedFilename()).toMatch(/^boletim-.+\.md$/);
-  await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+  await expect(page.locator(".js-plotly-plot")).toHaveCount(3);
 });
 
 test("Inflação: catálogo ampliado, acumulados, grupos, exportação e tema", async ({ page }) => {
@@ -715,29 +715,34 @@ test("Gráfico exporta PNG e SVG com título, fonte, unidades e prévia fiel", a
   await page.screenshot({path:'test-results/chart-export-mobile.png',fullPage:true});
 });
 
-test('Panorama inicial, histórico, exportação e atalhos', async ({page}) => {
+test('Visão geral inicial, histórico, exportação e atalhos', async ({page}) => {
   await page.goto('./');
   await expect(page.locator("#panorama-code")).toBeVisible();
-  await expect(page.locator('main h2')).toHaveText('Panorama Brasil');
-  await expect(page.locator('.panorama-kpis .kpi')).toHaveCount(6);
-  await expect(page.locator('.panorama-kpis')).toContainText('trimestre');
-  const header = await page.locator('#metadata').innerText();
-  const collection = header.match(/Coleta: (\d{2}\/\d{2}\/\d{4})/)[1];
-  await expect(page.locator('main')).toContainText(`Data-base da coleta: ${collection}`);
+  await expect(page.locator('main h2')).toHaveText('Visão geral');
+  await expect(page.locator('.overview-kpis .kpi')).toHaveCount(9);
+  await expect(page.locator('.overview-kpis')).toContainText('trimestre');
+  await expect(page.locator('.technical-details')).toContainText(/Data-base da coleta: \d{2}\/\d{2}\/\d{4}/);
   await page.locator('#panorama-code').selectOption('22109');
-  await expect(page.locator('.js-plotly-plot')).toHaveCount(1);
-  await expect.poll(()=>page.locator('.js-plotly-plot').evaluate(n=>n.data[0].y.some(v=>v!==null))).toBe(true);
+  await expect(page.locator('.js-plotly-plot')).toHaveCount(3);
+  await expect.poll(()=>page.locator('.indicator-history .js-plotly-plot').evaluate(n=>n.data[0].y.some(v=>v!==null))).toBe(true);
+  await page.locator('.export-settings summary').click();
   const pending=page.waitForEvent('download');
-  await page.getByRole('button',{name:'Baixar resumo do Panorama Brasil · CSV',exact:true}).click();
+  await page.getByRole('button',{name:'Baixar resumo · CSV',exact:true}).click();
   const file=await pending;
   const {readFile}=await import('node:fs/promises');
   const csv=await readFile(await file.path(),'utf8');
   expect(csv).toContain('PIB · crescimento trimestral');
   expect(csv).toContain('qoq_pct');
   expect(csv).toContain('US$ milhões');
+  expect(csv).toContain('Comprometimento de renda');
+  expect(csv.trim().split(/\r?\n/)).toHaveLength(10);
+  await page.locator('#panorama-code').selectOption('21084');
+  await expect(page.locator('.js-plotly-plot')).toHaveCount(2);
+  await expect(page.locator('#accounting-21084')).toHaveCount(1);
+  await expect(page.locator('.overview-chart').first()).toHaveAttribute('data-series','21084');
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
-  await page.getByRole('link',{name:'Abrir Trabalho e renda',exact:true}).click();
+  await page.getByRole('link',{name:'Desocupação · Abrir Trabalho e renda',exact:true}).click();
   await expect(page.locator('main h2')).toHaveText('Trabalho e renda');
 });
 
@@ -777,7 +782,7 @@ for (const [route, filter, value] of [
 ]) {
   test("Ir para os dados preserva foco, análise e histórico em " + route, async ({ page }) => {
     await page.goto("#panorama");
-    await expect(page.locator('main[data-page="panorama"] > h2')).toHaveText("Panorama Brasil");
+    await expect(page.locator('main[data-page="overview"] > h2')).toHaveText("Visão geral");
     const previous = page.url();
     await page.locator('nav a[data-page="' + route + '"]').click();
     await page.locator(filter).selectOption(value);
@@ -851,21 +856,21 @@ for (const width of [390, 1440]) for (const theme of ["light", "dark"])
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.addInitScript(theme => localStorage.setItem("observatorio-theme", theme), theme);
     await page.goto("#panorama");
-    await expect(page.locator(".panorama-kpis .kpi")).toHaveCount(6);
-    await expect(page.locator(".js-plotly-plot")).toHaveCount(1);
-    await expect(page.locator(".panorama-links")).toHaveCount(6);
+    await expect(page.locator(".overview-kpis .kpi")).toHaveCount(9);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(3);
+    await expect(page.locator(".overview-kpis .label a")).toHaveCount(9);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({path:"test-results/panorama-"+width+"-"+theme+".png",fullPage:true});
+    await page.screenshot({path:"test-results/visao-geral-"+width+"-"+theme+".png",fullPage:true});
     await page.getByRole("link", {name:"Inflação detalhada", exact:true}).click();
     await expect(page.locator("main h2")).toHaveText("Inflação detalhada");
     await expect(page.locator("main .error")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({path:"test-results/inflacao-"+width+"-"+theme+".png",fullPage:true});
-    await page.getByRole("link", {name:"Panorama Brasil", exact:true}).click();
+    await page.getByRole("link", {name:"Visão geral", exact:true}).click();
     await page.locator(".skip").focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("main")).toBeFocused();
-    await expect(page.locator("main h2")).toHaveText("Panorama Brasil");
+    await expect(page.locator("main h2")).toHaveText("Visão geral");
   });
 
 test("Contas públicas: sinais, referências, unidades e exportação", async ({page}) => {
