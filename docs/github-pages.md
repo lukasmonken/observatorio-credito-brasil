@@ -1,14 +1,16 @@
 # Dashboard no GitHub Pages
 
-A interface estática mantém as páginas do Streamlit. Python continua responsável pela coleta, SQL, validação, inflação, médias e variações. O navegador recebe somente dados públicos do snapshot validado. A interface pública é o GitHub Pages. Sem JavaScript, a página oferece o download direto da base validada em JSON. O Streamlit pode ser executado localmente.
+O GitHub Pages publica o painel e o resumo do Panorama Brasil. Python continua responsável pela coleta, SQL, validação, inflação, médias e variações. O navegador recebe somente dados públicos da coleta validada. O Streamlit pode ser executado localmente.
 
 ## Arquitetura
 
 1. As coletas do catálogo principal e da inflação detalhada do IBGE validam os dados e abrem propostas automáticas de atualização na `main`. O GitHub exige as verificações `test` e `build` antes de integrá-las.
 2. `Publicar dashboard no GitHub Pages` é acionado ao término de cada coleta, inclusive após falha. Nessa execução, lê a versão atual da `main` para refletir os últimos dados validados e o estado operacional disponível.
 3. `scripts/build_pages_data.py` gera o manifesto público, o JSON principal, as tabelas de inflação disponíveis e o Parquet das séries. Os descritores incluem o checksum SHA-256 dos arquivos.
-4. `web/build.mjs` empacota HTML, CSS e JavaScript. Gráficos e Excel são carregados sob demanda. Não há consulta ao Bacen quando alguém abre ou filtra a página.
+4. `web/build.mjs` confere o SHA-256 do JSON e grava no HTML os seis indicadores do Panorama Brasil, suas referências, fontes e a data da coleta. O resumo usa as mesmas funções de cálculo e formatação do painel interativo. Sem JavaScript, é possível ler os cartões e baixar o JSON. Gráficos e Excel são carregados sob demanda. Não há consulta ao Bacen quando alguém abre ou filtra a página.
 5. O deploy depende de testes de cálculo e navegador. Uma falha no build mantém a publicação anterior.
+
+Os links com filtros usam o fragmento da URL (`#`). Todos usam a prévia pública do Panorama Brasil, com a data da coleta na descrição e uma imagem institucional sem valores. Ao abrir o link, o painel aplica os filtros compartilhados. A imagem publicada em `web/panorama.png` é uma captura de `web/share-card.html` em 1200 × 630 pixels.
 
 O site verifica novas versões a cada cinco minutos e verifica a idade da coleta a cada minuto, inclusive quando nenhum job executa. O checksum detecta corrupção de transporte/publicação, não substitui a segurança da conta GitHub. A publicação não contém banco, arquivos brutos, secrets ou credenciais de backup.
 

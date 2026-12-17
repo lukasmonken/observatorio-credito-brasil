@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Panorama Brasil · prévia de compartilhamento</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative;
+    background: #102f2a; color: #fafaf4; font-family: system-ui, sans-serif; padding: 72px 76px; }
+  header { display: flex; gap: 20px; align-items: center; font-size: 22px; font-weight: 650; letter-spacing: 3px; }
+  header::before { content: ""; width: 38px; height: 38px; background: #eadd88; border-radius: 50%; }
+  h1 { margin: 66px 0 0; font-size: 90px; line-height: 1.02; letter-spacing: -4px; font-weight: 650; }
+  p { margin: 64px 0 0; font-size: 29px; color: #baddcc; letter-spacing: -.5px; }
+  svg { position: absolute; inset: 0; z-index: -1; }
+</style>
+<svg viewBox="0 0 1200 630" aria-hidden="true">
+  <defs>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0V56" fill="none" stroke="#a2dac3" stroke-opacity=".22"/>
+    </pattern>
+    <linearGradient id="wash"><stop stop-color="#102f2a"/><stop offset="1" stop-color="#102f2a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M700 0H1200V630H700Z" fill="url(#grid)"/>
+  <path d="M700 0H1040V630H700Z" fill="url(#wash)"/>
+  <g fill="#386c60">
+    <rect x="790" y="512" width="36" height="118" rx="6"/>
+    <rect x="846" y="458" width="36" height="172" rx="6"/>
+    <rect x="902" y="410" width="36" height="220" rx="6"/>
+    <rect x="958" y="432" width="36" height="198" rx="6"/>
+    <rect x="1014" y="361" width="36" height="269" rx="6"/>
+    <rect x="1070" y="278" width="36" height="352" rx="6"/>
+    <rect x="1126" y="306" width="36" height="324" rx="6"/>
+    <rect x="1182" y="227" width="36" height="403" rx="6"/>
+  </g>
+  <path d="M748 487L864 375L920 312L976 339L1032 274L1088 166L1144 198L1212 102"
+    fill="none" stroke="#b1e7cc" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="1088" cy="166" r="16" fill="#eadd88" stroke="#102f2a" stroke-width="5"/>
+</svg>
+<header>PANORAMA BRASIL</header>
+<h1>Observatório<br>Econômico<br>do Brasil</h1>
+<p>Indicadores econômicos de fontes oficiais</p>
+</html>

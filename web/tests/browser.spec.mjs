@@ -26,7 +26,7 @@ for (const route of pages)
       if (m.type() === "error") errors.push(m.text());
     });
     await page.goto("#" + route);
-    await expect(page.locator("main h2")).toBeVisible();
+    await expect(page.locator(`main[data-page="${route}"] > h2`)).toBeVisible();
     await expect(page.locator("main")).not.toContainText("Não foi possível");
     if (
       ["overview", "credit", "family", "explorer", "relations"].includes(route)
@@ -190,7 +190,7 @@ for (const width of [1920, 1440, 1366, 390])
     await page.setViewportSize({ width, height: 900 });
     for (const route of ["overview", "credit", "comparison", "explorer", "quality"]) {
       await page.goto("#" + route);
-      await expect(page.locator("main h2")).toBeVisible();
+      await expect(page.locator(`main[data-page="${route}"] > h2`)).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -717,6 +717,7 @@ test("Gráfico exporta PNG e SVG com título, fonte, unidades e prévia fiel", a
 
 test('Panorama inicial, histórico, exportação e atalhos', async ({page}) => {
   await page.goto('./');
+  await expect(page.locator("#panorama-code")).toBeVisible();
   await expect(page.locator('main h2')).toHaveText('Panorama Brasil');
   await expect(page.locator('.panorama-kpis .kpi')).toHaveCount(6);
   await expect(page.locator('.panorama-kpis')).toContainText('trimestre');
@@ -776,7 +777,7 @@ for (const [route, filter, value] of [
 ]) {
   test("Ir para os dados preserva foco, análise e histórico em " + route, async ({ page }) => {
     await page.goto("#panorama");
-    await expect(page.locator("main h2").first()).toHaveText("Panorama Brasil");
+    await expect(page.locator('main[data-page="panorama"] > h2')).toHaveText("Panorama Brasil");
     const previous = page.url();
     await page.locator('nav a[data-page="' + route + '"]').click();
     await page.locator(filter).selectOption(value);

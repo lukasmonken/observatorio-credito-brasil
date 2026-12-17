@@ -5,7 +5,7 @@ import { renderRelations } from "./relations.js";
 import { renderFocus, focusSource } from "./focus.js";
 import { accountingChange, coversAccountingChange, cycleSource, monthlyTrend, recessions } from "./credit-context.js";
 import "./style.css";
-import { panoramaRows, referenceLabel } from "./panorama.js";
+import { panoramaRows, panoramaValue, referenceLabel } from "./panorama.js";
 import { laborPeriod, laborExport } from "./labor.js";
 import { readShare, shareHash, pageKeys } from "./share.js";
 import interpretations from "../../observatorio/interpretations.json" with { type: "json" };
@@ -16,6 +16,8 @@ import {
   colors,
   eventLabels,
   finite,
+  number,
+  amount,
   periodRows,
   rebase,
   compareBase100,
@@ -64,17 +66,8 @@ function transformLabels(code) {
 const state = readShare(location.hash).state,
   main = document.querySelector("main");
 let data, byCode, series, dates, signature, chartsPromise, qualityDate;
-const number = (value, digits = 2) =>
-  finite(value)
-    ? new Intl.NumberFormat("pt-BR", {
-        maximumFractionDigits: digits,
-        minimumFractionDigits: digits,
-      }).format(value)
-    : "—";
 const month = (value) =>
   value ? value.slice(5, 7) + "/" + value.slice(0, 4) : "—";
-const amount = (value, unit, digits = 2) =>
-  number(value, digits) + (unit.startsWith("%") ? "" : " ") + unit;
 const localTime = (value) =>
   value
     ? new Date(value).toLocaleString("pt-BR", {
@@ -575,7 +568,7 @@ function panorama() {
   const rows = panoramaRows(data.rows, data.catalog);
   const cards = el("div", {class:"kpis panorama-kpis"});
   for (const row of rows) {
-    const card = metric(row.label, finite(row.value) ? amount(row.value, row.unit, row.code === 3698 ? 4 : 2) : "Indisponível", referenceLabel(row.date,row.period));
+    const card = metric(row.label, panoramaValue(row), referenceLabel(row.date,row.period));
     card.append(el("p", {class:"note panorama-description"}, row.description), el("p", {class:"panorama-source"}, `${row.source} · SGS ${row.code}`));
     const links = el("div", {class:"panorama-links"});
     if (row.source_url) links.append(link("Consultar fonte", row.source_url));
@@ -1986,6 +1979,7 @@ async function load() {
   );
   return true;
 }
+document.body.classList.add("interactive");
 const themeButton = document.getElementById("theme-toggle");
 function syncThemeButton() {
   const dark = document.documentElement.dataset.theme === "dark";

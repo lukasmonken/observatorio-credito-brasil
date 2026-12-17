@@ -1,7 +1,10 @@
 import indicators from "../../observatorio/panorama.json" with { type: "json" };
-import { finite } from "./model.js";
+import { amount, finite } from "./model.js";
 import { laborPeriod } from "./labor.js";
 export { indicators };
+export function panoramaValue(row) {
+  return finite(row.value) ? amount(row.value, row.unit, row.code === 3698 ? 4 : 2) : "Indisponível";
+}
 export function panoramaRows(rows, catalog) {
   return indicators.map(item => {
     const latest = rows.filter(r => r.code === item.code && finite(r.original))

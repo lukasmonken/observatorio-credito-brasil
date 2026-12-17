@@ -652,6 +652,10 @@ header p { font-size: 14px; margin-top: 9px; }
 .panorama-source { font-size: 11px; margin: auto 0 10px; color: var(--muted); }
 .panorama-links { display: flex; gap: 10px 16px; flex-wrap: wrap; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; }
 .panorama-links a { text-underline-offset: 3px; }
+body:not(.interactive) :is(aside, #theme-toggle) { display: none; }
+body:not(.interactive) .workspace { margin: 0 auto; max-width: 1360px; }
+#public-summary h3.label { margin: 0; }
+#public-summary .panorama-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
 .chart-wrap { padding: 18px 16px 0; margin: 22px 0; }
 button, .button, input, select, [data-theme="dark"] button, [data-theme="dark"] .button, [data-theme="dark"] input, [data-theme="dark"] select { border-color: var(--border); background: var(--surface); color: var(--ink); border-radius: var(--radius-sm); min-height: 42px; }
 button, .button { font-size: 13px; font-weight: 550; transition: background .15s ease; }
