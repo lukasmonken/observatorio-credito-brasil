@@ -176,9 +176,17 @@ def test_dictionary_search_and_daily_series_metadata():
     metadata = app.dataframe[0].value.set_index("Campo")["Informação"]
     assert metadata["Periodicidade de origem"] == "Diária"
     assert metadata["Periodicidade no painel"] == "Mensal"
+    assert metadata["Produtor"] == "Banco Central do Brasil"
+    assert metadata["Distribuidor"] == "BCB/SGS"
     transforms = app.dataframe[1].value
     assert "Mudança mensal (p.p.)" in transforms["Transformação"].tolist()
     assert "Variação mensal (%)" not in transforms["Transformação"].tolist()
+    app.text_input(key="dictionary_search").set_value("22099").run()
+    assert not app.exception
+    quarterly = app.dataframe[0].value.set_index("Campo")["Informação"]
+    assert quarterly["Produtor"] == "IBGE"
+    assert "trimestre inteiro" in quarterly["Tratamento temporal"]
+    assert "º tri/" in quarterly["Período com valores na base"]
     app.text_input(key="dictionary_search").set_value("indicador inexistente xyz").run()
     assert not app.exception
     assert any("Nenhum indicador encontrado" in item.value for item in app.info)

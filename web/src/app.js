@@ -7,6 +7,7 @@ import "./style.css";
 import { panoramaRows, referenceLabel } from "./panorama.js";
 import { laborPeriod, laborExport } from "./labor.js";
 import { readShare, shareHash, pageKeys } from "./share.js";
+import interpretations from "../../observatorio/interpretations.json" with { type: "json" };
 import {
   compositionRows,
   monthNumber,
@@ -18,6 +19,8 @@ import {
   rebase,
   compareBase100,
   unit,
+  priceBaseMonth,
+  timeTreatment,
   lagPairs,
   pearson,
   compareCollections,
@@ -1702,25 +1705,10 @@ function methodology() {
     el("div", { class: "methodology" }, data.methodology),
   );
 }
-const interpretations = {
-  stock:
-    "Mede o saldo da carteira em uma data. Aumento do saldo não equivale ao volume de novos empréstimos do mês.",
-  flow: "Mede novas operações contratadas no mês. Dias úteis e sazonalidade afetam comparações mensais.",
-  rate: "Leia o nível na unidade indicada. De 10% para 12% significa +2 p.p.",
-  index:
-    "Mede evolução relativa da atividade. Não representa PIB em reais. O IBC-Br selecionado já tem ajuste sazonal.",
-  variation:
-    "O IPCA original é a inflação do mês. O acumulado em 12 meses compõe os fatores mensais; não soma as taxas.",
-};
 function dictionary() {
-  main.append(
-    note("Fichas do catálogo associado à base publicada."),
-    el(
-      "div",
-      { class: "filters" },
-      textInput("dictionary-search", "Buscar por nome ou código SGS"),
-    ),
-  );
+  const filters = el("div", { class: "filters dictionary-filters" },
+    textInput("dictionary-search", "Buscar por nome ou código SGS"));
+  main.append(filters);
   const query = state["dictionary-search"].toLocaleLowerCase("pt-BR"),
     matches = data.catalog.filter((s) =>
       `${s.code} ${s.name} ${s.official_name || ""}`
@@ -1729,25 +1717,23 @@ function dictionary() {
     );
   if (!matches.length) main.append(message("Nenhum indicador encontrado."));
   else {
-    main.append(
-      el(
-        "div",
-        { class: "filters" },
-        select(
-          "dictionary-code",
-          "Indicador",
-          matches.map((s) => [s.code, `${s.code} · ${s.name}`]),
-        ),
-      ),
-    );
+    filters.append(select("dictionary-code", "Indicador",
+      matches.map((s) => [s.code, `${s.code} · ${s.name}`])));
     const spec = byCode.get(Number(state["dictionary-code"])),
-      observed = series.get(spec.code).filter((r) => finite(r.original));
+      observed = series.get(spec.code).filter((r) => finite(r.original)),
+      rolling = spec.reference_period === "trimestre móvel",
+      period = spec.frequency === "Q" ? quarter : rolling ? laborPeriod : month,
+      base = priceBaseMonth(spec, data.manifest),
+      explanation = interpretations.by_code[spec.code] ?? interpretations.by_classification[spec.classification];
     main.append(
       el("h3", {}, spec.official_name || spec.name),
-      el("p", {}, spec.description || "Conceito não informado."),
+      el("p", { class: "indicator-reading" }, explanation || spec.description || "Consulte a fonte oficial."),
+      details("Conceito no catálogo", el("p", {}, spec.description || "Conceito não informado.")),
       table(
         [
-          ["Código SGS", spec.code],
+          ["Código SGS", String(spec.code)],
+          ["Produtor", spec.producer || "Não informado"],
+          ["Distribuidor", spec.distributor || "Não informado"],
           ["Unidade no painel", spec.unit],
           [
             "Unidade nos metadados oficiais",
@@ -1757,13 +1743,9 @@ function dictionary() {
             "Periodicidade de origem",
             spec.frequency === "Q" ? "Trimestral" : spec.frequency === "D" ? "Diária" : "Mensal",
           ],
-          ["Periodicidade no painel", spec.frequency === "Q" ? "Trimestral" : "Mensal"],
-          [
-            "Tratamento temporal",
-            spec.frequency === "D"
-              ? "Última observação de cada mês concluído; não é média mensal."
-              : "Referência mensal preservada, sem somar ou reponderar.",
-          ],
+          ["Periodicidade no painel", spec.frequency === "Q" ? "Trimestral" : rolling ? "Mensal · trimestre móvel" : "Mensal"],
+          ["Tratamento temporal", timeTreatment(spec)],
+          ...(base === "Não se aplica" ? [] : [["Mês-base dos valores reais", base === "Indisponível" ? base : month(base)]]),
           ["Categoria", spec.classification],
           ["Segmento", spec.segment],
           ["Modalidade", spec.modality],
@@ -1771,7 +1753,7 @@ function dictionary() {
           [
             "Período com valores na base",
             observed.length
-              ? month(observed[0].date) + " – " + month(observed.at(-1).date)
+              ? period(observed[0].date) + " a " + period(observed.at(-1).date)
               : "Sem valores válidos",
           ],
           [
@@ -1785,19 +1767,15 @@ function dictionary() {
         ],
       ),
       link("Consultar fonte oficial e metadados", spec.source_url),
-      note(
-        "Fonte: " + (spec.source || "Banco Central do Brasil / SGS"),
-      ),
-      el("h3", {}, "Como interpretar"),
-      el(
-        "p",
-        {},
-        interpretations[spec.measure_type] || "Consulte o conceito oficial.",
-      ),
+      el("h3", {}, "Limitações e comparabilidade"),
+      el("ul", { class: "indicator-limits" }, (spec.limitations || []).map((text) => el("li", {}, text))),
+      ...(spec.classification === "Inadimplência"
+        ? [link("Estudo do Banco Central sobre a mudança contábil de 2025", accountingChange.source)]
+        : []),
       el("h3", {}, "Transformações disponíveis"),
       table(
         spec.allowed_transforms.map((m) => ({
-          label: data.labels[m],
+          label: transformLabels(spec.code)[m],
           unit: unit(spec, m, data.manifest),
           formula: data.formulas[m],
         })),
@@ -1807,22 +1785,11 @@ function dictionary() {
           ["formula", "Cálculo e leitura"],
         ],
       ),
-      el("h3", {}, "Limitações e comparabilidade"),
-      el(
-        "ul",
-        {},
-        (spec.limitations || []).map((text) => el("li", {}, text)),
-      ),
-      note(
-        `Snapshot: ${data.manifest.snapshot_id} · Mês-base dos valores reais: ${data.manifest.price_base_month || "Indisponível"}`,
-      ),
+      note("Identificador da coleta · " + data.manifest.snapshot_id),
     );
   }
   main.append(
     methodology(),
-    note(
-      "A reconsulta de 18 meses descrita no catálogo refere-se ao modo incremental. O job diário atual coleta o período completo.",
-    ),
     el(
       "button",
       {
@@ -1995,7 +1962,7 @@ function render() {
     ? t?.rows?.length
       ? `Tesouro Nacional · RTN · Atualização da fonte em ${t.source_updated_at.slice(0, 10).split("-").reverse().join("/")} · Histórico de ${month(t.rows[0].date)} a ${month(t.rows.at(-1).date)}`
       : "Tesouro Nacional · RTN"
-    : `Fonte: Banco Central do Brasil · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
+    : `${page === "dictionary" ? "Distribuição pelo BCB/SGS" : "Fonte: Banco Central do Brasil"} · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
   main.append(el("h2", { id: "page-heading" }, pageTitle));
   if (page === "fiscal" || page === "credit") {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
@@ -2009,7 +1976,7 @@ function render() {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
         "aria-current": key === activeView ? "page" : null,
       }, label))));
-  } else if (page !== "overview") {
+  } else if (page !== "overview" && page !== "dictionary") {
     main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
   const exportSettings = details("Opções de exportação",
@@ -2017,7 +1984,7 @@ function render() {
     note("Excel em português: ponto e vírgula entre colunas, vírgula decimal e cabeçalhos em português. CSV para análise: vírgula entre colunas, ponto decimal e nomes de campos estáveis. Ambos preservam acentos, datas ISO e a precisão dos valores; células vazias indicam ausência."),
     note("CSV não guarda cores nem larguras de coluna. Para uma planilha formatada e identificadores como texto, baixe Excel no Explorador. Ao importar CSV, defina códigos e identificadores como texto para preservar zeros à esquerda."));
   exportSettings.className = "export-settings";
-  main.append(exportSettings);
+  if (page !== "dictionary") main.append(exportSettings);
   try {
     ({
       panorama,

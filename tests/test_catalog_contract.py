@@ -37,10 +37,29 @@ def test_origem_e_documentacao(spec):
     aviso = " ".join(limites).casefold()
     if spec.get("reference_period") == "trimestre móvel":
         assert "trimestre" in aviso and ("compartilh" in aviso or "sobrepo" in aviso)
-    if grupo == "Inadimplência":
-        assert "2025" in aviso and ("contáb" in aviso or "metodol" in aviso)
+    if spec["code"] in {21082, 21083, 21084}:
+        assert "janeiro de 2025" in aviso and "contáb" in aviso
+    else:
+        assert not ("2025" in aviso and "contáb" in aviso and "inadimplência" in aviso)
+    if "18 meses" in aviso:
+        assert not spec.get("refresh_full_history")
+        assert "incremental" in aviso and "coleta diária" in aviso
     if spec.get("credit_composition"):
         assert "modalidades" in aviso and ("seleção" in aviso or "parcial" in aviso)
+
+
+def test_fichas_tem_leitura_para_cada_indicador():
+    readings = json.loads((ROOT / "observatorio/interpretations.json").read_text())
+    mapped = readings["by_code"]
+    categories = readings["by_classification"]
+    for item in catalog():
+        reading = mapped.get(str(item["code"])) or categories.get(item["classification"])
+        assert reading and reading.strip(), item["code"]
+    assert "sem ajuste sazonal" in mapped["24363"]
+    assert "com ajuste sazonal" in mapped["24364"]
+    assert "milhares" in mapped["24379"]
+    assert "12 meses" in mapped["29037"]
+    assert "média móvel" in mapped["29034"]
 
 
 def test_unidade_e_transformacoes(spec):

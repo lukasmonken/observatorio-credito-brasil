@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { finite, unit } from "./model.js";
+import { finite, priceBaseMonth, timeTreatment, unit } from "./model.js";
 export async function excelFile(data, rows, spec, metric, period) {
   if (
     !rows.length ||
@@ -64,7 +64,7 @@ export async function excelFile(data, rows, spec, metric, period) {
     if (metric !== "original")
       value.push(r[metric] ?? null, unit(spec, metric, data.manifest));
     if (spec.frequency === "Q") value.push(`${Math.floor((Number(r.date.slice(5,7))-1)/3)+1}º tri/${r.date.slice(0,4)}`);
-    value.push(spec.source || "Banco Central do Brasil / SGS", spec.source_url, data.manifest.snapshot_id);
+    value.push(spec.source || "Não informada", spec.source_url, data.manifest.snapshot_id);
     return value;
   });
   const ws = sheet("Dados", headers, values);
@@ -90,20 +90,14 @@ export async function excelFile(data, rows, spec, metric, period) {
     ["Nome", spec.name],
     ["Nome oficial", spec.official_name || "Não informado"],
     ["Conceito", spec.description || "Não informado"],
-    [
-      "Fonte primária",
-      spec.source || "Banco Central do Brasil / SGS",
-    ],
+    ["Produtor", spec.producer || "Não informado"],
+    ["Distribuidor", spec.distributor || "Não informado"],
     ["Fonte oficial e metadados", spec.source_url],
     ["Unidade original", spec.unit],
+    ["Unidade nos metadados oficiais", spec.official_unit || "Não informada"],
     ["Periodicidade de origem", spec.frequency === "Q" ? "Trimestral" : spec.frequency === "D" ? "Diária" : "Mensal"],
     ["Periodicidade exportada", spec.reference_period === "trimestre móvel" ? "Mensal — trimestres móveis" : spec.frequency === "Q" ? "Trimestral" : "Mensal"],
-    [
-      "Tratamento temporal",
-      spec.frequency === "D"
-        ? "Última observação de cada mês concluído, sem média mensal."
-        : spec.frequency === "Q" ? "Data representa o início do trimestre; não há mensalização." : "Referência mensal preservada.",
-    ],
+    ["Tratamento temporal", timeTreatment(spec)],
     ["Categoria", spec.classification],
     ["Segmento", spec.segment],
     ["Modalidade", spec.modality || "Não informada"],
@@ -123,10 +117,7 @@ export async function excelFile(data, rows, spec, metric, period) {
         ? month(first.date)
         : "Não aplicável ou indisponível",
     ],
-    [
-      "Mês-base dos valores reais",
-      (spec.measure_type === "income_real" ? spec.income_price_base : data.manifest.price_base_month) || "Indisponível",
-    ],
+    ["Mês-base dos valores reais", priceBaseMonth(spec, data.manifest)],
     [
       "Valores ausentes",
       "Células vazias representam ausência; zero permanece zero. Nenhum dado foi imputado na exportação.",

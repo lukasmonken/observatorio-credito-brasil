@@ -19,7 +19,7 @@ from observatorio.labor import labor_period, labor_export
 from observatorio.config import ROOT
 from observatorio.inflation_detail import TABLES as INFLATION_TABLES, load_detail, location_label
 from observatorio.bulletin import build_bulletin
-from observatorio.excel import METRIC_FORMULAS as formulas, METRIC_LABELS as labels, build_excel
+from observatorio.excel import METRIC_FORMULAS as formulas, METRIC_LABELS as labels, build_excel, price_base_month, time_treatment
 from observatorio.monitoring import collection_health, read_status, source_freshness
 from observatorio.revisions import EVENT_LABELS, compare_collections, latest_changes, read_history
 from observatorio.snapshot import load_snapshot
@@ -1169,16 +1169,29 @@ elif page == "Dicionário e metodologia":
         )
         spec = by_code[code]
         st.markdown("#### " + spec.get("official_name", spec["name"]))
-        st.write(spec.get("description") or "Conceito não informado no catálogo.")
+        # O texto faz parte da aplicação, inclusive ao consultar uma base restaurada.
+        readings = json.loads((Path(__file__).resolve().parents[1] / "observatorio/interpretations.json").read_text())
+        reading = readings["by_code"].get(str(code)) or readings["by_classification"].get(spec["classification"])
+        st.write(reading or "Consulte a fonte oficial.")
+        with st.expander("Conceito no catálogo"):
+            st.write(spec.get("description") or "Conceito não informado no catálogo.")
         observed = df.loc[(df.code == code) & df.original.notna(), "date"]
-        period = f"{observed.min():%m/%Y} – {observed.max():%m/%Y}" if not observed.empty else "Sem valores válidos"
+        rolling = spec.get("reference_period") == "trimestre móvel"
+        def period_label(date):
+            if spec["frequency"] == "Q":
+                return f"{date.quarter}º tri/{date.year}"
+            return labor_period(date) if rolling else date.strftime("%m/%Y")
+        period = f"{period_label(observed.min())} a {period_label(observed.max())}" if not observed.empty else "Sem valores válidos"
+        base = price_base_month(spec, manifest)
         st.dataframe(pd.DataFrame([
             {"Campo": "Código SGS", "Informação": str(code)},
+            {"Campo": "Produtor", "Informação": spec.get("producer") or "Não informado"},
+            {"Campo": "Distribuidor", "Informação": spec.get("distributor") or "Não informado"},
             {"Campo": "Unidade no painel", "Informação": spec["unit"]},
             {"Campo": "Unidade nos metadados oficiais", "Informação": spec.get("official_unit", "Não informada")},
             {"Campo": "Periodicidade de origem", "Informação": {"D": "Diária", "M": "Mensal", "Q": "Trimestral"}.get(spec["frequency"], spec["frequency"])},
-            {"Campo": "Periodicidade no painel", "Informação": "Trimestral" if spec["frequency"] == "Q" else "Mensal"},
-            {"Campo": "Tratamento temporal", "Informação": "Última observação de cada mês concluído; não é média mensal." if spec["frequency"] == "D" else "Referência mensal preservada, sem somar ou reponderar."},
+            {"Campo": "Periodicidade no painel", "Informação": "Trimestral" if spec["frequency"] == "Q" else "Mensal · trimestre móvel" if rolling else "Mensal"},
+            {"Campo": "Tratamento temporal", "Informação": time_treatment(spec)},
             {"Campo": "Categoria", "Informação": spec["classification"]},
             {"Campo": "Segmento", "Informação": spec["segment"]},
             {"Campo": "Modalidade", "Informação": spec.get("modality", "Não informada")},
@@ -1187,16 +1200,8 @@ elif page == "Dicionário e metodologia":
             {"Campo": "Metadados conferidos em", "Informação": spec.get("metadata_verified_at", "Não informado")},
         ]), hide_index=True, width="stretch")
         st.markdown(f"[Consultar fonte oficial e metadados]({spec['source_url']})")
-        st.caption("Fonte: " + by_code[code].get("source", "Banco Central do Brasil / SGS"))
-        st.markdown("#### Como interpretar")
-        interpretations = {
-            "stock": "Mede o saldo da carteira em uma data. Aumento do saldo não equivale ao volume de novos empréstimos do mês.",
-            "flow": "Mede novas operações contratadas no mês. Não representa o saldo em aberto. Dias úteis e sazonalidade afetam comparações mensais.",
-            "rate": "Leia o nível na unidade indicada. Mudanças são expressas em pontos percentuais: de 10% para 12% significa +2 p.p.",
-            "index": "Mede evolução relativa da atividade. Não representa PIB em reais. A série IBC-Br selecionada já tem ajuste sazonal.",
-            "variation": "O IPCA original é a inflação do mês. O acumulado em 12 meses compõe os fatores mensais; não soma as taxas.",
-        }
-        st.write(interpretations.get(spec.get("measure_type"), "Consulte o conceito oficial e a unidade da série."))
+        if base != "Não se aplica":
+            st.caption(f"Mês-base dos valores reais · {base}")
         st.markdown("#### Transformações disponíveis")
         st.dataframe(pd.DataFrame([
             {"Transformação": labels[m], "Unidade": unit_for(code, m), "Cálculo e leitura": formulas[m]}
@@ -1205,8 +1210,7 @@ elif page == "Dicionário e metodologia":
         st.markdown("#### Limitações e comparabilidade")
         for limitation in spec.get("limitations", []):
             st.write("• " + limitation)
-        st.caption("A observação do catálogo sobre reconsulta de 18 meses se refere ao modo incremental. O job diário atual faz coleta completa do período configurado. A data da coleta não é a data de publicação original do Bacen.")
-        st.caption(f"Snapshot: {manifest['snapshot_id']} · Mês-base dos valores reais: {manifest.get('price_base_month') or 'Indisponível'}")
+        st.caption(f"Identificador da coleta · {manifest['snapshot_id']}")
     with st.expander("Metodologia econômica completa", expanded=False):
         st.markdown((ROOT / "docs/metodologia.md").read_text())
     st.download_button(
