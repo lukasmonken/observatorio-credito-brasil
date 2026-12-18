@@ -18,6 +18,13 @@ test('Publicação carrega dados e renderiza gráficos no navegador',async({page
   await expect(page.locator('.overview-chart .scatterlayer .trace')).toHaveCount(2);
   await expect(page.locator('.overview-chart .scatterlayer .trace').first()).toBeVisible();
   await expect(page.locator('main .error')).toHaveCount(0);
+  if (process.env.GITHUB_EVENT_NAME !== 'push') {
+    await menu.getByRole('link',{name:'Instituições financeiras',exact:true}).click();
+    await expect(page.locator('.ifdata-cards .value')).toHaveCount(3,{timeout:30000});
+    await expect(page.locator('#ifdata-date')).toBeVisible();
+    await expect(page.locator('.ifdata-chart .scatterlayer .trace').first()).toBeVisible();
+    await expect(page.locator('main .error')).toHaveCount(0);
+  }
   await menu.getByRole('link',{name:'Juros e crédito',exact:true}).click();
   await page.locator('#credit-view').selectOption('combined');
   await expect.poll(()=>page.locator('.js-plotly-plot').evaluateAll(nodes=>nodes[0]?.data?.length||0)).toBe(3);

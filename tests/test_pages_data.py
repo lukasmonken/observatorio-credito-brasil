@@ -41,6 +41,20 @@ def test_public_package_preserves_values_and_integrity(source):
     assert set(p.name for p in (source / 'output').iterdir()) == {'site.json', config['data'], config['parquet']['file']}
 
 
+def test_ifdata_is_checked_and_loaded_separately(source):
+    from observatorio.ifdata import TARGET
+    (source / TARGET).parent.mkdir()
+    shutil.copyfile(ROOT / TARGET, source / TARGET)
+    output = source / "output"
+    result = build_data(source, output)
+    config = json.loads((output / "site.json").read_text())
+    assert result["ifdata_file"] == config["ifdata"]
+    assert "rows" not in config["ifdata"]
+    raw = (output / config["ifdata"]["file"]).read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == config["ifdata"]["sha256"]
+    assert json.loads(raw) == json.loads((source / TARGET).read_bytes())
+
+
 def test_public_parquet_matches_json(source):
     output = source / "output"
     payload = build_data(source, output)

@@ -9,6 +9,7 @@ const pages = [
   "fiscal",
   "credit",
   "composition",
+  "ifdata",
   "comparison",
   "family",
   "explorer",

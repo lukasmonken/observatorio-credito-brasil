@@ -21,6 +21,7 @@ from observatorio.revisions import read_history
 from observatorio.snapshot import load_snapshot
 from observatorio.treasury import load_treasury
 from observatorio.inflation_detail import TABLES, load_detail
+from observatorio.ifdata import TARGET as IFDATA_FILE, load_ifdata
 
 
 def write_parquet(output, payload, metrics):
@@ -99,6 +100,13 @@ def build_data(root, output):
     payload["regional_labor"] = json.loads(regional_file.read_text()) if regional_file.exists() else []
     inflation_files = {}
     output.mkdir(parents=True, exist_ok=True)
+    if (root / IFDATA_FILE).exists():
+        institutions = load_ifdata(root)
+        encoded = json.dumps(institutions, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        digest = hashlib.sha256(encoded).hexdigest()
+        name = f"ifdata-{digest[:16]}.json"
+        (output / name).write_bytes(encoded)
+        payload["ifdata_file"] = {"file": name, "sha256": digest, "collected_at": institutions["collected_at"]}
     for table in TABLES:
         if not (root / "data/inflation" / f"{table}.json").exists():
             continue
@@ -114,7 +122,12 @@ def build_data(root, output):
     output.mkdir(parents=True, exist_ok=True)
     filename = f"data-{hashlib.sha256(content).hexdigest()[:16]}.json"
     (output / filename).write_bytes(content)
-    (output / "site.json").write_text(json.dumps({"schema_version": 1, "built_at": datetime.now(timezone.utc).isoformat(), "data": filename, "parquet": payload["parquet"], "inflation": list(inflation_files.values()), "sha256": hashlib.sha256(content).hexdigest(), "snapshot_id": manifest["snapshot_id"]}))
+    (output / "site.json").write_text(json.dumps({
+        "schema_version": 1, "built_at": datetime.now(timezone.utc).isoformat(), "data": filename,
+        "parquet": payload["parquet"], "inflation": list(inflation_files.values()),
+        "ifdata": payload.get("ifdata_file"), "sha256": hashlib.sha256(content).hexdigest(),
+        "snapshot_id": manifest["snapshot_id"],
+    }))
     return payload
 
 
