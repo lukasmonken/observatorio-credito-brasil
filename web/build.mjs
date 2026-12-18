@@ -50,12 +50,44 @@ const details = summary.map(row => {
 }).join("\n");
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
+// O pacote pronto do ExcelJS incorpora seu próprio uuid, fora do lockfile.
+// Isolar os adaptadores para que só sejam carregados ao baixar o Excel.
+const excel = await build({
+  absWorkingDir: root,
+  entryPoints: ["exceljs/lib/exceljs.bare.js"],
+  outfile: "generated/exceljs.cjs",
+  bundle: true,
+  format: "cjs",
+  platform: "browser",
+  metafile: true,
+  target: ["es2022"],
+  legalComments: "inline",
+  inject: ["./excel-globals.js"],
+  plugins: [{
+    name: "exceljs-xlsx",
+    setup(builder) {
+      // XLSX em memória, sem arquivos ou senhas. O CSV é gerado por model.js.
+      builder.onResolve({ filter: /^(fs|crypto|fast-csv)$/ }, ({ path, importer }) => {
+        if (/[/\\]exceljs[/\\]lib[/\\]/.test(importer))
+          return { path, namespace: "exceljs-unused" };
+      });
+      builder.onLoad({ filter: /.*/, namespace: "exceljs-unused" }, () => ({
+        contents: "module.exports = {};",
+      }));
+    },
+  }],
+});
+const inputs = Object.keys(excel.metafile.inputs);
+if (!inputs.some(file => file.includes("/uuid/dist/")) ||
+    inputs.some(file => /node_modules\/(exceljs\/dist|glob|unzipper)\//.test(file)))
+  throw new Error("O ExcelJS deve usar o uuid instalado e excluir os módulos de arquivos do Node.");
 const result = await build({
   absWorkingDir: root,
   entryPoints: ["src/app.js"],
   outdir: "dist/assets",
   entryNames: "[name]-[hash]",
   chunkNames: "[name]-[hash]",
+  alias: { exceljs: "./generated/exceljs.cjs" },
   bundle: true,
   splitting: true,
   format: "esm",

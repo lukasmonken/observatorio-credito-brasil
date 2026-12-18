@@ -145,6 +145,6 @@ Em **Juros e crédito**, o painel compara o volume mensal original, a média por
 
 Em **Juros e crédito**, o Observatório combina as projeções do Focus para a Selic por reunião do Copom e o IPCA mensal nos mesmos 12 meses completos. A série começa em janeiro de 2010 e identifica os cenários com datas de reunião estimadas. A coleta é automática pelo GitHub Actions. [Metodologia e exemplo](juro-real-focus.md)
 
-## Dependências — acompanhamento
+## Exportações — atualização do ExcelJS (18/12/2026)
 
-Pendente: atualizar a dependência uuid do ExcelJS e validar exportações, conforme [risco e critérios registrados](encerramento-qualidade.md#riscos-e-tarefas-que-permanecem-abertas).
+O ExcelJS 4.4.0 usa `uuid` 11.1.1 nos testes e no navegador. A validação cobre Excel, CSV, PNG e SVG. [Procedimento e avisos restantes do Node](github-pages.md#dependências-da-exportação-excel)

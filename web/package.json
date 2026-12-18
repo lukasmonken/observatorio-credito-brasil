@@ -9,8 +9,16 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "buffer": "6.0.3",
+    "events": "3.3.0",
     "exceljs": "4.4.0",
-    "plotly.js-basic-dist-min": "4.3.1"
+    "plotly.js-basic-dist-min": "4.3.1",
+    "process": "0.11.10"
+  },
+  "overrides": {
+    "exceljs@4.4.0": {
+      "uuid": "11.1.1"
+    }
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

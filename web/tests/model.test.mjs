@@ -275,6 +275,21 @@ test("CSV preserva decimais e protege fórmulas", () => {
   assert.match(result, /"-1.2","0",""/);
 });
 
+test("ExcelJS gera um UUID v4 para a formatação condicional estendida", async () => {
+  const { default: ExcelJS } = await import("exceljs");
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet("Teste");
+  sheet.addRows([[1], [2], [3]]);
+  const rule = {
+    type: "iconSet",
+    iconSet: "3Stars",
+    cfvo: [0, 33, 67].map(value => ({ type: "percent", value })),
+  };
+  sheet.addConditionalFormatting({ ref: "A1:A3", rules: [rule] });
+  await book.xlsx.writeBuffer();
+  assert.match(rule.x14Id, /^\{[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}\}$/i);
+});
+
 test("Excel mantém zero, ausência e texto sem fórmulas executáveis", async () => {
   const { excelFile } = await import("../src/excel.js"),
     { default: ExcelJS } = await import("exceljs");

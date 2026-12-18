@@ -41,6 +41,8 @@ O Streamlit não tem mais hospedagem pública. Sua suíte local continua protege
 
 ## Riscos e tarefas que permanecem abertas
 
+**Atualização de 18/12/2026.** O item ExcelJS/uuid descrito na revisão de 03/12 foi resolvido com `uuid` 11.1.1. A [documentação da exportação](github-pages.md#dependências-da-exportação-excel) registra a verificação e os avisos restantes do Node. Os resultados abaixo refletem a auditoria original.
+
 - **Dependência ExcelJS/uuid:** [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq), reportado para uuid anterior a 11.1.1. O aviso descreve v3/v5/v6 com buffer fornecido. O uso encontrado em `exceljs/lib/xlsx/xform/sheet/cf-ext/cf-rule-ext-xform.js` chama v4 sem buffer. Não foi demonstrado caminho vulnerável no uso atual. O relatório conta ExcelJS e uuid separadamente, mas trata-se da mesma causa. Não executar `npm audit fix --force`: a sugestão observada é downgrade para ExcelJS 3.4.0. [Tarefa de atualização e validação das exportações](https://app.todoist.com/app/task/6j6r6RR6F2H5v33c).
 - Resumo sem JavaScript/prévias sociais, calendário oficial, ampliação de paridade, revisão continuada de fontes/unidades e auditorias recorrentes mantêm tarefas próprias. Encerrar este ciclo não conclui essas expansões.
 - Não houve reconciliação externa de todas as observações, teste de carga, pentest, teste em aparelho físico nem nova publicação nesta revisão. Simulações de falha não provam disponibilidade futura das APIs.
