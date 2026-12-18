@@ -1,0 +1,33 @@
+consulta,pacote,versao,aviso,versao_corrigida_informada,referencia
+pip-audit,filelock,4.2.4,CVE-2026-144333,4.3.0,https://github.com/advisories/GHSA-f65c-c2qh-wf3m
+pip-audit,filelock,4.2.4,CVE-2026-144334,4.3.0,https://github.com/advisories/GHSA-fmp2-7mgr-gp5h
+pip-audit,filelock,4.2.4,CVE-2026-144335,4.3.0,https://github.com/advisories/GHSA-cx2x-xp53-fq3w
+pip-audit,filelock,4.2.4,CVE-2026-144336,4.3.0,https://github.com/advisories/GHSA-qg3h-xpfc-449f
+pip-audit,filelock,4.2.4,CVE-2026-144338,4.3.0,https://github.com/advisories/GHSA-5qxg-3g64-7g62
+pip-audit,filelock,4.2.4,CVE-2026-144339,4.3.0,https://github.com/advisories/GHSA-57mc-wxv7-332q
+pip-audit,filelock,4.2.4,CVE-2026-144340,4.3.0,https://github.com/advisories/GHSA-c7vg-7rqj-fjhq
+pip-audit,filelock,4.2.4,CVE-2026-144342,4.3.0,https://github.com/advisories/GHSA-jcqr-c9r9-vgjh
+pip-audit,filelock,4.2.4,CVE-2026-144349,4.3.0,https://github.com/advisories/GHSA-jcf5-mpj4-xfg8
+pip-audit,filelock,4.2.4,CVE-2026-144350,4.3.0,https://github.com/advisories/GHSA-gvhc-qmqx-22pq
+pip-audit,filelock,4.2.4,CVE-2026-144351,4.3.0,https://github.com/advisories/GHSA-69rv-9gxw-r2jh
+pip-audit,filelock,4.2.4,CVE-2026-144352,4.3.0,https://github.com/advisories/GHSA-v72p-9mx4-gh3c
+pip-audit,filelock,4.2.4,CVE-2026-144353,4.3.0,https://github.com/advisories/GHSA-hjx8-83j4-9x3q
+pip-audit,filelock,4.2.4,CVE-2026-144381,4.3.0,https://github.com/advisories/GHSA-gqj6-5294-r46r
+pip-audit,filelock,4.2.4,CVE-2026-144382,4.3.0,https://github.com/advisories/GHSA-7mx6-8qvh-pvc4
+pip-audit,filelock,4.2.4,CVE-2026-144383,4.3.0,https://github.com/advisories/GHSA-8gxc-gmm5-cjc4
+pip-audit,filelock,4.2.4,CVE-2026-144384,4.3.0,https://github.com/advisories/GHSA-h4mc-mqxc-5vrm
+pip-audit,filelock,4.2.4,CVE-2026-144385,4.3.0,https://github.com/advisories/GHSA-vggp-mrgc-7g8j
+pip-audit,filelock,4.2.4,CVE-2026-144386,4.3.0,https://github.com/advisories/GHSA-x3f4-g3q6-f985
+pip-audit,filelock,4.2.4,CVE-2026-144387,4.3.0,https://github.com/advisories/GHSA-j77v-qg7h-37qr
+pip-audit,filelock,4.2.4,CVE-2026-144388,4.3.0,https://github.com/advisories/GHSA-8f2v-28m2-26xx
+pip-audit,filelock,4.2.4,CVE-2026-144389,4.3.0,https://github.com/advisories/GHSA-6hxh-7x44-pwfg
+pip-audit,filelock,4.2.4,CVE-2026-144391,4.3.0,https://github.com/advisories/GHSA-q5j8-xrw5-8mhf
+pip-audit,filelock,4.2.4,CVE-2026-144392,4.3.0,https://github.com/advisories/GHSA-f37p-fqrx-f498
+pip-audit,filelock,4.2.4,CVE-2026-144393,4.3.0,https://github.com/advisories/GHSA-jw9g-h6rh-jp8v
+pip-audit,filelock,4.2.4,CVE-2026-144394,4.3.0,https://github.com/advisories/GHSA-fff3-xpx8-wvvv
+pip-audit,filelock,4.2.4,CVE-2026-144395,4.3.0,https://github.com/advisories/GHSA-22wc-j8c9-7gxg
+pip-audit,filelock,4.2.4,CVE-2026-144403,4.3.0,https://github.com/advisories/GHSA-6w8w-m5rc-xhvp
+pip-audit,filelock,4.2.4,CVE-2026-144404,4.3.0,https://github.com/advisories/GHSA-qhq2-c99f-cqjv
+pip-audit,filelock,4.2.4,CVE-2026-144405,4.2.12,https://github.com/advisories/GHSA-386w-3w6q-9c53
+npm audit,glob,7.2.3,GHSA-c6wh-w8c3-cv3g,14.0.6,https://github.com/advisories/GHSA-c6wh-w8c3-cv3g
+npm audit,unzipper,0.10.14,GHSA-2756-j7rr-9464,0.12.5,https://github.com/advisories/GHSA-2756-j7rr-9464

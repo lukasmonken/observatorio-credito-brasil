@@ -148,3 +148,14 @@ Em **Juros e crédito**, o Observatório combina as projeções do Focus para a 
 ## Exportações — atualização do ExcelJS (18/12/2026)
 
 O ExcelJS 4.4.0 usa `uuid` 11.1.1 nos testes e no navegador. A validação cobre Excel, CSV, PNG e SVG. [Procedimento e avisos restantes do Node](github-pages.md#dependências-da-exportação-excel)
+
+## Auditoria de 18/12/2026 — revisão concluída
+
+A [avaliação com evidências e critérios de encerramento](auditoria-2026-12-18.md) identificou quatro ações para acompanhar em separado.
+
+1. Cobrir as bases complementares no backup externo e comprovar a restauração integral do Pages.
+2. Conferir a próxima coleta das quatro séries do setor externo com as diferenças registradas em 18/12.
+3. Atualizar `filelock` após validar a versão candidata na suíte completa.
+4. Preservar a abertura de **Detalhes técnicos** na transição para a página interativa.
+
+A paridade dos cálculos do Focus entra na revisão de consistência entre ambientes. Os avisos transitivos do ExcelJS continuam documentados para reavaliação na próxima atualização da biblioteca.

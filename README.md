@@ -63,11 +63,11 @@ python -m coverage run -m pytest -q
 python -m coverage report
 ```
 
-O workflow **Verificar aplicação** usa um PostgreSQL descartável para o teste de integração. Em execução local, esse teste usa `TEST_DATABASE_URL`. O histórico de verificações anteriores está na [auditoria técnica](docs/auditoria.md).
+O workflow **Verificar aplicação** usa um PostgreSQL descartável para o teste de integração. Em execução local, esse teste usa `TEST_DATABASE_URL`. A [auditoria de 18/12/2026](docs/auditoria-2026-12-18.md) registra a conferência das 78 séries, o ensaio de recuperação do site e os riscos com critérios de encerramento.
 
 ## Validação conjunta da interface e dos dados
 
-A [revisão de qualidade de 03/12/2026](docs/encerramento-qualidade.md) relaciona os sete achados corrigidos, testes, referência e pendências. A auditoria de outubro permanece como registro histórico.
+A [revisão de qualidade de 03/12/2026](docs/encerramento-qualidade.md) relaciona os sete achados corrigidos naquele ciclo. A [auditoria de outubro](docs/auditoria.md) permanece como registro histórico.
 
 Depois de instalar os requisitos Python de atualização e desenvolvimento, use Node 22 atualizado e execute, na raiz:
 
