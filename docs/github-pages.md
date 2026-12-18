@@ -79,8 +79,16 @@ Ativar Pages exige administração do repositório. Se `configure-pages` retorna
 - Os arquivos são públicos e servidos pelo GitHub. Não adicione dados privados ao snapshot.
 - Indisponibilidade geral do GitHub também pode afetar publicação e monitoramento; o backup externo existente continua necessário.
 - GitHub Actions pode atrasar agendamentos. A frequência diária não muda a periodicidade econômica das séries.
-- O frontend usa Plotly basic e o bundle de navegador do ExcelJS. `npm audit` apontou avisos moderados nas dependências transitivas de ferramentas Node do ExcelJS (glob/minimatch e uuid); glob/minimatch pertencem ao writer de streams Node, que não faz parte da interface de navegador. O aviso de uuid afeta v3/v5/v6 com buffer; o ExcelJS referencia v4 na formatação condicional, recurso que esta exportação não utiliza. O build não recebe padrões glob enviados por usuários. Não foram aplicados overrides de versões principais incompatíveis. Reavaliar ao atualizar ExcelJS; não interpretar os testes como certificação de segurança.
+- O frontend usa Plotly basic e carrega o ExcelJS sob demanda. A exportação XLSX funciona em memória. O CSV é produzido por `web/src/model.js`.
 - Streamlit e Pages compartilham os dados e fórmulas Python, mas têm camadas de apresentação distintas. Os novos recursos públicos são implementados no Pages. Mudanças nas fórmulas compartilhadas devem preservar os testes de equivalência.
+
+## Dependências da exportação Excel
+
+O ExcelJS 4.4.0 distribui um arquivo de navegador que já contém uma cópia antiga de `uuid`. Para usar a [versão corrigida](https://github.com/advisories/GHSA-w5hq-g745-h8pq), `web/package.json` fixa `uuid` 11.1.1 somente para o ExcelJS e `web/build.mjs` compila a entrada `exceljs/lib/exceljs.bare.js`. O arquivo intermediário `web/generated/exceljs.cjs` fica fora da publicação. Os adaptadores de `Buffer`, eventos e `process` ficam no módulo de Excel. A exportação dispensa acesso a arquivos locais, proteção por senha e o leitor de CSV do ExcelJS.
+
+Em 18/12/2026, `npm audit` e `npm audit --omit=dev` deixaram de apontar o aviso de `uuid`. Restaram sete entradas relacionadas a dois avisos em dependências do Node, [glob](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) e [unzipper](https://github.com/advisories/GHSA-2756-j7rr-9464). O build rejeita ambos no módulo Excel. As correções estão fora das faixas declaradas pelos pacotes que os utilizam. A [revisão de auditoria](https://app.todoist.com/app/task/6hxR57JCfG6298pc) acompanha essa pendência.
+
+Ao trocar o ExcelJS, reavaliar o ajuste de versão e a entrada de navegador. Repetir a instalação limpa, a auditoria, o teste de UUID v4 com formatação condicional e os testes de Excel, CSV, PNG e SVG.
 
 ## Monitoramento da publicação
 
