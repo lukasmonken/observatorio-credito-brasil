@@ -14,7 +14,13 @@ if (!/^data-[a-f0-9]{16}\.json$/.test(config.data))
 const source = await readFile(path.join(root, "generated", config.data));
 if (createHash("sha256").update(source).digest("hex") !== config.sha256)
   throw new Error("O conteúdo do JSON não corresponde ao manifesto.");
-const { rows, catalog, manifest } = JSON.parse(source);
+const { rows, catalog, manifest, ifdata_file: institutions } = JSON.parse(source);
+if (!institutions || !/^ifdata-[a-f0-9]{16}\.json$/.test(institutions.file) ||
+    config.ifdata?.file !== institutions.file || config.ifdata.sha256 !== institutions.sha256)
+  throw new Error("Identificação inválida da base IFData");
+const ifdata = await readFile(path.join(root, "generated", institutions.file));
+if (createHash("sha256").update(ifdata).digest("hex") !== institutions.sha256)
+  throw new Error("Integridade inválida da base IFData");
 if (manifest.snapshot_id !== config.snapshot_id || rows.length !== manifest.rows)
   throw new Error("A coleta do resumo não corresponde à base publicada.");
 const asOf = manifest.as_of.slice(0, 10);
@@ -76,6 +82,7 @@ const html = (await readFile(path.join(root, "index.html"), "utf8"))
 await writeFile(path.join(dist, "index.html"), html);
 await copyFile(path.join(root, "panorama.png"), path.join(dist, "panorama.png"));
 await writeFile(path.join(dist, config.data), source);
+await writeFile(path.join(dist, institutions.file), ifdata);
 await writeFile(path.join(dist, ".nojekyll"), "");
 if (!/^series-[a-f0-9]{16}\.parquet$/.test(config.parquet.file))
   throw new Error("Nome de arquivo Parquet inválido");

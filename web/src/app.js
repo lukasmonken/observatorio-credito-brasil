@@ -1,4 +1,5 @@
 import { renderInflationDetail } from "./inflation-detail.js";
+import { renderIfdata } from "./ifdata.js";
 import { renderTreasury } from "./treasury.js";
 import { renderConcessions } from "./concessions.js";
 import { renderRelations } from "./relations.js";
@@ -37,6 +38,7 @@ const pages = [
   ["overview", "Visão geral"],
   ["credit", "Juros e crédito"],
   ["composition", "Composição do crédito"],
+  ["ifdata", "Instituições financeiras"],
   ["inflation", "Inflação detalhada"],
   ["labor", "Trabalho e renda"],
   ["external", "Setor externo e câmbio"],
@@ -1773,6 +1775,49 @@ function quality() {
     ),
   );
 }
+// O histórico das instituições é independente do SGS e só é baixado ao abrir a página.
+let institutions;
+async function loadInstitutions(file) {
+  if (!/^[a-f0-9]{64}$/.test(file.sha256) || file.file !== "ifdata-" + file.sha256.slice(0, 16) + ".json")
+    throw new Error("Arquivo IFData inválido");
+  const response = await fetch(file.file);
+  if (!response.ok) throw new Error("Arquivo IFData indisponível");
+  const bytes = await response.arrayBuffer();
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+    .map(x => x.toString(16).padStart(2, "0")).join("");
+  if (hash !== file.sha256) throw new Error("Falha de integridade do IFData");
+  const payload = JSON.parse(new TextDecoder().decode(bytes));
+  if (payload.schema_version !== 1 || payload.collected_at !== file.collected_at || !payload.rows?.length)
+    throw new Error("Dados do IFData inválidos");
+  return { ...payload, rows: payload.rows.map(values =>
+    Object.fromEntries(payload.columns.map((key, i) => [key, values[i]]))) };
+}
+function ifdata() {
+  const file = data.ifdata_file;
+  if (!file) {
+    main.append(message("O IFData ainda não está disponível nesta versão."));
+    return;
+  }
+  if (institutions?.hash !== file.sha256)
+    institutions = { hash: file.sha256, pending: loadInstitutions(file) };
+  const current = institutions;
+  if (current.result) {
+    renderIfdata(main, current.result, { el, state, select, note, message, month, number, details,
+      charts, table, download, link, render });
+    return;
+  }
+  const loading = message("Carregando as instituições financeiras…");
+  main.append(loading);
+  current.pending.then(result => {
+    current.result = result;
+    if (loading.isConnected && institutions === current) render();
+  }).catch(() => {
+    if (institutions === current) institutions = null;
+    if (loading.isConnected) loading.replaceWith(
+      message("Não foi possível validar a base do IFData.", "error"),
+      el("button", { type: "button", onclick: render }, "Tentar novamente"));
+  });
+}
 function render() {
   if (!data) return;
   const page = currentPage();
@@ -1798,7 +1843,11 @@ function render() {
   const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
   const isFocus = page === "credit" && state["credit-view"] === "focus";
   const t = data.treasury;
-  document.getElementById("metadata").textContent = page === "overview" ? "" : isFocus
+  document.getElementById("metadata").textContent = page === "overview" ? ""
+    : page === "ifdata" ? (data.ifdata_file
+      ? "Banco Central · IFData · Coleta em " + localTime(data.ifdata_file.collected_at) + " (Brasília)"
+      : "Banco Central · IFData")
+    : isFocus
     ? data.focus?.rows?.length
       ? `Pesquisa Focus · BCB · Coleta em ${localTime(data.focus.collected_at)} · Histórico de ${month(data.focus.rows[0].date)} a ${month(data.focus.rows.at(-1).date)}`
       : "Pesquisa Focus · BCB"
@@ -1820,7 +1869,7 @@ function render() {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
         "aria-current": key === activeView ? "page" : null,
       }, label))));
-  } else if (!["overview", "relations", "dictionary"].includes(page)) {
+  } else if (!["overview", "relations", "dictionary", "ifdata"].includes(page)) {
     main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
   const exportSettings = details(page === "overview" ? "Exportar" : "Opções de exportação",
@@ -1840,6 +1889,7 @@ function render() {
       comparison,
       credit,
       composition,
+      ifdata,
       family,
       explorer,
       relations,
@@ -1898,7 +1948,7 @@ function updateHealth() {
   const [status, text] = health(data.monitoring, data.manifest),
     box = document.getElementById("health");
   box.replaceChildren();
-  if (currentPage() === "fiscal" && state["fiscal-view"] === "tesouro") return;
+  if (currentPage() === "ifdata" || (currentPage() === "fiscal" && state["fiscal-view"] === "tesouro")) return;
   if (currentPage() === "credit" && state["credit-view"] === "focus") {
     const latest = data.focus?.rows?.at(-1)?.survey_date;
     if (latest && Date.now() - Date.parse(latest) > 15 * 86400000)

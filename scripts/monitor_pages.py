@@ -44,7 +44,7 @@ class Assets(HTMLParser):
 
 def fetch(session, relative):
     # All destinations are fixed or validated relative filenames; never send credentials.
-    if relative and not re.fullmatch(r'(?:assets/[A-Za-z0-9_-]+\.(?:js|css)|site\.json|(?:data|inflation)-[a-f0-9]{16}\.json|series-[a-f0-9]{16}\.parquet)', relative):
+    if relative and not re.fullmatch(r'(?:assets/[A-Za-z0-9_-]+\.(?:js|css)|site\.json|(?:data|inflation|ifdata)-[a-f0-9]{16}\.json|series-[a-f0-9]{16}\.parquet)', relative):
         raise CheckError('Caminho público inválido.')
     with session.get(urljoin(SITE, relative), timeout=(10, 30), allow_redirects=False,
                      stream=True, headers={'Cache-Control': 'no-cache'}) as response:
@@ -123,6 +123,10 @@ def inspect_site(session, expected, now):
     if config.get('parquet') != data.get('parquet'):
         raise CheckError('Descritores Parquet divergentes entre a base e o ponteiro.')
     check_download(session, config.get('parquet'), 'series', 'parquet')
+    if config.get('ifdata') != data.get('ifdata_file'):
+        raise CheckError('Descritores do IFData divergentes entre a base e o ponteiro.')
+    if config.get('ifdata') is not None:
+        check_download(session, config['ifdata'], 'ifdata', 'json')
     inflation = data.get('inflation_files')
     published = config.get('inflation')
     if not isinstance(inflation, dict) or not isinstance(published, list):

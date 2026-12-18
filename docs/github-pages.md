@@ -5,10 +5,12 @@ O GitHub Pages abre o painel na **Visão geral**. Python continua responsável p
 ## Arquitetura
 
 1. As coletas do catálogo principal e da inflação detalhada do IBGE validam os dados e abrem propostas automáticas de atualização na `main`. O GitHub exige as verificações `test` e `build` antes de integrá-las.
-2. `Publicar dashboard no GitHub Pages` é acionado ao término de cada coleta, inclusive após falha. Nessa execução, lê a versão atual da `main` para refletir os últimos dados validados e o estado operacional disponível.
-3. `scripts/build_pages_data.py` gera o manifesto público, o JSON principal, as tabelas de inflação disponíveis e o Parquet das séries. Os descritores incluem o checksum SHA-256 dos arquivos.
+2. `Publicar dashboard no GitHub Pages` roda ao término das coletas do catálogo principal, inflação e desocupação regional, inclusive após falha. A publicação de novos dados do IFData ocorre quando a atualização validada chega à `main`.
+3. `scripts/build_pages_data.py` gera o manifesto público, o JSON principal, os arquivos separados de inflação e IFData e o Parquet das séries. Os descritores incluem o checksum SHA-256 dos arquivos.
 4. `web/build.mjs` confere o SHA-256 do JSON e grava no HTML os cartões da Visão geral, suas referências, fontes e a data da coleta. O resumo usa as mesmas funções de cálculo e formatação do painel interativo. Sem JavaScript, é possível ler os cartões, abrir **Detalhes técnicos** e baixar o JSON. Gráficos e Excel são carregados sob demanda. Não há consulta ao Bacen quando alguém abre ou filtra a página.
 5. O deploy depende de testes de cálculo e navegador. Uma falha no build mantém a publicação anterior.
+
+O navegador baixa a base trimestral do [IFData](ifdata.md) apenas ao abrir **Instituições financeiras** (`#ifdata`) e verifica seu SHA-256. O arquivo tem data de coleta própria e fica fora das contagens de séries e observações do catálogo principal.
 
 Os links com filtros usam o fragmento da URL (`#`). Os links antigos para `#panorama` abrem a Visão geral (`#overview`) e preservam o indicador selecionado. Todos os links usam a prévia pública do Observatório, com a data da coleta na descrição e uma imagem institucional sem valores. A imagem publicada em `web/panorama.png` é uma captura de `web/share-card.html` em 1200 × 630 pixels.
 
@@ -21,6 +23,7 @@ O site verifica novas versões a cada cinco minutos e verifica a idade da coleta
 | Visão geral | Nove indicadores, detalhes técnicos, histórico por indicador, mudanças da última coleta, crescimento real do crédito e inadimplência |
 | Juros e crédito | Segmentos, seleção de séries, cores estáveis, comparação com dois eixos e gráficos separados |
 | Composição do crédito | Saldos e participação das modalidades por segmento |
+| Instituições financeiras | Busca por nome ou código IFData, comparação no mesmo trimestre e tipo de consolidação, histórico de capital e CSV |
 | Inflação detalhada | Índices, grupos, itens e recortes regionais disponíveis |
 | Trabalho e renda | Ocupação, desocupação e rendimento da PNAD Contínua |
 | Setor externo e câmbio | Dólar, reservas, comércio de bens e transações correntes |

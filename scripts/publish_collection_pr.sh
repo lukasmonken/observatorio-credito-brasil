@@ -7,6 +7,7 @@ case "$1" in
   regional) scope='data/regional/'; title='Atualizar desocupação regional do IBGE' ;;
   treasury) scope='data/treasury/'; title='Atualizar contas do Governo Central pelo Tesouro Nacional' ;;
   focus) scope='data/focus/'; title='Atualizar expectativas do Focus para juro real ex-ante' ;;
+  ifdata) scope='data/ifdata/'; title='Atualizar indicadores de capital das instituições financeiras pelo IFData' ;;
   *) exit 2 ;;
 esac
 git diff --cached --quiet && exit 0
@@ -41,7 +42,7 @@ for ((attempt=0; attempt<75; attempt++)); do
     BEHIND)
       git fetch origin main
       # If the source code or this collector's output changed, a fresh collection is needed.
-      if ! git diff --quiet HEAD...origin/main -- . ':(exclude)data/processed/**' ':(exclude)data/inflation/**' ':(exclude)data/regional/**' ':(exclude)data/treasury/**' ':(exclude)data/focus/**' ||
+      if ! git diff --quiet HEAD...origin/main -- . ':(exclude)data/processed/**' ':(exclude)data/inflation/**' ':(exclude)data/regional/**' ':(exclude)data/treasury/**' ':(exclude)data/focus/**' ':(exclude)data/ifdata/**' ||
          ! git diff --quiet HEAD...origin/main -- "$scope"; then
         echo 'A base da coleta mudou; execute uma nova coleta.' >&2; exit 1
       fi

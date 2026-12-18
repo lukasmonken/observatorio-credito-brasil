@@ -9,7 +9,7 @@ Este documento distingue funcionalidades planejadas de funcionalidades já dispo
 | 3 | Comparação em base 100 | Disponível |
 | 4 | Compartilhamento dos filtros por URL | Disponível |
 | 5 | Boletim automático da coleta, com novas referências, variações e revisões separadas | Implementado |
-| 6 | Instituições financeiras: capital, Basileia e comparação entre instituições | Planejado; adicionado em 05/11/2026 |
+| 6 | Instituições financeiras e capital | [IFData](ifdata.md) implementado no site com histórico trimestral, comparação entre entidades e CSV |
 | 7 | Evolução para Observatório Econômico do Brasil, com navegação por módulos e resumo de indicadores | Visão geral unificada no site em 17/12/2026 |
 | 8 | Crescimento e atividade: PIB, IBC-Br, indústria, comércio e serviços | Implementado: PIB trimestral, oito componentes, IBC-Br com e sem ajuste sazonal e três pesquisas mensais; filtros, comparação anual e exportações |
 | 9 | Setor externo: balança comercial, câmbio, reservas e contas externas | Implementado: seis séries mensais BCB, filtros, acumulados e exportação. Detalhamento Comex Stat por parceiros/produtos permanece planejado. |
@@ -59,7 +59,7 @@ Menu proposto:
 
 1. **Visão geral** reúne os principais indicadores da economia e das finanças das famílias, com o período de referência de cada medida.
 2. **Crédito**: manter as análises atuais e ampliar modalidades e composição.
-3. **Instituições financeiras**: módulo IFData descrito abaixo, com capital e Basileia.
+3. **Instituições financeiras** permite comparar os indicadores de capital do IFData.
 4. **Inflação**: IPCA, IPCA-15, INPC, IGP-M e INCC, com seletor da variante e metodologia.
 5. **Crescimento e atividade**: PIB trimestral e seus componentes; IBC-Br, produção industrial, comércio e serviços mensais.
 6. **Setor externo e câmbio**: exportações, importações e saldo comercial, parceiros e produtos; PTAX, reservas e balanço de pagamentos em subseções próprias.
@@ -72,7 +72,7 @@ Manter o menu selecionável, responsividade, tipografia de sistema e temas claro
 
 - Preparar catálogo de múltiplas fontes, com identificadores próprios: nem toda série será identificada por código SGS.
 - A Visão geral, a expansão da inflação e os indicadores de atividade já usam APIs públicas documentadas.
-- Acrescentar Comex Stat e PTAX; executar o módulo IFData como entrega própria.
+- Acrescentar Comex Stat e PTAX.
 - Integrar FipeZap por planilha oficial e SINAPI; INCC/FGV e Secovi avançam conforme disponibilidade e condições de reutilização.
 - Ampliar trabalho/renda, fiscal e regiões após estabilizar os módulos anteriores.
 
@@ -80,15 +80,9 @@ O [catálogo de fontes e viabilidade](fontes-expansao.md) registra exemplos, for
 
 ## 6. Instituições financeiras e capital
 
-Objetivo: consultar uma instituição ou conglomerado, acompanhar seus indicadores ao longo do tempo e comparar entidades com o mesmo perímetro e data-base.
+Na página [Instituições financeiras](https://lukasmonken.github.io/observatorio-credito-brasil/#ifdata), a busca aceita nome ou código IFData. A comparação exige a mesma data-base e o mesmo tipo de consolidação. O histórico trimestral pode ser baixado em CSV.
 
-### Primeira entrega proposta
-
-- Menu com busca por nome e identificação da entidade, trimestre e tipo de consolidação.
-- Índice de Basileia e, conforme cobertura validada, índices de Capital Principal e Nível I, Patrimônio de Referência e ativos ponderados pelo risco (RWA).
-- Histórico trimestral, comparação entre entidades e exportação CSV com fonte, unidade e data-base.
-- Ativo total, patrimônio líquido, carteira de crédito e resultado, após validação do significado e periodicidade de cada campo.
-- Manter os modos claro/escuro e a tipografia do painel.
+A primeira entrega cobre os índices de Basileia, Capital Principal e Nível I, o Patrimônio de Referência e os ativos ponderados pelo risco desde março de 2015. A partir de março de 2025, inclui ativo total, patrimônio líquido, carteira de crédito e lucro líquido. [Fontes, unidades e limites de interpretação](ifdata.md)
 
 ### Expansões posteriores
 
@@ -96,19 +90,7 @@ Objetivo: consultar uma instituição ou conglomerado, acompanhar seus indicador
 - Indicadores de qualidade da carteira e rentabilidade, apenas após validar cobertura e fórmulas; distinguir dados publicados de cálculos do Observatório.
 - Filtros por segmento e tipo de instituição quando disponíveis no cadastro.
 
-### Fonte e critérios de implementação
-
-Usar o [IFData do Banco Central](https://dadosabertos.bcb.gov.br/dataset/ifdata---dados-selecionados-de-instituies-financeiras), pela [API OData](https://olinda.bcb.gov.br/olinda/servico/IFDATA/versao/v1/odata/), com coletor separado do SGS. Validar o catálogo de relatórios, campos, unidades, paginação e disponibilidade histórica antes de fixar códigos no coletor.
-
-A divulgação é trimestral: o BCB informa prazo de 60 dias após março, junho e setembro e 90 dias após dezembro. Mostrar data-base, data de coleta e eventual defasagem separadamente.
-
-A [metodologia oficial](https://www.bcb.gov.br/conteudo/dadosabertos/BCBDesig/IFData%20-%20Esclarecimentos%20e%20Metodologia.pdf) distingue instituições individuais, conglomerados financeiros e conglomerados prudenciais. As informações de capital usam conglomerados prudenciais e instituições independentes a partir de março de 2015. Não atribuir automaticamente um indicador consolidado a cada CNPJ do grupo, somar entidades com seus conglomerados ou unir perímetros históricos incompatíveis.
-
-Preservar valores ausentes como indisponíveis, nunca como zero. Não presumir cobertura de todas as instituições ou de todos os indicadores em todos os trimestres. Tratar mudanças cadastrais e revisões sem perder a identificação histórica.
-
-Validar os requisitos regulatórios por entidade e período antes de oferecer qualquer comparação com mínimos exigidos. Basileia isoladamente não será convertida em selo de segurança ou ranking de solvência.
-
-Critérios de aceite: reconciliar amostras com o IFData oficial; validar unidades, zeros, ausências e duplicidades; testar atualização e revisões; mostrar fonte e perímetro em cada visualização. Este módulo ainda não está implementado.
+Comparações com mínimos regulatórios dependem da validação dos requisitos de cada entidade e período. O módulo não classifica instituições por segurança ou solvência.
 
 ## Visão geral do site — implementada
 

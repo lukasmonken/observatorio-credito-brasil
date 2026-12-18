@@ -2,7 +2,7 @@
 
 Painel público de Lukas Monken para acompanhar a economia brasileira. A **Visão geral** reúne nove indicadores da economia e das finanças das famílias. Cada cartão mostra o valor e o período de referência. Abra **Detalhes técnicos** para consultar as fontes e entender cada medida.
 
-O menu dá acesso às análises de juros e crédito, composição do crédito, inflação, trabalho e renda, setor externo, atividade econômica e contas públicas.
+O menu dá acesso às análises de juros e crédito, composição do crédito, instituições financeiras, inflação, trabalho e renda, setor externo, atividade econômica e contas públicas.
 
 [Abrir o painel no GitHub Pages](https://lukasmonken.github.io/observatorio-credito-brasil/)
 
@@ -11,6 +11,7 @@ O menu dá acesso às análises de juros e crédito, composição do crédito, i
 - **Explorador de indicadores** permite escolher a série, o período e a transformação e baixar o recorte em CSV ou Excel.
 - **Juros e crédito** permite comparar o [volume mensal das concessões](https://lukasmonken.github.io/observatorio-credito-brasil/#credit?v=1&credit-view=concessions), a média por dia útil e a série com ajuste sazonal do BCB para o total, pessoas físicas e pessoas jurídicas. [Como interpretar as diferenças](docs/concessoes.md)
 - Em **Juros e crédito**, [Juro real ex-ante](https://lukasmonken.github.io/observatorio-credito-brasil/#credit?v=1&credit-view=focus) mostra quanto a Selic projetada renderia acima da inflação nos 12 meses completos seguintes à pesquisa Focus. [Como o Observatório calcula o cenário](docs/juro-real-focus.md)
+- Em [**Instituições financeiras**](https://lukasmonken.github.io/observatorio-credito-brasil/#ifdata), busque por nome ou código IFData, compare os índices de capital de duas entidades do mesmo tipo no mesmo trimestre e baixe o histórico em CSV. [Como interpretar os indicadores](docs/ifdata.md)
 - **Dicionário e metodologia** reúne fontes, unidades, fórmulas e limitações. A barra lateral do site mostra o total de séries e observações do catálogo principal.
 - **Contas públicas** apresenta os indicadores do BCB em % do PIB. Na [visão do Governo Central](https://lukasmonken.github.io/observatorio-credito-brasil/#fiscal?v=1&fiscal-view=tesouro), consulte receitas, despesas e resultado primário por mês, no ano ou em 12 meses e baixe as 13 rubricas em CSV. [Guia de leitura](docs/contas-publicas.md)
 - **Fontes e qualidade** informa o resultado da última coleta e permite baixar o catálogo principal em Parquet. O manifesto público aponta para os arquivos da publicação. [Dados públicos e exemplo de leitura](docs/dados-publicos.md)
