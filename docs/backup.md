@@ -90,12 +90,19 @@ atual conferida e não altera o Drive.
 
 Depois de cada envio conferido, o workflow baixa o backup do Drive novamente,
 verifica o SHA256 contra a cópia original da execução e recupera os dados em uma
-pasta temporária nova. A aplicação atual é executada com essa base recuperada:
-todas as oito páginas precisam carregar sem exceções nem mensagens de erro.
+pasta temporária nova. O teste abre o painel local em Streamlit com a base
+recuperada e percorre as páginas da barra lateral. Todas precisam carregar
+sem exceções nem mensagens de erro.
 O teste não lê os dados publicados como alternativa. A retenção só começa depois
 de aprovada a recuperação. Se a verificação falhar, o workflow falha e preserva
 os backups antigos. O relatório `recovery-report/result.json` identifica o snapshot,
 quantidade de registros, séries, checksum e páginas verificadas.
+
+**Limite da recuperação.** Para reconstruir o GitHub Pages, o ZIP precisa ser
+complementado com o código e os diretórios `data/focus`, `data/ifdata`,
+`data/inflation`, `data/regional`, `data/treasury` e o arquivo
+`data/processed/monitoring.json` da versão a reproduzir. Consulte o
+[ensaio de recuperação de 18/12](auditoria-2026-12-18.md#recuperação-do-site).
 
 Para recuperar uma cópia manualmente, baixe do Drive o ZIP e seu `SHA256SUMS`.
 Copie os 64 caracteres do checksum correspondente ao ZIP e execute na pasta do
