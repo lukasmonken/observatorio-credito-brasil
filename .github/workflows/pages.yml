@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'web/**'
+      - 'data/extensions/**'
       - 'data/ifdata/**'
       - 'observatorio/ifdata.py'
       - 'data/focus/**'
