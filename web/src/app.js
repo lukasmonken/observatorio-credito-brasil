@@ -1841,6 +1841,13 @@ function ifdata() {
       el("button", { type: "button", onclick: render }, "Tentar novamente"));
   });
 }
+function ibgeSource(page) {
+  if (page === "labor" && state["labor-view"] === "regional")
+    return "IBGE · PNAD Contínua trimestral · Desocupação regional";
+  if (page === "inflation" && state["inflation-view"] === "detail")
+    return "IBGE · SIDRA · Inflação por localidade";
+  return "";
+}
 function render() {
   if (!data) return;
   const page = currentPage();
@@ -1870,7 +1877,8 @@ function render() {
   const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
   const isFocus = page === "credit" && state["credit-view"] === "focus";
   const t = data.treasury;
-  document.getElementById("metadata").textContent = extended ? topic.source : page === "overview" ? ""
+  const source = extended ? topic.source : ibgeSource(page);
+  document.getElementById("metadata").textContent = source ? source : page === "overview" ? ""
     : page === "ifdata" ? (data.ifdata_file
       ? "Banco Central · IFData · Coleta em " + localTime(data.ifdata_file.collected_at) + " (Brasília)"
       : "Banco Central · IFData")
@@ -1902,7 +1910,7 @@ function render() {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
         "aria-current": key === activeView ? "page" : null,
       }, label))));
-  } else if (!["overview", "relations", "dictionary", "ifdata"].includes(page)) {
+  } else if (!source && !["overview", "relations", "dictionary", "ifdata"].includes(page)) {
     main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
   const exportSettings = details(page === "overview" ? "Exportar" : "Opções de exportação",
@@ -1985,7 +1993,7 @@ function updateHealth() {
     box = document.getElementById("health");
   box.replaceChildren();
   const topic = topics[currentPage()];
-  if (topic && state[currentPage() + "-view"] === topic.key) return;
+  if (ibgeSource(currentPage()) || (topic && state[currentPage() + "-view"] === topic.key)) return;
   if (currentPage() === "ifdata" || (currentPage() === "fiscal" && state["fiscal-view"] === "tesouro")) return;
   if (currentPage() === "credit" && state["credit-view"] === "focus") {
     const latest = data.focus?.rows?.at(-1)?.survey_date;
