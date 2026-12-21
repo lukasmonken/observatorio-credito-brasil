@@ -372,10 +372,49 @@ test("Tema funciona com armazenamento bloqueado", async ({ page }) => {
   await expect(page.locator(".js-plotly-plot")).toHaveCount(3);
 });
 
-test("Boletim da coleta exibe identificação e exporta Markdown", async ({ page }) => {
+async function useStaticOverview(page, interact) {
+  const gate = Promise.withResolvers();
+  await page.route("**/site.json", async route => {
+    await gate.promise;
+    await route.continue();
+  }, { times: 1 });
   await page.goto("#overview");
-  await page.locator(".technical-details > summary").click();
+  try {
+    await interact(page.locator("#public-summary .technical-details > summary"));
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.locator('main[data-page="overview"] .technical-details')).toBeAttached();
+}
+
+test("Detalhes técnicos respeitam o fechamento por teclado antes da carga", async ({ page }) => {
+  await useStaticOverview(page, async summary => {
+    await summary.press("Enter");
+    await expect(page.locator("#public-summary .indicator-info").first()).toBeVisible();
+    await summary.press("Space");
+  });
+  await expect(page.locator(".technical-details")).toHaveJSProperty("open", false);
+  await expect(page.locator(".technical-details > summary")).toBeFocused();
+});
+
+test("Detalhes técnicos mantêm o foco na mesma fonte ao carregar os dados", async ({ page }) => {
+  const source = page.locator('.indicator-info[data-code="432"] a[href^="https://"]');
+  await useStaticOverview(page, async summary => {
+    await summary.press("Enter");
+    await source.focus();
+  });
+  await expect(source).toBeFocused();
+  await expect(source).toBeVisible();
+});
+
+test("Boletim da coleta exporta Markdown sem reabrir os detalhes após a carga", async ({ page }) => {
+  await useStaticOverview(page, summary => summary.click());
+  await expect(page.locator(".technical-details > summary")).toBeFocused();
+  await expect(page.locator(".technical-details")).toHaveJSProperty("open", true);
   await page.getByText("Boletim da coleta", {exact: true}).click();
+  await page.locator("#theme-toggle").click();
+  await expect(page.locator("#theme-toggle")).toBeFocused();
+  await expect(page.locator("#download-bulletin")).toBeVisible();
   await expect(page.locator("main")).toContainText("Novas referências e variações mensais");
   const download = page.waitForEvent("download");
   await page.locator("#download-bulletin").click();

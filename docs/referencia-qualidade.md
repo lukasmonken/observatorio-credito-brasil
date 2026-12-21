@@ -47,5 +47,9 @@ O GitHub Actions executa **Conferir indicadores com o SGS** diariamente às 00h4
 | 20631 | Concessões totais, novas operações no mês | R$ milhões | Mês |
 | 3698 | Dólar de venda, média do mês | R$/US$ | Mês |
 | 22099 | PIB observado, índice de volume do IBGE distribuído pelo SGS | Índice | Trimestre |
+| 22701 | Transações correntes | US$ milhões | Mês |
+| 22707 | Saldo comercial de bens | US$ milhões | Mês |
+| 22708 | Exportações de bens | US$ milhões | Mês |
+| 22709 | Importações de bens | US$ milhões | Mês |
 
 O resumo da execução apresenta os dois valores, seus períodos e a consulta oficial. O arquivo `reconciliation.json` fica disponível por 30 dias. Uma divergência pode indicar revisão oficial posterior à coleta. Uma consulta sem resposta válida aparece como inconclusiva. Ambos os casos sinalizam falha na conferência e preservam o site publicado. A amostra verifica o último ponto publicado de cada série. Os alertas de defasagem e a auditoria das observações históricas são controles separados.

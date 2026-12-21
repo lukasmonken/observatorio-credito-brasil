@@ -560,7 +560,7 @@ function collectionBulletin(parent = main) {
   box.append(details("Como ler o boletim", b.notes.map(text => note(text))),
     el("div", {class: "actions"},
       el("button", {type: "button", id: "download-bulletin", onclick: () => save(b.markdown, `boletim-${b.snapshot_id}.md`, "text/markdown;charset=utf-8")}, "Baixar boletim · Markdown"),
-      el("button", {type: "button", onclick: () => save(JSON.stringify(b, null, 2), `boletim-${b.snapshot_id}.json`, "application/json")}, "Baixar boletim completo · JSON")),
+      el("button", {type: "button", id: "download-bulletin-json", onclick: () => save(JSON.stringify(b, null, 2), `boletim-${b.snapshot_id}.json`, "application/json")}, "Baixar boletim completo · JSON")),
     note(`Coleta: ${b.snapshot_id} · Anterior: ${b.previous_snapshot_id || "não disponível"}`));
   parent.append(box);
 }
@@ -602,6 +602,28 @@ function technicalDetails(rows) {
   panel.append(note("As séries estão sujeitas a revisões. Uma medida indisponível na última referência não é substituída por um valor anterior ou por zero."));
   collectionBulletin(panel);
   return panel;
+}
+
+// O resumo HTML já permite usar os detalhes enquanto site.json está em trânsito.
+function restoreOverviewDetails(previous, active) {
+  const panel = main.querySelector(".technical-details");
+  if (!panel) return;
+  panel.open = previous.open;
+  let target;
+  for (const selector of [".collection-bulletin", ".collection-bulletin > details"]) {
+    const oldSection = previous.querySelector(selector);
+    const section = panel.querySelector(selector);
+    if (!oldSection || !section) continue;
+    section.open = oldSection.open;
+    if (active === oldSection.querySelector("summary")) target = section.querySelector("summary");
+  }
+  if (!previous.contains(active) || active.id) return;
+  if (active.matches("a")) {
+    const code = active.closest(".indicator-info")?.dataset.code;
+    target = [...panel.querySelectorAll("a")].find(link =>
+      link.href === active.href && link.closest(".indicator-info")?.dataset.code === code);
+  }
+  (target || panel.querySelector("summary")).focus({ preventScroll: true });
 }
 
 function indicatorHistory(rows) {
@@ -1824,6 +1846,8 @@ function render() {
   const pageTitle = pages.find(([key]) => key === page)[1];
   const changedPage = main.dataset.page !== page;
   const changedData = main.dataset.snapshot !== data.manifest.snapshot_id;
+  const previousDetails = page === "overview" && (!changedPage || !main.dataset.page)
+    ? main.querySelector(".technical-details") : null;
   main.dataset.page = page;
   main.dataset.snapshot = data.manifest.snapshot_id;
   document.title = pageTitle + " · Observatório Econômico do Brasil";
@@ -1929,6 +1953,7 @@ function render() {
     } }, "Copiar link da análise"),
     el("label", { for: "share-url" }, "Link com os filtros selecionados", field), status,
     note("O link preserva os filtros e usa a base disponível ao abrir. Revisões futuras podem alterar os valores; exporte os dados para guardar esta coleta.")));
+  if (previousDetails) restoreOverviewDetails(previousDetails, active);
   if (focus) {
     const replacement = document.getElementById(focus);
     replacement?.focus({ preventScroll: true });
