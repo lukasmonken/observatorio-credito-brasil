@@ -83,6 +83,29 @@ def test_decision_on_survey_date_sets_rate_before_window(row):
     assert result["ipca"] == pytest.approx(100 * (1.005**11 * 0.9975 - 1))
 
 
+def test_projected_target_changes_only_after_last_business_day(row):
+    # Sexta-feira 30/01 encerra o mês. A nova taxa passa a valer em fevereiro.
+    calendar = deepcopy(CALENDAR)
+    calendar["2026"][0] = "2026-01-30"
+    row["selic"]["R1/2026"] = 10
+    result = focus.project(row, calendar)
+    assert result["closing_targets"] == [(12, False), (10, False)] + [(12, False)] * 10
+
+
+def test_early_forecast_cannot_use_later_calendar_or_actual_target(sources):
+    selic, ipca, history, schedules, as_of = sources
+    first = focus.build_inputs(selic, ipca, history, schedules, as_of)
+    january = focus.project(first["rows"][0], first["calendar"])
+    assert january["closing_targets"] == [(6, False)] + [(9, False)] * 10 + [(9, True)]
+    # As decisões de fevereiro em diante e a agenda de 2026 eram desconhecidas.
+    for item in history:
+        if item["DataInicioVigencia"] > "2025-01-31":
+            item["MetaSelic"] = 20
+    schedules[2026][0] = date(2026, 2, 4)
+    changed = focus.build_inputs(selic, ipca, history, schedules, as_of)
+    assert focus.project(changed["rows"][0], changed["calendar"]) == january
+
+
 @pytest.mark.parametrize("year,cutoff", [(2010, 10), (2011, 10), (2012, 6), (2025, 6)])
 def test_next_year_dates_use_only_the_schedule_known_at_cutoff(year, cutoff):
     calendar = {str(year): [f"{year}-01-28"], str(year + 1): [f"{year + 1}-01-20"]}

@@ -8,6 +8,11 @@ O menu dá acesso às análises de juros e crédito, composição do crédito, i
 
 ## Onde encontrar as novas análises
 
+- [Contexto histórico](docs/analises.md) aparece junto ao gráfico da Visão geral e no Explorador. Abra o resumo para comparar o valor final com a média, os extremos e o percentil da janela escolhida.
+- **Comparações** reúne [Base 100](https://lukasmonken.github.io/observatorio-credito-brasil/#comparison), [Nominal e real](docs/analises.md#nominal-e-real) para crédito e Governo Central e [Governos e períodos](docs/periodos.md) para comparar 12 indicadores.
+- **Juros e crédito → [Focus × realizado](https://lukasmonken.github.io/observatorio-credito-brasil/#credit?v=1&credit-view=focus-actual)** compara projeções e resultados de IPCA e Selic com horizontes de 1, 3, 6 e 12 meses. [Cálculos e limites](docs/juro-real-focus.md)
+- **Minha área → [Indicadores favoritos](docs/contas.md#indicadores-favoritos)** exibe o valor, a referência e a variação das séries salvas.
+
 - **Composição do crédito → [Mais modalidades e prazos](docs/aberturas-credito.md)** permite comparar modalidades com recursos livres por segmento.
 - **Crescimento e atividade → [Imóveis e construção](docs/habitacao.md)** reúne preços de venda e aluguel, construção e crédito habitacional.
 - **Setor externo e câmbio → [Comércio por parceiro e produto](docs/comex.md)** cruza países e capítulos SH2 do MDIC.

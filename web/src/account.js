@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { readShare, shareHash } from "./share.js";
+import { favoriteName, favoriteReading } from "./favorites.js";
+import "./favorites.css";
 
 const url = "https://xwrvehswojckzcjlccjc.supabase.co";
 // Apenas a chave publicável. O servidor verifica a sessão e a propriedade de cada linha.
@@ -10,6 +12,8 @@ const client = createClient(url, publishable, {
 const empty = () => ({ version: 0, theme: "auto", csv_profile: "excel", favorites: [], analyses: [] });
 const domain = "@conta.observatorio.invalid";
 const maxAnalyses = 50;
+const maxFavorites = 100;
+const cardsPerPage = 6;
 
 function internalLink(hash) {
   if (typeof hash !== "string" || !hash.startsWith("#") || hash.length > 16000) return null;
@@ -23,7 +27,8 @@ export function setupAccount({ el, note, button, context, apply }) {
   const pane = el("div"), status = el("p", { role: "status" });
   const action = (label, fn, cls = "") => el("button", { type: "button", class: cls, onclick: () => { if (!busy) fn(); } }, label);
   const close = action("Fechar", () => { if (!busy) dialog.close(); });
-  dialog.append(el("div", { class: "account-row" }, title, close), pane, status);
+  const identity = el("div", { class: "account-identity" });
+  dialog.append(el("div", { class: "account-row" }, title, identity, close), status, pane);
   document.body.append(dialog);
   let user, workspace = empty(), busy = false, loaded = false, showingKey = false;
   const reset = () => {
@@ -35,6 +40,7 @@ export function setupAccount({ el, note, button, context, apply }) {
   };
   function display(heading, ...nodes) {
     title.textContent = heading;
+    identity.replaceChildren();
     pane.replaceChildren(...nodes.flat(Infinity).filter(node => node != null));
     status.textContent = "";
     title.focus();
@@ -53,7 +59,12 @@ export function setupAccount({ el, note, button, context, apply }) {
   }
   class InputError extends Error {}
   dialog.addEventListener("cancel", event => { if (busy || showingKey) event.preventDefault(); });
-  dialog.addEventListener("close", () => { pane.replaceChildren(); status.textContent = ""; });
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    identity.replaceChildren();
+    pane.replaceChildren();
+    status.textContent = "";
+  });
   const field = (name, label, attrs) => el("label", {}, label,
     el("input", { name, required: true, ...attrs }));
   function showKey(heading, login, key, next) {
@@ -173,17 +184,70 @@ export function setupAccount({ el, note, button, context, apply }) {
         showKey("Chave substituída", user.email.split("@")[0], data.key, home);
       })), action("Cancelar", home));
   }
-  function home() {
-    const { catalog, hash, pageTitle, profile, theme, snapshot } = context();
-    const { favorites, analyses } = workspace;
+  function dashboard(catalog, series) {
+    const { favorites } = workspace;
+    const specs = new Map(catalog.map(s => [s.code, s]));
+    const choices = catalog.filter(s => !favorites.includes(s.code))
+      .sort((a, b) => favoriteName(a).localeCompare(favoriteName(b), "pt-BR"));
     const favorite = el("select", { "aria-label": "Indicador favorito" },
-      catalog.filter(s => !favorites.includes(s.code)).map(s => el("option", { value: s.code }, s.short_name || s.name)));
+      choices.map(s => el("option", { value: s.code }, favoriteName(s))));
+    const heading = el("h3", { id: "favorites-title", tabindex: "-1" }, "Indicadores favoritos");
+    const panel = el("section", { class: "favorites-panel", "aria-labelledby": heading.id }, heading,
+      choices.length && favorites.length < maxFavorites ? el("div", { class: "account-row" }, favorite,
+        action("Adicionar", () => run(() => save({ favorites: [Number(favorite.value), ...favorites] })), "account-primary")) : null);
+    if (!favorites.length) {
+      panel.append(note("Adicione indicadores para acompanhar os últimos valores e suas variações aqui."));
+      return panel;
+    }
+    function card(code) {
+      const spec = specs.get(code);
+      const label = spec ? favoriteName(spec) : "Série " + code;
+      const reading = favoriteReading(spec, series.get(code));
+      const id = "favorite-" + code;
+      const remove = action("×", () => run(() => save({ favorites: favorites.filter(x => x !== code) })),
+        "favorite-remove");
+      remove.title = "Remover dos favoritos · " + label;
+      remove.setAttribute("aria-label", remove.title);
+      return el("article", { class: "favorite-card", "aria-labelledby": id },
+        el("h4", { id }, spec ? el("a", {
+          href: shareHash("explorer", { "explorer-code": String(code), "explorer-metric": "original" }),
+          title: "Abrir no Explorador · " + label, onclick: () => dialog.close(),
+        }, label) : label), remove,
+        reading ? [
+          el("small", {}, reading.period),
+          el("strong", { class: "favorite-value" }, reading.value),
+          reading.change ? el("small", { class: "favorite-change " + reading.tone },
+            el("span", { class: "trend-value" }, reading.change), " ante " + reading.baseline)
+            : el("small", {}, "Sem comparação disponível"),
+        ] : el("small", {}, "Indicador indisponível"));
+    }
+    const grid = el("div", { class: "favorite-grid" });
+    const pager = el("div", { class: "account-row" });
+    function show(start) {
+      const end = Math.min(start + cardsPerPage, favorites.length);
+      grid.replaceChildren(...favorites.slice(start, end).map(card));
+      if (favorites.length <= cardsPerPage) return;
+      const previous = action("Anterior", () => show(start - cardsPerPage));
+      const next = action("Próxima", () => show(end));
+      previous.disabled = start === 0;
+      next.disabled = end === favorites.length;
+      pager.replaceChildren(previous, el("small", { "aria-live": "polite" },
+        (start + 1) + "–" + end + " de " + favorites.length), next);
+      heading.focus();
+    }
+    show(0);
+    panel.append(grid);
+    if (favorites.length > cardsPerPage) panel.append(pager);
+    return panel;
+  }
+  function home() {
+    const { catalog, series, hash, pageTitle, profile, theme, snapshot } = context();
+    const { analyses } = workspace;
     const name = el("input", { "aria-label": "Nome da análise", maxlength: 80, value: pageTitle });
     const row = (label, target, remove) => el("div", { class: "account-row" },
       target ? el("a", { href: target, onclick: () => dialog.close() }, label) : el("span", {}, label),
       action("Remover", () => run(remove)));
-    display("Minha área",
-      el("div", { class: "account-row" }, note(user.email.split("@")[0]), action("Sair", logout)),
+    const saved = el("section", {},
       el("h3", {}, "Análises salvas"),
       note("Guarde os filtros da página atual. Ao reabrir, os valores acompanham a coleta mais recente."),
       el("div", { class: "account-row" }, name, action("Salvar análise", () => run(async () => {
@@ -194,17 +258,14 @@ export function setupAccount({ el, note, button, context, apply }) {
         await save({ analyses: [{ name: label, hash, snapshot }, ...analyses] });
       }), "account-primary")),
       analyses.map((a, i) => row(String(a?.name || "Análise"), internalLink(a?.hash),
-        () => save({ analyses: analyses.filter((_, j) => i !== j) }))),
-      el("h3", {}, "Indicadores favoritos"),
-      favorite.options.length ? el("div", { class: "account-row" }, favorite, action("Adicionar", () =>
-        run(() => save({ favorites: [...favorites, Number(favorite.value)] })))) : null,
-      favorites.map(code => row(catalog.find(s => s.code === code)?.name || "Série " + code,
-        shareHash("explorer", { "explorer-code": String(code), "explorer-metric": "original" }),
-        () => save({ favorites: favorites.filter(x => x !== code) }))),
+        () => save({ analyses: analyses.filter((_, j) => i !== j) }))));
+    const settings = el("section", {},
       el("h3", {}, "Preferências"),
       note("Tema " + (theme === "dark" ? "escuro" : "claro") + " · CSV " + (profile === "excel" ? "para Excel" : "para análise")),
       action("Usar estas preferências ao entrar", () => run(() => save({ theme, csv_profile: profile }))),
       el("h3", {}, "Recuperação de senha"), action("Substituir chave de recuperação", renew));
+    display("Minha área", dashboard(catalog, series), el("div", { class: "account-tools" }, saved, settings));
+    identity.append(el("small", {}, user.email.split("@")[0]), action("Sair", logout));
   }
   client.auth.onAuthStateChange(event => {
     if (event === "SIGNED_OUT" && user) { showingKey = false; close.disabled = false; reset(); if (dialog.open) auth(); }

@@ -1,5 +1,6 @@
-import { colors, monthDate, monthNumber, periodRows } from "./model.js";
+import { colors, columnLabel, monthDate, monthNumber, periodRows } from "./model.js";
 import { shareHash } from "./share.js";
+import { focusResults, forecastErrors, horizons, measures } from "./focus-actual.js";
 
 export const focusSource = "https://dadosabertos.bcb.gov.br/dataset/expectativas-mercado";
 const methodURL = "https://github.com/lukasmonken/observatorio-credito-brasil/blob/main/docs/juro-real-focus.md";
@@ -129,4 +130,107 @@ export function renderFocus(main, data, ui) {
     });
   main.append(download("Baixar histórico · CSV", focusExport(rows, data), "juro-real-focus.csv"),
     note("O CSV inclui as três projeções, as datas da pesquisa e da janela, a meta inicial e a indicação de agenda estimada."));
+}
+
+const comparisonHeaders = {
+  horizon_months: "Horizonte em meses", forecast: "Projeção", actual: "Realizado",
+  surprise_pp: "Realizado menos projeção (p.p.)", focus_url: "Fonte das projeções",
+  focus_collected_at: "Coleta do Focus", source_url: "Fonte do realizado",
+};
+
+export function renderFocusActual(main, data, ui) {
+  const { el, state, select, note, message, month, number, details, charts, table, download, link } = ui;
+  const duration = n => n === 1 ? "1 mês" : n + " meses";
+  const filters = el("div", { class: "filters focus-filters" },
+    select("actual-indicator", "Indicador", Object.entries(measures).map(([key, m]) => [key, m.title]), "ipca"),
+    select("actual-horizon", "Horizonte da projeção", horizons.map(n => [n, duration(n)]), 12));
+  main.append(el("h3", {}, "O que o mercado esperava e o que aconteceu"),
+    note("Cada ponto compara o resultado com uma projeção calculada a partir das medianas do Focus. A data no gráfico indica o fim do período avaliado."),
+    filters);
+  const indicator = state["actual-indicator"], horizon = Number(state["actual-horizon"]);
+  const { title, code, unit } = measures[indicator];
+  const spec = data.catalog.find(s => s.code === code);
+  const all = focusResults(data.focus?.rows || [], data.rows, indicator, horizon);
+  if (!spec || !all.length) {
+    main.append(message("Ainda não há resultados completos para comparar as projeções neste horizonte."));
+    return;
+  }
+  const options = [...all].reverse().map(r => [r.date, month(r.date)]);
+  filters.append(
+    select("actualstart", "Primeiro resultado", options, (all.at(-60) || all[0]).date),
+    select("actualend", "Último resultado", options, all.at(-1).date));
+  if (state.actualstart > state.actualend) {
+    main.append(message("O primeiro resultado deve ser anterior ou igual ao último.", "alert"));
+    return;
+  }
+
+  const rows = periodRows(all, state.actualstart, state.actualend);
+  const last = rows.at(-1), errors = forecastErrors(rows);
+  const selic = indicator === "selic";
+  const windowLabel = r => selic || horizon === 1 ? month(r.date) : month(r.window_start) + " a " + month(r.date);
+  const rate = value => number(value) + unit;
+  const pp = value => Math.abs(value) < 0.005 ? "0,00 p.p." : (value > 0 ? "+" : "") + number(value) + " p.p.";
+  const card = (label, value) => el("article", { class: "kpi" },
+    el("h4", { class: "label" }, label), el("div", { class: "value" }, value));
+  main.append(el("div", { class: "summary-range" },
+    el("span", {}, title + " · " + windowLabel(last)),
+    el("small", {}, "Pesquisa de " + day(last.survey_date))),
+    el("div", { class: "kpis summary-cards actual-cards" },
+      card("Projeção", rate(last.forecast)), card("Realizado", rate(last.actual)),
+      card("Realizado menos projeção", pp(last.surprise_pp))));
+  if (selic && last.estimated_calendar)
+    main.append(note("A projeção deste fechamento usa uma agenda estimada do Copom."));
+
+  const heading = title + " · projeção a " + duration(horizon);
+  const period = month(rows[0].date) + "–" + month(last.date);
+  const source = "Focus · " + (selic ? "Copom" : "IBGE") + " via BCB/SGS " + code;
+  const plot = el("div", { class: "chart", role: "group", "aria-label": heading }, "Carregando gráfico…");
+  const columns = [
+    ["survey_date", "Pesquisa", day], ["date", selic ? "Fechamento" : "Período", date => month(date)],
+    ["forecast", "Projeção (" + unit + ")", number], ["actual", "Realizado (" + unit + ")", number],
+    ["surprise_pp", "Diferença (p.p.)", number],
+  ];
+  if (selic) columns.push(["estimated_calendar", "Agenda estimada", yesNo]);
+  else if (horizon > 1) columns.splice(1, 1, ["window_start", "De", month], ["window_end", "Até", month]);
+
+  const count = rows.length === 1 ? "1 resultado" : rows.length + " resultados";
+  const panel = el("section", { class: "chart-wrap focus-chart" }, el("h3", {}, heading), plot,
+    note(period + " · " + count + " · Erro absoluto médio de " + number(errors.absolute) +
+      " p.p. · Diferença média de " + pp(errors.mean)),
+    details("Ver histórico em tabela", table([...rows].reverse(), columns)));
+  main.append(panel);
+  const values = new Map(rows.map(r => [r.date, r]));
+  const points = [];
+  for (let m = monthNumber(rows[0].date); m <= monthNumber(last.date); m++) {
+    const date = monthDate(m), row = values.get(date);
+    points.push(row ? { ...row, reference_period: windowLabel(row) + " · Pesquisa de " + day(row.survey_date) } : { date });
+  }
+  const series = ["forecast", "actual"].map((metric, i) => ({
+    name: i ? "Realizado" : "Projeção", metric, color: colors[i], unit, rows: points,
+  }));
+  charts().then(c => c.drawLines(plot, series, [unit], {
+    title: heading, source, period, asOf: data.manifest.as_of,
+  })).catch(() => {
+    if (plot.isConnected) plot.replaceChildren(message("Gráfico indisponível. Consulte o histórico em tabela.", "error"));
+  });
+
+  const exported = rows.map(({ estimated_calendar, ...r }) => ({
+    indicator: title, horizon_months: horizon, ...r, unit,
+    ...(selic ? { estimated_calendar: yesNo(estimated_calendar) } : {}),
+    focus_base: data.focus.base, focus_url: focusSource, focus_collected_at: data.focus.collected_at,
+    code, source: spec.source, source_url: spec.source_url,
+    snapshot_id: data.manifest.snapshot_id, collection_date: data.manifest.as_of,
+  }));
+  main.append(download("Baixar comparação · CSV", exported, "focus-" + indicator + "-" + horizon + "m.csv",
+      undefined, key => comparisonHeaders[key] || columnLabel(key)),
+    details("Como interpretar a comparação",
+      note("Uma diferença positiva indica que o resultado superou a projeção. O erro absoluto médio mede a distância entre os dois valores em pontos percentuais (p.p.), independentemente do sinal. A diferença média preserva o sinal. Os cálculos usam os valores antes do arredondamento."),
+      note("Usamos as medianas da última pesquisa comum a IPCA e Selic em cada mês, na base de 30 dias. A janela começa no mês seguinte à pesquisa. Só entram resultados completos. Revisões das fontes podem alterar o histórico."),
+      note(selic
+        ? "Partimos da meta vigente na pesquisa e aplicamos as medianas por reunião a partir do dia útil seguinte à decisão. Comparamos a taxa projetada no último dia útil com a última meta publicada no mês. Sem nova reunião, a meta anterior continua valendo."
+        : "Acumulamos as medianas mensais do IPCA e as variações mensais publicadas pelo IBGE, multiplicando os fatores. O resultado pode diferir da mediana das previsões acumuladas. Janelas consecutivas com mais de um mês compartilham parte dos dados."),
+      selic ? note("Antes de julho, estimamos a agenda do ano seguinte a partir da agenda atual. O corte é novembro em 2010 e 2011. A tabela indica as estimativas. Ajustes posteriores no calendário oficial podem afetar a reconstrução.") : null,
+      note(source + " · Coleta do Focus em " + day(data.focus.collected_at.slice(0, 10)) + " (UTC)."),
+      el("div", { class: "actions" }, link("Pesquisa Focus", focusSource),
+        link("Realizado · SGS " + code, spec.source_url), link("Metodologia completa", methodURL + "#focus-e-resultados"))));
 }

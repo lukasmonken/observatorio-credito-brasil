@@ -84,6 +84,10 @@ function contextShapes(series, meta) {
 export async function drawLines(node, series, units, meta = {}) {
   if (!node.isConnected) return;
   const layout = chartLayout();
+  if (units.length === 1 && units[0] === "R$ milhões") {
+    layout.yaxis.exponentformat = "none";
+    layout.yaxis.separatethousands = true;
+  }
   if (!series.some((s) => s.rows.some((r) => finite(r[s.metric])))) {
     node.textContent =
       "Sem valores disponíveis para essa transformação no período.";
@@ -101,12 +105,19 @@ export async function drawLines(node, series, units, meta = {}) {
     };
     if (overview === "21084") layout.yaxis.rangemode = "tozero";
   }
-  layout.shapes = contextShapes(series, meta);
+  // Duas janelas podem cobrir calendários distintos. No eixo relativo, a
+  // referência civil de cada ponto continua visível no texto de interação.
+  if (meta.elapsedUnit) {
+    const count = Math.max(...series.map(s => s.rows.length));
+    layout.xaxis = { ...layout.xaxis, type: "linear", tickformat: "d", tick0: 1,
+      dtick: Math.max(1, Math.ceil(count / 10)), title: { text: meta.elapsedUnit + " do período" } };
+  }
+  layout.shapes = meta.elapsedUnit ? [] : contextShapes(series, meta);
   const traces = series.map((s) => ({
     type: "scatter",
     mode: lineMode(s.rows.map(r => r[s.metric])),
     name: s.name,
-    x: s.rows.map((r) => r.date),
+    x: s.rows.map((r, i) => meta.elapsedUnit ? i + 1 : r.date),
     meta: { unit: s.unit },
     customdata: s.rows.map(r => {
       const period = r.reference_period || (r.date.slice(5,7)+"/"+r.date.slice(0,4));

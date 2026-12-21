@@ -18,6 +18,25 @@ Este documento distingue funcionalidades planejadas de funcionalidades já dispo
 | 12 | Exportações prontas para análise: CSV compatível com planilhas e melhoria do Excel existente | Implementado: perfis Excel em português e análise, proteção de textos e planilha formatada com procedência |
 | 13 | Personalização e exportação de gráficos com título, números, unidades e fonte | Implementado: prévia, PNG/SVG, título/subtítulo, cores, tema, dimensões, resolução e rótulos |
 
+## Análises e personalização
+
+A rodada de dezembro de 2026 acrescentou [contexto histórico e comparação nominal e real](analises.md), [governos e períodos](periodos.md), [Focus × realizado](juro-real-focus.md) e [painel de favoritos](contas.md). Os cinco recursos utilizam as coletas existentes.
+
+As próximas ideias estão no [projeto do Todoist](https://app.todoist.com/app/project/6hxQrPp3R3HvwRM6). A numeração corresponde à lista de sugestões desta rodada.
+
+| Nº | Ideia |
+| --- | --- |
+| 2 | Calculadora de correção monetária |
+| 6 | Preços de venda e aluguel entre cidades |
+| 7 | Calendário econômico automático |
+| 8 | Boletim econômico mensal em PDF |
+| 10 | Indicador de pressão financeira das famílias |
+| 11 | Comparações internacionais |
+| 12 | Ibovespa, CDI, Tesouro Direto e curva de juros |
+| 13 | Comparação econômica entre estados |
+| 14 | Alertas personalizados |
+| 15 | Backup privado das contas e preferências |
+
 ## Ampliações, contas e manutenção
 
 A [área pessoal](contas.md) permite cadastrar um usuário, recuperar o acesso com chave de uso único e guardar favoritos, preferências e filtros. O resumo econômico permanece público. O [plano de paridade](paridade.md) define o papel do site e do painel local.

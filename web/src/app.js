@@ -4,7 +4,10 @@ import { renderIfdata } from "./ifdata.js";
 import { renderTreasury } from "./treasury.js";
 import { renderConcessions } from "./concessions.js";
 import { renderRelations } from "./relations.js";
-import { renderFocus, focusSource } from "./focus.js";
+import { renderFocus, renderFocusActual, focusSource } from "./focus.js";
+import { renderPeriods } from "./periods.js";
+import { renderMoney, supportsMoney } from "./money.js";
+import { historyPanel } from "./history-context.js";
 import { accountingChange, coversAccountingChange, cycleSource, monthlyTrend, recessions } from "./credit-context.js";
 import "./style.css";
 import { defaultOverviewCode, overviewRows, panoramaValue } from "./panorama.js";
@@ -45,7 +48,7 @@ const pages = [
   ["external", "Setor externo e câmbio"],
   ["activity", "Crescimento e atividade"],
   ["fiscal", "Contas públicas"],
-  ["comparison", "Comparação em base 100"],
+  ["comparison", "Comparações"],
   ["family", "Famílias e inadimplência"],
   ["explorer", "Explorador de indicadores"],
   ["relations", "Relações e defasagens"],
@@ -632,6 +635,7 @@ function indicatorHistory(rows) {
   const selected = rows.find(r => r.code === Number(state["panorama-code"]));
   const history = el("section", { class: "indicator-history" },
     el("div", { class: "history-toolbar" }, el("h3", {}, "Evolução dos indicadores"), selector.querySelector("select")));
+  history.append(contextPanel("overview", selected.code, selected.metric, series.get(selected.code) || []));
   main.append(history);
   // A inadimplência já tem um gráfico próprio com contexto histórico logo abaixo.
   if (selected.code !== 21084) {
@@ -749,6 +753,10 @@ function overview() {
     legend.append(el("span", { class: "accounting-key" }, "Inadimplência · " + accountingChange.label));
 }
 function credit() {
+  if (state["credit-view"] === "focus-actual")
+    return renderFocusActual(main, data, {
+      el, state, select, note, message, month, number, details, charts, table, download, link,
+    });
   if (state["credit-view"] === "focus") {
     renderFocus(main, data.focus, {
       el, state, select, note, message, month, number, details, charts, table, download, link,
@@ -1095,6 +1103,10 @@ function inflation() {
 }
 
 function comparison() {
+  if (state["comparison-view"] === "periods")
+    return renderPeriods(main, data, { el, state, select, note, message, month, details, charts, table, download, link });
+  if (state["comparison-view"] === "money")
+    return renderMoney(main, data, { el, state, series, select, note, message, month, details, charts, table, download, link });
   main.append(
     note(
       "Compare trajetórias relativas usando o mesmo mês-base. Até seis indicadores, com cores distintas.",
@@ -1178,6 +1190,11 @@ function family() {
     ),
   );
 }
+function contextPanel(page, code, metric, rows) {
+  return historyPanel(page, byCode.get(code), metric, rows, data.manifest, {
+    el, state, select, month, quarter, note,
+  });
+}
 function explorer() {
   const controls = el(
     "div",
@@ -1235,6 +1252,13 @@ function explorer() {
     );
   const title = metricName === "ma3" || code === incomeCommitmentCode
     ? `${spec.name} · ${labels[metricName]}` : undefined;
+  main.append(contextPanel("explorer", code, metricName, rows));
+  if (supportsMoney(spec))
+    main.append(el("a", { href: shareHash("comparison", {
+      "comparison-view": "money", "money-code": String(code),
+      "money-metric": ["real_yoy_pct", "yoy_pct"].includes(metricName) ? "growth" : "level",
+      moneystart: rows[0].date, moneyend: rows.at(-1).date,
+    }) }, "Comparar valores nominais e reais"));
   chart(main, [code], metricName, rows, title);
   const header = key => ["original", "ma3"].includes(key) ? labels[key] : columnLabel(key);
   const exported = rows.map((r) => ({
@@ -1690,6 +1714,7 @@ function quality() {
       note(`Estimativa do Observatório · Última pesquisa de ${last.survey_date.split("-").reverse().join("/")} · Coleta em ${localTime(data.focus.collected_at)}. A atualização é independente das séries do SGS.`),
       el("div", { class: "actions" },
         el("a", { href: shareHash("credit", { "credit-view": "focus" }) }, "Abrir juro real ex-ante"),
+        el("a", { href: shareHash("credit", { "credit-view": "focus-actual" }) }, "Abrir Focus × realizado"),
         link("Expectativas de mercado do BCB", focusSource)));
   }
   if (data.treasury?.rows?.length) {
@@ -1855,6 +1880,7 @@ function render() {
   const extended = topic && state[page + "-view"] === topic.key;
   const pageTitle = pages.find(([key]) => key === page)[1];
   const changedPage = main.dataset.page !== page;
+  const contextOpen = !changedPage && main.querySelector(".history-context")?.open;
   const changedData = main.dataset.snapshot !== data.manifest.snapshot_id;
   const previousDetails = page === "overview" && (!changedPage || !main.dataset.page)
     ? main.querySelector(".technical-details") : null;
@@ -1876,9 +1902,13 @@ function render() {
   }
   const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
   const isFocus = page === "credit" && state["credit-view"] === "focus";
+  const isActual = page === "credit" && state["credit-view"] === "focus-actual";
   const t = data.treasury;
   const source = extended ? topic.source : ibgeSource(page);
   document.getElementById("metadata").textContent = source ? source : page === "overview" ? ""
+    : page === "comparison" && state["comparison-view"] === "money"
+    ? "Banco Central e Tesouro Nacional · Correção pelo IPCA do IBGE"
+    : isActual ? "Pesquisa Focus e séries do Banco Central · Coleta do catálogo em " + data.manifest.as_of.split("-").reverse().join("/")
     : page === "ifdata" ? (data.ifdata_file
       ? "Banco Central · IFData · Coleta em " + localTime(data.ifdata_file.collected_at) + " (Brasília)"
       : "Banco Central · IFData")
@@ -1898,13 +1928,15 @@ function render() {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
         "aria-current": Boolean(key) === extended ? "page" : null,
       }, label))));
-  } else if (page === "fiscal" || page === "credit") {
+  } else if (["fiscal", "credit", "comparison"].includes(page)) {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
-    const views = page === "fiscal"
+    const views = page === "comparison"
+      ? [["base", "Base 100"], ["money", "Nominal e real"], ["periods", "Governos e períodos"]]
+      : page === "fiscal"
       ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]]
-      : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"], ["focus", "Juro real ex-ante"]];
-    const activeView = page === "fiscal" ? (isTreasury ? "tesouro" : "bcb")
-      : isFocus ? "focus" : state["credit-view"] === "concessions" ? "concessions" : creditView;
+      : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"], ["focus", "Juro real ex-ante"],
+         ["focus-actual", "Focus × realizado"]];
+    const activeView = views.find(([key]) => key === state[page + "-view"])?.[0] || views[0][0];
     main.append(el("div", { class: "panel-views", role: "group", "aria-label": pageTitle },
       ...views.map(([key, label]) => el("a", {
         href: shareHash(page, { ...state, [page + "-view"]: key }),
@@ -1973,6 +2005,7 @@ function render() {
     el("label", { for: "share-url" }, "Link com os filtros selecionados", field), status,
     note("O link preserva os filtros e usa a base disponível ao abrir. Revisões futuras podem alterar os valores; exporte os dados para guardar esta coleta.")));
   if (previousDetails) restoreOverviewDetails(previousDetails, active);
+  if (contextOpen) main.querySelector(".history-context")?.setAttribute("open", "");
   if (focus) {
     const replacement = document.getElementById(focus);
     replacement?.focus({ preventScroll: true });
@@ -2085,7 +2118,7 @@ accountButton.addEventListener("click", async () => {
       account = setupAccount({
         el, note, button: accountButton,
         context: () => ({
-          catalog: data.catalog, hash: shareHash(currentPage(), state),
+          catalog: data.catalog, series, hash: shareHash(currentPage(), state),
           pageTitle: main.querySelector("#page-heading").textContent,
           profile: state["csv-profile"] || "excel", theme: document.documentElement.dataset.theme,
           snapshot: data.manifest.snapshot_id,

@@ -50,6 +50,18 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
       await main.getByRole("link", { name: "Juro real ex-ante" }).click();
       await expect(main.locator("#focus-reference")).toHaveValue(data.focus.rows.at(-1).date);
       await expect(main.locator(".focus-cards .value")).toHaveCount(3);
+      await main.getByRole("link", { name: "Focus × realizado" }).click();
+      await main.locator("#actual-indicator").selectOption("selic");
+      await expect(main.locator(".actual-cards .value")).toHaveCount(3);
+      await expect(main.locator(".js-plotly-plot")).toBeVisible();
+    } else if (route === "comparison") {
+      for (const [name, selector] of [["Nominal e real", ".money-chart"], ["Governos e períodos", ".period-chart"]]) {
+        await main.getByRole("link", {name}).click();
+        await expect(main.locator(selector + " .js-plotly-plot")).toBeVisible();
+      }
+    } else if (route === "explorer") {
+      await main.locator(".history-context summary").click();
+      await expect(main.locator(".history-context meter")).toBeVisible();
     } else if (["external", "activity", "composition"].includes(route)) {
       const [label, filter] = {
         external: ["Comércio por parceiro e produto", "#comex-country"],

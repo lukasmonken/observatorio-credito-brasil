@@ -1,0 +1,35 @@
+dialog.account:has(.favorites-panel) { width: min(880px, calc(100vw - 28px)); }
+.account-identity { display: flex; align-items: center; gap: 12px; margin-left: auto; min-width: 0; }
+.account-identity:empty { display: none; }
+.account-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favorites-panel .account-row select { max-width: 100%; }
+.favorite-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 12px; margin-top: 16px; }
+.favorite-card {
+  position: relative; display: grid; gap: 6px; padding: 16px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.favorite-card h4 { margin: 0 24px 0 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.favorite-card a { text-decoration-color: var(--border); text-underline-offset: 3px; }
+.favorite-card a:hover { text-decoration-color: currentColor; }
+.favorite-card small { font-size: 13px; }
+.favorite-card .favorite-remove {
+  position: absolute; top: 6px; right: 6px; padding: 0; border: 0;
+  width: 32px; min-height: 32px; font-size: 20px; font-weight: 400; color: var(--muted);
+}
+.favorite-value { font-size: 22px; font-weight: 600; letter-spacing: -.03em; }
+.favorite-change { margin-top: 4px; line-height: 2; }
+.favorite-change .trend-value { display: inline-block; line-height: 1.5; }
+.account-tools {
+  display: grid; gap: 32px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  border-top: 1px solid var(--border); margin-top: 24px;
+}
+.account-tools .note { margin-bottom: 12px; }
+.account-tools button { max-width: 100%; }
+@media (max-width: 700px) {
+  .account-tools { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 475px) {
+  .account-identity small { display: none; }
+  .account:has(.favorites-panel) > .account-row button { padding-inline: 8px; }
+}
