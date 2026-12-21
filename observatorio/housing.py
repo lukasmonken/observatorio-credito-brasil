@@ -4,6 +4,7 @@ from datetime import date, datetime, timezone
 from hashlib import sha256
 from io import BytesIO
 import json
+import logging
 import math
 from pathlib import Path
 import re
@@ -20,6 +21,7 @@ START = "2022-01-01"
 INDEX = "Índice FipeZAP"
 FIPE = "https://downloads.fipe.org.br/indices/fipezap/fipezap-serieshistoricas.xlsx"
 SINAPI = "https://servicodados.ibge.gov.br/api/v3/agregados/2296"
+SIDRA = "https://apisidra.ibge.gov.br/values/t/2296"
 CODES = ("20704", "20774")
 VARIABLES = {"48": "Reais", "2119": "Reais", "2120": "Reais", "1196": "%", "1198": "%"}
 # Colunas de total na planilha da Fipe (base zero) e coluna de preço no Resumo.
@@ -31,13 +33,17 @@ SEGMENTS = {
 }
 
 
-def source_urls(year: int) -> dict:
+def source_urls(year: int, *, sidra: bool = False) -> dict:
     # A API utiliza períodos relativos. Manter o início de 2022 nas próximas coletas.
     periods = (year - 2021) * 12
-    variables = "%7C".join(VARIABLES)
+    if sidra:
+        sinapi = f"{SIDRA}/n1/all/n3/all/v/{','.join(VARIABLES)}/p/last%20{periods}"
+    else:
+        variables = "%7C".join(VARIABLES)
+        sinapi = f"{SINAPI}/periodos/-{periods}/variaveis/{variables}?localidades=N1%5Ball%5D%7CN3%5Ball%5D"
     return {
         "fipe": FIPE,
-        "sinapi": f"{SINAPI}/periodos/-{periods}/variaveis/{variables}?localidades=N1%5Ball%5D%7CN3%5Ball%5D",
+        "sinapi": sinapi,
         **{
             c: f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{c}/dados?formato=json"
             for c in CODES
@@ -145,6 +151,30 @@ def parse_fipe(content: bytes) -> dict:
     return prices
 
 
+def parse_sidra(content: bytes) -> dict:
+    """A mesma tabela 2296 em formato de células da API SIDRA."""
+    header, *cells = json.loads(content)
+    if header["D2N"] != "Variável" or header["D3N"] != "Mês":
+        raise ValueError("Dimensões do SINAPI inesperadas no SIDRA")
+    values: dict[str, dict] = {}
+    for cell in cells:
+        code, name, month = cell["D2C"], cell["D1N"], cell["D3C"]
+        if code not in VARIABLES or cell["MN"] != VARIABLES[code]:
+            raise ValueError("Variável ou unidade do SINAPI inválida")
+        if cell["NC"] != ("1" if name == "Brasil" else "3"):
+            raise ValueError("Território do SINAPI inválido")
+        if not re.fullmatch(r"[0-9]{6}", month):
+            raise ValueError("Referência do SINAPI inválida")
+        if month < "202201":
+            continue
+        ref = datetime.strptime(month, "%Y%m").date().isoformat()
+        series = values.setdefault(code, {}).setdefault(name, {})
+        if ref in series:
+            raise ValueError("Célula do SINAPI repetida no SIDRA")
+        series[ref] = float(cell["V"])
+    return _sinapi_rows(values)
+
+
 def parse_sinapi(content: bytes) -> dict:
     values: dict[str, dict] = {}
     for var in json.loads(content):
@@ -167,6 +197,10 @@ def parse_sinapi(content: bytes) -> dict:
                 if k >= "202201"
             }
         values[code] = places
+    return _sinapi_rows(values)
+
+
+def _sinapi_rows(values: dict) -> dict:
     if values.keys() != VARIABLES.keys():
         raise ValueError("Variáveis incompletas do SINAPI")
     total = values["48"]
@@ -219,7 +253,8 @@ def validate(data: dict) -> dict:
     stamp = datetime.fromisoformat(data["collected_at"])
     if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
         raise ValueError("Data de coleta inválida")
-    urls = source_urls(stamp.year)
+    sidra = data["sources"].get("sinapi", {}).get("url") == source_urls(stamp.year, sidra=True)["sinapi"]
+    urls = source_urls(stamp.year, sidra=sidra)
     if data["sources"].keys() != urls.keys() or any(
         s["url"] != urls[key] or not re.fullmatch("[a-f0-9]{64}", s["sha256"])
         for key, s in data["sources"].items()
@@ -307,7 +342,21 @@ def collect(raw_dir: Path | None = None) -> dict:
             "ObservatorioBrasil/1.0 (+https://lukasmonken.github.io/observatorio-credito-brasil/)"
         )
         session.mount("https://", HTTPAdapter(max_retries=retry))
-        raw = {k: _fetch(session, url) for k, url in urls.items()}
+        raw = {k: _fetch(session, url) for k, url in urls.items() if k != "sinapi"}
+        try:
+            raw["sinapi"] = _fetch(session, urls["sinapi"])
+            parse_costs = parse_sinapi
+        except requests.RequestException as exc:
+            # A rota secundária é pública e contém a mesma tabela e medidas.
+            # Um erro de validação dos dados deve interromper a coleta.
+            if exc.response is not None and exc.response.status_code not in {
+                403, 408, 429, 500, 502, 503, 504
+            }:
+                raise
+            logging.getLogger(__name__).warning("Agregados indisponível. Consultando o SINAPI no SIDRA.")
+            urls = source_urls(stamp.year, sidra=True)
+            raw["sinapi"] = _fetch(session, urls["sinapi"])
+            parse_costs = parse_sidra
     sources = {
         k: {"url": urls[k], "sha256": sha256(v).hexdigest()} for k, v in raw.items()
     }
@@ -322,7 +371,7 @@ def collect(raw_dir: Path | None = None) -> dict:
             "collected_at": stamp.isoformat(),
             "sources": sources,
             "prices": parse_fipe(raw["fipe"]),
-            "costs": parse_sinapi(raw["sinapi"]),
+            "costs": parse_costs(raw["sinapi"]),
             "loans": parse_loans(raw),
         }
     )

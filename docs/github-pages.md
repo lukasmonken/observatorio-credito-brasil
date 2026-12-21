@@ -137,3 +137,7 @@ No site, abra **Visão geral → Detalhes técnicos → Boletim da coleta** para
 O texto é gerado por regras determinísticas a partir do histórico validado. Distingue novas referências, revisões, preenchimentos históricos e inclusão de séries. Uma coleta sem mudanças não repete novidades anteriores; sem comparação disponível, essa limitação é explícita. A variação mensal usa meses consecutivos da base atual e apenas transformações permitidas: diferença em pontos percentuais para taxas ou variação percentual com denominador positivo. Não preenche lacunas nem atribui causas econômicas.
 
 A apresentação curta mostra até oito registros por categoria em ordem SGS/referência; não é um ranking entre unidades diferentes. O JSON contém todos os registros da última comparação nessas categorias. Os arquivos podem ser reproduzidos com `python scripts/build_bulletin.py --output work/bulletin` a partir de um backup restaurado com o histórico. O boletim é um produto derivado, não altera o snapshot nem suas verificações de integridade.
+
+### Verificação complementar da publicação
+
+Após a implantação e na verificação agendada, o navegador abre as abas de imóveis, comércio e modalidades de crédito e confirma que os gráficos aparecem. Também abre os subitens do IPCA na região metropolitana de São Paulo, verifica a cobertura mínima de 36 meses e testa a abertura do formulário de login. O monitor não envia credenciais nem cria contas. O teste HTTP confere os hashes de cada arquivo complementar e dos recortes de inflação por localidade.

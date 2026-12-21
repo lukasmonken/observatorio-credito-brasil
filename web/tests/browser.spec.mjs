@@ -791,6 +791,8 @@ test('Inflação ampliada: índices, subitens, localidades e CSV oficial', async
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('#inflation');
   await page.getByLabel('Visão da inflação', {exact:true}).selectOption('detail');
+  await expect(page.locator('#metadata')).toContainText('IBGE · SIDRA');
+  await expect(page.locator('main')).not.toContainText('A Selic considera apenas meses concluídos');
   await expect(page.getByLabel('Localidade pesquisada', {exact:true})).toBeVisible();
   await page.getByLabel('Nível de detalhe', {exact:true}).selectOption('4');
   await expect(page.getByLabel('Categoria no histórico', {exact:true})).toContainText('Arroz');
@@ -861,6 +863,8 @@ test("Link de Trabalho e renda restaura o trimestre e o território", async ({ p
   await expect(page.locator("#labor-view")).toHaveValue("national");
   await expect(page.locator("#labor-code")).toHaveValue("24382");
   await page.locator("#labor-view").selectOption("regional");
+  await expect(page.locator("#metadata")).toContainText("IBGE · PNAD Contínua trimestral");
+  await expect(page.locator("main")).not.toContainText("A Selic considera apenas meses concluídos");
   await page.locator("#regional-quarter").selectOption({ index: 1 });
   const quarter = await page.locator("#regional-quarter").inputValue();
   const other = await context.newPage();

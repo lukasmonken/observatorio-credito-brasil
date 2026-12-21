@@ -23,6 +23,8 @@ A FGV distingue os períodos de coleta do INCC-M (dia 21 anterior a 20), INCC-DI
 
 ## Operação
 
+Se a [API de agregados do IBGE](https://servicodados.ibge.gov.br/api/docs/agregados?versao=3) estiver indisponível, o coletor consulta a mesma tabela 2296 pela [API SIDRA](https://apisidra.ibge.gov.br/). As duas rotas usam as mesmas cinco variáveis, Brasil e as 27 UFs, com a mesma janela mensal. A validação do calendário e dos custos é comum. Uma resposta com valores inconsistentes interrompe a atualização. Quando há mudança nas séries, a publicação registra a URL usada e o SHA-256 da resposta dessa rota.
+
 Execute `python scripts/update_housing.py --raw-dir work/housing` para guardar também os originais fora do controle de versão. O parâmetro é opcional. O JSON compacto em `data/extensions/housing.json` guarda URLs, SHA-256 dos arquivos de origem e o instante da coleta que alterou as séries. Coletas sem mudança mantêm o arquivo anterior byte a byte.
 
 A coleta tem limites de tamanho e tempo e até duas novas tentativas em falhas transitórias. A validação verifica abas, cabeçalhos, referências e preços da aba Resumo, unidades do SIDRA, composição de custos até um centavo, cobertura de todas as UFs, calendário contínuo e meses comuns das séries de financiamento. Uma regressão de cobertura ou falha interrompe a atualização antes da substituição atômica. Verifique a fonte indicada antes de adaptar uma coluna ou regra. Use `python -m pytest tests/test_housing.py` e os testes de navegador em `web/tests/housing.spec.mjs` para conferir a próxima versão.

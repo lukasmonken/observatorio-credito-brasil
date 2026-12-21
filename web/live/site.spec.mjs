@@ -31,3 +31,30 @@ test('Publicação carrega dados e renderiza gráficos no navegador',async({page
   await expect(page.locator('main .error')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("Abas complementares e entrada da área pessoal carregam em produção", async ({page}) => {
+  test.skip(process.env.GITHUB_EVENT_NAME === "push", "O deploy pode estar em andamento.");
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  for (const [route, selector] of [
+    ["#activity?v=1&activity-view=housing", "#housing-topic"],
+    ["#external?v=1&external-view=comex", "#comex-product"],
+    ["#composition?v=1&composition-view=detail", "#detail-segment"],
+    ["#inflation?v=1&inflation-view=detail&ibge-index=7060&ibge-location=3501&ibge-level=4", "#ibge-level"],
+  ]) {
+    await page.goto(route, {waitUntil:"domcontentloaded"});
+    await expect(page.locator(selector)).toBeVisible({timeout:15000});
+    await expect(page.locator("main .js-plotly-plot").first()).toBeVisible({timeout:10000});
+    await expect(page.locator("main .error")).toHaveCount(0);
+  }
+  await expect(page.locator("#ibge-level")).toHaveValue("4");
+  await expect.poll(() => page.locator("#ibge-month option").count()).toBeGreaterThanOrEqual(36);
+  // Apenas o formulário público, sem credenciais nem contas de monitoramento.
+  await page.getByRole("button", {name:"Entrar", exact:true}).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Usuário")).toBeVisible({timeout:10000});
+  await expect(dialog.getByLabel("Senha", {exact:true})).toHaveAttribute("type", "password");
+  await dialog.getByRole("button", {name:"Fechar"}).click();
+  await expect(dialog).not.toBeVisible();
+  expect(errors).toEqual([]);
+});

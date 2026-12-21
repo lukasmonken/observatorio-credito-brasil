@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import datetime
+from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
@@ -100,6 +101,78 @@ def test_sgs_rejects_calendar_mismatch():
     raw["20704"] = b'[{"data":"01/02/2026","valor":"25000"}]'
     with pytest.raises(ValueError, match="divergentes"):
         housing.parse_loans(raw)
+
+
+def _sidra(costs):
+    return [{"D2N": "Variável", "D3N": "Mês"}] + [
+        {
+            "D1N": name, "NC": "1" if name == "Brasil" else "3",
+            "D2C": code, "MN": housing.VARIABLES[code], "V": str(value),
+            "D3C": ref[:7].replace("-", ""),
+        }
+        for name, rows in costs.items()
+        for ref, *values in rows
+        for code, value in zip(housing.VARIABLES, values)
+    ]
+
+
+def test_sinapi_sidra_fallback_keeps_values_and_provenance(monkeypatch):
+    data = housing.load_housing(ROOT)
+    raw = json.dumps(_sidra(data["costs"])).encode()
+    calls = []
+
+    def fetch(session, url):
+        calls.append(url)
+        if url.startswith(housing.SINAPI):
+            response = requests.Response()
+            response.status_code = 403
+            response.raise_for_status()
+        return raw if url.startswith(housing.SIDRA) else b"fixture"
+
+    monkeypatch.setattr(housing, "_fetch", fetch)
+    monkeypatch.setattr(housing, "parse_fipe", lambda _: data["prices"])
+    monkeypatch.setattr(housing, "parse_loans", lambda _: data["loans"])
+    result = housing.collect()
+    year = datetime.fromisoformat(result["collected_at"]).year
+    assert calls[-2:] == [
+        housing.source_urls(year)["sinapi"],
+        housing.source_urls(year, sidra=True)["sinapi"],
+    ]
+    assert result["costs"] == data["costs"]
+    assert result["sources"]["sinapi"] == {
+        "url": calls[-1], "sha256": sha256(raw).hexdigest()
+    }
+    result["sources"]["sinapi"]["url"] += "/other"
+    with pytest.raises(ValueError, match="Origem"):
+        housing.validate(result)
+
+
+@pytest.mark.parametrize("invalid", ["unit", "duplicate", "missing", "level", "date"])
+def test_sidra_rejects_inconsistent_cells(invalid):
+    cells = _sidra({"Brasil": [["2026-01-01", 100, 60, 40, -0.1, 1.8]]})
+    if invalid == "unit":
+        cells[1]["MN"] = "%"
+    elif invalid == "duplicate":
+        cells.append(cells[1])
+    elif invalid == "missing":
+        cells.pop()
+    elif invalid == "level":
+        cells[1]["NC"] = "3"
+    else:
+        cells[1]["D3C"] = "20262"
+    with pytest.raises(ValueError):
+        housing.parse_sidra(json.dumps(cells).encode())
+
+
+def test_invalid_aggregate_does_not_trigger_second_source(monkeypatch):
+    def fetch(session, url):
+        assert not url.startswith(housing.SIDRA)
+        return b"[]"
+
+    monkeypatch.setattr(housing, "_fetch", fetch)
+    monkeypatch.setattr(housing, "parse_fipe", lambda _: {})
+    with pytest.raises(ValueError, match="incompletas"):
+        housing.collect()
 
 
 @pytest.mark.parametrize(
