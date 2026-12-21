@@ -9,6 +9,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "buffer": "6.0.3",
     "events": "3.3.0",
     "exceljs": "4.4.0",

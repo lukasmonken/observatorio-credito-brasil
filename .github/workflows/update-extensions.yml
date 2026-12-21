@@ -1,0 +1,73 @@
+name: Atualizar crédito, imóveis e comércio exterior
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '51 16 * * 1,3,5' # Segundas, quartas e sextas, 13h51 em Brasília
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-extensions.yml'
+      - 'scripts/update_comex.py'
+      - 'scripts/update_credit_detail.py'
+      - 'scripts/update_housing.py'
+      - 'observatorio/comex.py'
+      - 'observatorio/credit_detail.py'
+      - 'observatorio/housing.py'
+permissions:
+  contents: read
+concurrency:
+  group: extensions-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r requirements-update.txt
+      - name: Verificar as três fontes de forma independente
+        id: data
+        env:
+          EVENT: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in comex housing credit_detail; do
+            args=()
+            if [[ "$EVENT" == schedule && "$key" == credit_detail && "$(date -u +%u)" != 1 ]]; then
+              args+=(--quick)
+            fi
+            if timeout --kill-after=15s 8m python "scripts/update_${key}.py" "${args[@]}" && test -s "data/extensions/${key}.json"; then
+              git add -- "data/extensions/${key}.json"
+            else
+              echo "::error::Falha em ${key}. A última edição válida foi preservada."
+              echo "failed=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+          if ! git diff --cached --quiet; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Autorizar publicação de uma nova versão
+        if: steps.data.outputs.changed == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.COLLECTOR_APP_ID }}
+          private-key: ${{ secrets.COLLECTOR_APP_PRIVATE_KEY }}
+      - name: Submeter aos testes e publicar
+        if: steps.data.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash scripts/publish_collection_pr.sh extensions
+      - name: Sinalizar fontes indisponíveis
+        if: steps.data.outputs.failed == 'true'
+        run: exit 1

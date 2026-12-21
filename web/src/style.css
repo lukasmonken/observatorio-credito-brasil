@@ -885,3 +885,37 @@ main[data-page="overview"] > .grid2 { align-items: start; margin: 0 0 10px; gap:
   .focus-chart { padding: 14px 10px; }
   .focus-filters label { width: 100%; flex-basis: auto; }
 }
+
+#account-button {
+  display: block; margin: 8px 0 12px; width: 100%; min-height: 40px;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--border);
+}
+#account-button:hover { background: var(--nav-active); }
+dialog.account {
+  width: min(480px, calc(100vw - 28px)); max-height: 90dvh; padding: 24px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); box-shadow: 0 18px 70px #1018202b;
+}
+dialog.account::backdrop { background: #10182066; }
+.account h2 { margin: 0; font-size: 22px; }
+.account h3 { margin: 20px 0 8px; }
+.account label { margin: 16px 0; display: grid; gap: 6px; }
+.account input, .account select { width: 100%; min-width: 0; }
+.account-row, .account-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0;
+}
+.account-row a { overflow-wrap: anywhere; }
+.account button { flex-shrink: 0; }
+.account-actions { flex-wrap: wrap; }
+.account [role="status"]:empty { display: none; }
+.account [role="status"] { margin-bottom: 0; font-weight: 600; }
+.account form .account-primary { width: 100%; }
+.account .account-primary, [data-theme="dark"] .account .account-primary {
+  background: var(--ink); color: var(--surface); min-height: 44px;
+}
+.account .account-primary:hover { opacity: .88; }
+@media (max-width: 700px) {
+  #account-button { width: max-content; margin: 0 0 6px; padding: 6px 12px; }
+  dialog.account { padding: 16px; }
+  .account-row:has(input,select) { flex-direction: column; align-items: stretch; }
+}

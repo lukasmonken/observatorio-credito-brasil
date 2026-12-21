@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from observatorio import focus, ifdata, inflation_detail, treasury
+from observatorio.extensions import FILES, LOADERS
 from observatorio.monitoring import read_status, timestamp
 from scripts.update_regional import IDS
 
@@ -13,6 +14,7 @@ REGIONAL_FILE = "data/regional/desocupacao.json"
 EXTRA_FILES = (
     "data/processed/monitoring.json",
     REGIONAL_FILE,
+    *FILES,
     *(f"data/inflation/{table}.json" for table in sorted(inflation_detail.TABLES)),
     focus.TARGET.as_posix(),
     treasury.TARGET.as_posix(),
@@ -79,5 +81,7 @@ def validate_supplements(root: Path, snapshot_id: str) -> None:
         focus.load_focus(root)
         treasury.load_treasury(root)
         ifdata.load_ifdata(root)
+        for loader in LOADERS.values():
+            loader(root)
     except (AttributeError, IndexError, KeyError, TypeError, OverflowError) as exc:
         raise ValueError("Estrutura inválida na base complementar do backup") from exc

@@ -164,3 +164,30 @@ def test_public_data_hash_changes_only_with_content(source):
     revised = build_pointer()
     assert revised['sha256'] != first['sha256']
     assert revised['data'] != first['data']
+
+
+def test_extension_files_are_independent_and_verified(source):
+    shutil.copytree(ROOT / "data/extensions", source / "data/extensions")
+    output = source / "out"
+    payload = build_data(source, output)
+    config = json.loads((output / "site.json").read_bytes())
+    assert set(config["extensions"]) == {"housing", "credit_detail", "comex"}
+    assert config["extensions"] == payload["extensions"]
+    for name, descriptor in config["extensions"].items():
+        assert name not in payload
+        content = (output / descriptor["file"]).read_bytes()
+        assert hashlib.sha256(content).hexdigest() == descriptor["sha256"]
+        assert json.loads(content) == json.loads((source / f"data/extensions/{name}.json").read_bytes())
+
+
+def test_inflation_partition_retains_every_row_once(tmp_path):
+    from scripts.build_pages_data import partition_inflation
+    rows = [["2026-05-01", "1", "4"], ["2026-05-01", "3501", "1"], ["2026-05-01", "3501", "4"]]
+    dataset = dict(categories={"1": {"level": 1}, "4": {"level": 4}}, rows=rows, table="7060", name="IPCA")
+    header = partition_inflation(tmp_path, dataset)
+    base = json.loads((tmp_path / header["file"]).read_bytes())
+    regional = header["regional"]["3501"]
+    content = (tmp_path / regional["file"]).read_bytes()
+    assert hashlib.sha256(content).hexdigest() == regional["sha256"]
+    assert base["regional"] == header["regional"]
+    assert base["rows"] + json.loads(content)["rows"] == rows

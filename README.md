@@ -6,6 +6,14 @@ O menu dá acesso às análises de juros e crédito, composição do crédito, i
 
 [Abrir o painel no GitHub Pages](https://lukasmonken.github.io/observatorio-credito-brasil/)
 
+## Onde encontrar as novas análises
+
+- **Composição do crédito → [Mais modalidades e prazos](docs/aberturas-credito.md)** permite comparar modalidades com recursos livres por segmento.
+- **Crescimento e atividade → [Imóveis e construção](docs/habitacao.md)** reúne preços de venda e aluguel, construção e crédito habitacional.
+- **Setor externo e câmbio → [Comércio por parceiro e produto](docs/comex.md)** cruza países e capítulos SH2 do MDIC.
+- **Inflação detalhada → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.
+- **[Entrar](docs/contas.md)** permite salvar filtros, favoritos, tema e preferências de CSV em uma conta opcional.
+
 ## Explorar e baixar dados
 
 - **Explorador de indicadores** permite escolher a série, o período e a transformação e baixar o recorte em CSV ou Excel.

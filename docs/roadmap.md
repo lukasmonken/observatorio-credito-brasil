@@ -1,24 +1,30 @@
-# Próximas implementações
+# Implementações do Observatório
 
 Este documento distingue funcionalidades planejadas de funcionalidades já disponíveis.
 
 | Item | Entrega | Estado |
 | --- | --- | --- |
-| 1 | Inflação detalhada: IPCA, IPCA-15, INPC, IGP-M, INCC-M e nove grupos nacionais do IPCA | Ampliado: IPCA, INPC e IPCA-15 com 24 referências, hierarquia nacional até subitens e índice/grupos por localidade pesquisada; INCC-DI/INCC-10, subitens regionais e histórico anterior permanecem futuros |
-| 2 | Composição do crédito: PF/PJ, modalidades e outras aberturas do BCB | Primeira entrega: sete modalidades PF/PJ, saldos e participações; outras aberturas permanecem planejadas |
+| 1 | Inflação detalhada: IPCA, IPCA-15, INPC, IGP-M, INCC-M e nove grupos nacionais do IPCA | [Inflação por localidade](inflacao.md) com 36 meses iniciais e até subitens. A análise do INCC-DI e INCC-10 está em [habitação](habitacao.md). |
+| 2 | Composição do crédito: PF/PJ, modalidades e outras aberturas do BCB | Sete modalidades da carteira e [16 recortes de recursos livres](aberturas-credito.md), com saldo, participação, inadimplência e prazos disponíveis. |
 | 3 | Comparação em base 100 | Disponível |
 | 4 | Compartilhamento dos filtros por URL | Disponível |
 | 5 | Boletim automático da coleta, com novas referências, variações e revisões separadas | Implementado |
 | 6 | Instituições financeiras e capital | [IFData](ifdata.md) implementado no site com histórico trimestral, comparação entre entidades e CSV |
 | 7 | Evolução para Observatório Econômico do Brasil, com navegação por módulos e resumo de indicadores | Visão geral unificada no site em 17/12/2026 |
 | 8 | Crescimento e atividade: PIB, IBC-Br, indústria, comércio e serviços | Implementado: PIB trimestral, oito componentes, IBC-Br com e sem ajuste sazonal e três pesquisas mensais; filtros, comparação anual e exportações |
-| 9 | Setor externo: balança comercial, câmbio, reservas e contas externas | Implementado: seis séries mensais BCB, filtros, acumulados e exportação. Detalhamento Comex Stat por parceiros/produtos permanece planejado. |
-| 10 | Mercado imobiliário e construção: FipeZap, Secovi-SP, INCC, SINAPI e crédito imobiliário | Planejado; acesso às fontes condicionado conforme catálogo |
-| 11 | Trabalho e renda: PNAD Contínua nacional | Primeira entrega implementada: desocupação, ocupados, desocupados e rendimento real habitual; contas públicas e recortes regionais permanecem futuros |
+| 9 | Setor externo: balança comercial, câmbio, reservas e contas externas | Implementado: seis séries mensais BCB, filtros, acumulados e exportação. [Comex Stat](comex.md) permite cruzar parceiros e produtos. |
+| 10 | Mercado imobiliário e construção: FipeZap, Secovi-SP, INCC, SINAPI e crédito imobiliário | [Imóveis e construção](habitacao.md) com FipeZAP, SINAPI, INCC-M e crédito imobiliário. Secovi-SP e demais variantes do INCC têm consulta externa. |
+| 11 | Trabalho e renda: PNAD Contínua nacional | Desocupação nacional e regional, ocupados, desocupados e rendimento real habitual |
 | 12 | Exportações prontas para análise: CSV compatível com planilhas e melhoria do Excel existente | Implementado: perfis Excel em português e análise, proteção de textos e planilha formatada com procedência |
 | 13 | Personalização e exportação de gráficos com título, números, unidades e fonte | Implementado: prévia, PNG/SVG, título/subtítulo, cores, tema, dimensões, resolução e rótulos |
 
-Os itens futuros são um backlog de possibilidades. O usuário esclareceu em 05/11/2026 que não deseja implementar todas essas expansões agora. O item 5 foi concluído separadamente, conforme combinado.
+## Ampliações, contas e manutenção
+
+A [área pessoal](contas.md) permite cadastrar um usuário, recuperar o acesso com chave de uso único e guardar favoritos, preferências e filtros. O resumo econômico permanece público. O [plano de paridade](paridade.md) define o papel do site e do painel local.
+
+A rotina `update-extensions.yml` verifica as três bases de crédito livre, habitação e comércio às 13h51 de Brasília, nas segundas, quartas e sextas. Cada coletor valida sua própria base. Em caso de indisponibilidade, o painel mantém os valores anteriores daquela fonte e o Actions indica a falha. Só diferenças de conteúdo seguem para publicação com testes e revisão automática.
+
+As propostas abaixo registram a evolução do projeto. A tabela acima e o Todoist indicam o estado atual.
 
 ## 12. Exportações prontas para análise
 
@@ -72,8 +78,8 @@ Manter o menu selecionável, responsividade, tipografia de sistema e temas claro
 
 - Preparar catálogo de múltiplas fontes, com identificadores próprios: nem toda série será identificada por código SGS.
 - A Visão geral, a expansão da inflação e os indicadores de atividade já usam APIs públicas documentadas.
-- Acrescentar Comex Stat e PTAX.
-- Integrar FipeZap por planilha oficial e SINAPI; INCC/FGV e Secovi avançam conforme disponibilidade e condições de reutilização.
+- Comex Stat disponível. Avaliar PTAX em recorte específico.
+- FipeZAP, SINAPI e INCC-M disponíveis. Outras séries da FGV e Secovi-SP dependem de histórico aberto estável.
 - Ampliar trabalho/renda, fiscal e regiões após estabilizar os módulos anteriores.
 
 O [catálogo de fontes e viabilidade](fontes-expansao.md) registra exemplos, formas de acesso e restrições. A ordem é uma proposta para implementação futura, não uma promessa de cobertura integral de cada fonte.
@@ -158,4 +164,4 @@ A [avaliação com evidências e critérios de encerramento](auditoria-2026-12-1
 - A coleta e a publicação usam a versão atualizada de `filelock`.
 - A transição para a Visão geral interativa preserva a abertura e o foco em **Detalhes técnicos**.
 
-A paridade dos cálculos do Focus entra na revisão de consistência entre ambientes. Os avisos transitivos do ExcelJS continuam documentados para reavaliação na próxima atualização da biblioteca.
+A [matriz de paridade](paridade.md) inclui os cálculos do Focus. Os avisos transitivos do ExcelJS continuam documentados para reavaliação na próxima atualização da biblioteca.

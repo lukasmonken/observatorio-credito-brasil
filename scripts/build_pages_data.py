@@ -21,6 +21,7 @@ from observatorio.revisions import read_history
 from observatorio.snapshot import load_snapshot
 from observatorio.treasury import load_treasury
 from observatorio.inflation_detail import TABLES, load_detail
+from observatorio.extensions import LOADERS
 from observatorio.ifdata import TARGET as IFDATA_FILE, load_ifdata
 
 
@@ -48,6 +49,30 @@ def write_parquet(output, payload, metrics):
     filename = f"series-{digest[:16]}.parquet"
     (output / filename).write_bytes(content)
     return {"file": filename, "sha256": digest}
+
+
+def write_dataset(output, prefix, value):
+    encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    digest = hashlib.sha256(encoded).hexdigest()
+    name = f"{prefix}-{digest[:16]}.json"
+    (output / name).write_bytes(encoded)
+    return {"file": name, "sha256": digest}
+
+
+def partition_inflation(output, dataset):
+    # Índice geral e grupos permitem comparar todas as localidades na primeira consulta.
+    shared, local = [], {}
+    for row in dataset["rows"]:
+        if row[1] == "1" or dataset["categories"][row[2]]["level"] <= 1:
+            shared.append(row)
+        else:
+            local.setdefault(row[1], []).append(row)
+    regional = {
+        loc: write_dataset(output, "inflation", {"location": loc, "table": dataset["table"], "rows": rows})
+        for loc, rows in sorted(local.items())
+    }
+    header = write_dataset(output, "inflation", dict(dataset, rows=shared, regional=regional))
+    return dict(header, name=dataset["name"], regional=regional)
 
 
 def build_data(root, output):
@@ -102,20 +127,15 @@ def build_data(root, output):
     output.mkdir(parents=True, exist_ok=True)
     if (root / IFDATA_FILE).exists():
         institutions = load_ifdata(root)
-        encoded = json.dumps(institutions, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
-        digest = hashlib.sha256(encoded).hexdigest()
-        name = f"ifdata-{digest[:16]}.json"
-        (output / name).write_bytes(encoded)
-        payload["ifdata_file"] = {"file": name, "sha256": digest, "collected_at": institutions["collected_at"]}
+        payload["ifdata_file"] = dict(write_dataset(output, "ifdata", institutions), collected_at=institutions["collected_at"])
+    payload["extensions"] = {}
+    if (root / "data/extensions").exists():
+        for key, loader in LOADERS.items():
+            payload["extensions"][key] = write_dataset(output, "extension", loader(root))
     for table in TABLES:
         if not (root / "data/inflation" / f"{table}.json").exists():
             continue
-        details = load_detail(root, table)
-        encoded = json.dumps(details, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
-        digest = hashlib.sha256(encoded).hexdigest()
-        name = f"inflation-{digest[:16]}.json"
-        (output / name).write_bytes(encoded)
-        inflation_files[table] = {"file": name, "sha256": digest, "name": details["name"]}
+        inflation_files[table] = partition_inflation(output, load_detail(root, table))
     payload["inflation_files"] = inflation_files
     payload["parquet"] = write_parquet(output, payload, [m for m in numeric_columns if m in frame])
     content = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
@@ -124,7 +144,7 @@ def build_data(root, output):
     (output / filename).write_bytes(content)
     (output / "site.json").write_text(json.dumps({
         "schema_version": 1, "built_at": datetime.now(timezone.utc).isoformat(), "data": filename,
-        "parquet": payload["parquet"], "inflation": list(inflation_files.values()),
+        "parquet": payload["parquet"], "extensions": payload["extensions"], "inflation": list(inflation_files.values()),
         "ifdata": payload.get("ifdata_file"), "sha256": hashlib.sha256(content).hexdigest(),
         "snapshot_id": manifest["snapshot_id"],
     }))

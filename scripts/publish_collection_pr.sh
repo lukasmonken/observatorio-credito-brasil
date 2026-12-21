@@ -7,6 +7,7 @@ case "$1" in
   regional) scope='data/regional/'; title='Atualizar desocupação regional do IBGE' ;;
   treasury) scope='data/treasury/'; title='Atualizar contas do Governo Central pelo Tesouro Nacional' ;;
   focus) scope='data/focus/'; title='Atualizar expectativas do Focus para juro real ex-ante' ;;
+  extensions) scope='data/extensions/'; title='Atualizar crédito, imóveis e comércio exterior' ;;
   ifdata) scope='data/ifdata/'; title='Atualizar indicadores de capital das instituições financeiras pelo IFData' ;;
   *) exit 2 ;;
 esac
@@ -24,7 +25,11 @@ head=$(git rev-parse HEAD)
 previous_head=""
 # Use the PR checks on this candidate, including before branch protection is enabled.
 for ((attempt=0; attempt<75; attempt++)); do
-  info=$(gh pr view "$pr" --json state,headRefOid,mergeStateStatus)
+  if ! info=$(gh pr view "$pr" --json state,headRefOid,mergeStateStatus); then
+    echo 'Não foi possível consultar a proposta. Tentando novamente.' >&2
+    sleep 20
+    continue
+  fi
   reported_head=$(jq -r .headRefOid <<<"$info")
   if [[ "$reported_head" != "$head" ]]; then
     if [[ -n "$previous_head" && "$reported_head" == "$previous_head" ]]; then
@@ -42,7 +47,7 @@ for ((attempt=0; attempt<75; attempt++)); do
     BEHIND)
       git fetch origin main
       # If the source code or this collector's output changed, a fresh collection is needed.
-      if ! git diff --quiet HEAD...origin/main -- . ':(exclude)data/processed/**' ':(exclude)data/inflation/**' ':(exclude)data/regional/**' ':(exclude)data/treasury/**' ':(exclude)data/focus/**' ':(exclude)data/ifdata/**' ||
+      if ! git diff --quiet HEAD...origin/main -- . ':(exclude)data/processed/**' ':(exclude)data/inflation/**' ':(exclude)data/regional/**' ':(exclude)data/treasury/**' ':(exclude)data/focus/**' ':(exclude)data/ifdata/**' ':(exclude)data/extensions/**' ||
          ! git diff --quiet HEAD...origin/main -- "$scope"; then
         echo 'A base da coleta mudou; execute uma nova coleta.' >&2; exit 1
       fi
@@ -61,7 +66,8 @@ for ((attempt=0; attempt<75; attempt++)); do
     fi
     if jq -e 'length==2 and all(.[]; .state=="SUCCESS")' <<<"$expected" >/dev/null; then
       if gh pr merge "$pr" --squash --match-head-commit "$head"; then
-        [[ $(gh pr view "$pr" --json state --jq .state) == MERGED ]] && exit 0
+        # A leitura seguinte confirma a integração e tolera falhas transitórias da API.
+        continue
       fi
     fi
   fi
