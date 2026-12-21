@@ -1,29 +1,15 @@
-# Backup dos dados
+# Recuperação do Observatório
 
-O comando abaixo exporta o snapshot ativo e seu histórico acumulado de revisões.
-Use um destino fora da pasta do projeto e um nome novo para cada cópia:
+O backup padrão reúne o código público e os dados da mesma revisão Git, inclusive o histórico de revisões, Focus, IFData, inflação, trabalho regional, Tesouro e monitoramento. O inventário `backup.json` identifica o commit, a coleta e o SHA-256 de cada arquivo. Entram apenas caminhos autorizados do commit. Alterações ainda sem commit, segredos do ambiente, histórico Git, bancos privados, dependências instaladas e outros snapshots ficam fora.
+
+Use um nome novo fora do repositório. O comando local não envia arquivos pela rede.
 
 ```sh
-python scripts/backup_data.py --output /caminho/externo/credito-2026-10-29.zip
+python scripts/backup_data.py --output /caminho/externo/observatorio.zip
+git rev-parse HEAD
 ```
 
-O ZIP contém `data/processed/latest.json` e o snapshot correspondente, incluindo
-catálogo, indicadores, cobertura, qualidade, manifesto e histórico de revisões
-quando presente. Nenhum histórico anterior à implantação desse recurso é recriado.
-
-A exportação valida o snapshot original, os bytes copiados e o ZIP final. O SHA256
-exibido identifica o arquivo exportado. Arquivos existentes nunca são sobrescritos.
-Credenciais, `.env`, banco temporário, logs e código não entram no arquivo.
-
-**Operação:** copie o ZIP para armazenamento independente do repositório. Uma
-pasta local fora do projeto, sozinha, não protege contra perda do computador.
-O comando local não envia arquivos pela rede. O workflow descrito abaixo faz o envio automático após a configuração inicial.
-A primeira cópia externa pode ser guardada manualmente; uma rotina automática
-requer configurar um destino e sua autenticação no ambiente do job.
-
-Este é um backup dos dados, não uma imagem completa da aplicação. Preserve também
-uma referência à versão do código utilizada. Retenção e recuperação automatizada
-são etapas separadas; nenhum backup antigo é apagado por esta rotina.
+Guarde o SHA-256 exibido e o commit em local confiável e independente. A opção `--snapshot-only` gera o ZIP legado apenas com os dados centrais. Os ZIPs antigos continuam recuperáveis, com os [limites da auditoria de 18/12](auditoria-2026-12-18.md#recuperação-do-site).
 
 ## Automação no Google Drive
 
@@ -51,7 +37,7 @@ com status de falha. As notificações dependem da configuração da conta GitHu
    na etapa de envio e verificação. Só então considere a automação operacional.
 
 Destino: `Observatorio-Credito-Brasil/<run_id>-<tentativa>/` no Drive autorizado.
-Cada execução cria um diretório distinto. Após a verificação, aplica a política de retenção abaixo.
+Cada execução cria um diretório distinto. Só a rotina agendada aplica a política de retenção após todos os testes. Execuções manuais e por alteração de código apenas simulam a retenção.
 Há também um artefato auxiliar no GitHub por sete dias; ele não substitui o Drive.
 Revogar o acesso OAuth, esgotar a quota ou perder autorização causa falha explícita.
 Se usar um cliente OAuth próprio em modo de teste, verifique a expiração da
@@ -88,48 +74,28 @@ atual conferida e não altera o Drive.
 
 ## Recuperação isolada e teste automático
 
-Depois de cada envio conferido, o workflow baixa o backup do Drive novamente,
-verifica o SHA256 contra a cópia original da execução e recupera os dados em uma
-pasta temporária nova. O teste abre o painel local em Streamlit com a base
-recuperada e percorre as páginas da barra lateral. Todas precisam carregar
-sem exceções nem mensagens de erro.
-O teste não lê os dados publicados como alternativa. A retenção só começa depois
-de aprovada a recuperação. Se a verificação falhar, o workflow falha e preserva
-os backups antigos. O relatório `recovery-report/result.json` identifica o snapshot,
-quantidade de registros, séries, checksum e páginas verificadas.
+O job baixa os três arquivos do Drive, compara o commit e o checksum com os originais da execução e restaura o ZIP em pasta nova. Abre o painel local e, a partir da cópia restaurada, gera os arquivos públicos, confere a paridade, compila o site e navega pelas 16 páginas no Chromium sem consultar fontes externas. O ensaio cobre as bases complementares, o histórico e a exportação Parquet. Os relatórios ficam em `recovery-report/result.json` e `recovery-report/pages.json`. Qualquer falha impede a limpeza de cópias anteriores.
 
-**Limite da recuperação.** Para reconstruir o GitHub Pages, o ZIP precisa ser
-complementado com o código e os diretórios `data/focus`, `data/ifdata`,
-`data/inflation`, `data/regional`, `data/treasury` e o arquivo
-`data/processed/monitoring.json` da versão a reproduzir. Consulte o
-[ensaio de recuperação de 18/12](auditoria-2026-12-18.md#recuperação-do-site).
-
-Para recuperar uma cópia manualmente, baixe do Drive o ZIP e seu `SHA256SUMS`.
-Copie os 64 caracteres do checksum correspondente ao ZIP e execute na pasta do
-projeto com suas dependências instaladas:
+Baixe o ZIP, `SHA256SUMS` e `source-commit.txt`. Confira o SHA-256 e o commit com a referência confiável. Se perdeu o repositório, só depois dessa conferência extraia uma cópia auxiliar do ZIP em pasta vazia para obter os scripts e instalar suas dependências. Use a versão dos scripts do próprio backup para reproduzir a validação daquela revisão.
 
 ```sh
+python -m pip install -r requirements-update.txt
 python scripts/restore_backup.py /caminho/credito-RUN-TENTATIVA.zip \
-  --destination /caminho/recuperacao-nova \
-  --sha256 CHECKSUM_DE_64_CARACTERES \
-  --check-dashboard \
+  --destination /caminho/recuperacao-nova --sha256 CHECKSUM_DE_64_CARACTERES \
+  --expected-commit COMMIT_DE_40_CARACTERES --check-dashboard \
   --report /caminho/relatorio-recuperacao.json
+cd /caminho/recuperacao-nova
+python scripts/build_pages_data.py
+python web/tests/parity.py
+cd web
+npm ci --ignore-scripts
+npm test
+npm run build
+./node_modules/.bin/playwright install chromium
+./node_modules/.bin/playwright test --config recovery/playwright.config.mjs
 ```
 
-O destino não pode existir, nem estar vazio. ZIPs com caminhos externos, links
-simbólicos, arquivos desconhecidos, nomes duplicados ou mais de 256 MiB compactados
-ou descompactados são rejeitados. Após a extração restrita, os dados passam pelas
-mesmas validações de esquema, hashes e histórico de revisões usadas pelo painel.
-Uma falha de validação dos dados não publica o diretório recuperado. Se o teste da
-interface falhar, a base já validada permanece disponível para diagnóstico, mas não
-há relatório de sucesso. O SHA256 verifica integridade, não autenticidade: use uma
-cópia e um checksum de origem confiável.
-
-Esta operação recupera **os dados**, sem substituir `data/processed/latest.json`
-da aplicação em produção e sem baixar/executar código do ZIP. A versão do código
-é identificada por `source-commit.txt`; o teste automático usa o código atual.
-Reverter a aplicação em produção continua sendo uma decisão separada. O teste de
-interface usa AppTest e não substitui uma inspeção visual no navegador.
+O destino precisa ser inédito. O restaurador rejeita caminhos externos, links simbólicos, nomes repetidos, arquivos fora da lista permitida e ZIPs acima de 256 MiB compactados ou descompactados. O hash atesta integridade. A autenticidade depende de obter o hash por uma via confiável. A instalação requer acesso aos repositórios de pacotes. Para recuperar o formato legado, omita `--expected-commit` e use apenas a etapa de restauração com o código compatível. Nada aqui substitui automaticamente o site em produção, suas configurações ou credenciais.
 
 ## Novas tentativas em falhas temporárias
 
@@ -175,7 +141,7 @@ execução manual. Ele consulta os jobs das últimas 20 execuções do backup na
   de uma hora. Uma execução em andamento não oculta um sucesso antigo.
 
 O monitor exige o sucesso do job e da etapa **Enviar e verificar cópia externa**,
-que inclui conferência, recuperação, teste das páginas e retenção. Um workflow
+seguida das etapas de recuperação, teste das páginas e retenção. Um workflow
 com job pulado não comprova backup e não atualiza o último sucesso. Se ocorrer
 falha após a gravação no Drive, o monitor sinaliza conservadoramente a falha do
 processo completo; isso não significa necessariamente que a cópia remota inexista.

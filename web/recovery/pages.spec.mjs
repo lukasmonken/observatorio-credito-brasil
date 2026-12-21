@@ -1,0 +1,91 @@
+import { test, expect } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const read = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
+const routes = [
+  "overview", "credit", "composition", "ifdata", "inflation", "labor", "external",
+  "activity", "fiscal", "comparison", "family", "explorer", "relations", "revisions",
+  "dictionary", "quality",
+];
+
+test("O site restaurado abre as 16 páginas sem consultar fontes externas", async ({ page, baseURL }, info) => {
+  const { snapshot_id } = await read("../../data/processed/latest.json");
+  expect(snapshot_id).toMatch(/^[\w-]+$/);
+  const history = await read(`../../data/processed/${snapshot_id}/revision_history.json`);
+  const site = await read("../dist/site.json");
+  expect(site.snapshot_id).toBe(snapshot_id);
+  expect(site.data).toMatch(/^data-[a-f0-9]{16}\.json$/);
+  const data = await read("../dist/" + site.data);
+  expect(data.history_meta).toEqual(history);
+  const comparisons = history.comparisons.length;
+  const events = history.comparisons.flatMap(c => Object.values(c.counts));
+  expect(data.history).toHaveLength(events.reduce((total, count) => total + count, 0));
+  expect(data.monitoring.started_at).toBe((await read("../../data/processed/monitoring.json")).started_at);
+
+  const errors = [], loaded = new Set();
+  const origin = new URL(baseURL).origin;
+  await page.context().route(/^https?:\/\//, route => {
+    const request = new URL(route.request().url());
+    if (request.origin === origin) return route.continue();
+    errors.push("Requisição externa a " + request.origin);
+    return route.abort();
+  });
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("response", response => {
+    const path = new URL(response.url()).pathname;
+    if (!response.ok()) errors.push(`${response.status()} ${path}`);
+    else loaded.add(path.slice(1));
+  });
+
+  for (const route of routes) await test.step(route, async () => {
+    await page.goto("#" + route);
+    const main = page.locator(`main[data-page="${route}"]`);
+    await expect(main).toHaveAttribute("data-snapshot", snapshot_id);
+    await expect(main.locator("#page-heading")).toBeVisible();
+    if (!["revisions", "dictionary", "quality"].includes(route))
+      await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+    if (route === "credit") {
+      await main.getByRole("link", { name: "Juro real ex-ante" }).click();
+      await expect(main.locator("#focus-reference")).toHaveValue(data.focus.rows.at(-1).date);
+      await expect(main.locator(".focus-cards .value")).toHaveCount(3);
+    } else if (route === "fiscal") {
+      await main.getByRole("link", { name: "Receitas e despesas · Tesouro" }).click();
+      await expect(main.locator("#treasuryend")).toHaveValue(data.treasury.rows.at(-1).date);
+      await expect(main.locator(".treasury-cards .value")).toHaveCount(3);
+    } else if (route === "labor") {
+      await main.locator("#labor-view").selectOption("regional");
+      await expect(main.locator("tbody tr")).toHaveCount(5);
+      await main.locator("#regional-level").selectOption("N3");
+      await expect(main.locator("tbody tr")).toHaveCount(27);
+    } else if (route === "inflation") {
+      await main.locator("#inflation-view").selectOption("detail");
+      for (const index of ["7060", "7062", "7063"]) {
+        await main.locator("#ibge-index").selectOption(index);
+        await expect(main).toContainText("IBGE/SIDRA · tabela " + index);
+        await expect(main.locator("#ibge-month")).toBeVisible();
+      }
+    } else if (route === "revisions") {
+      await expect(main.locator("#compare-final")).toHaveValue(snapshot_id);
+      await expect(main.locator("#compare-final option")).toHaveCount(comparisons);
+    } else if (route === "dictionary") {
+      await expect(main.locator("#dictionary-code option")).toHaveCount(data.catalog.length);
+    } else if (route === "quality") {
+      const download = page.waitForEvent("download");
+      await main.getByRole("link", { name: "Baixar todas as séries · Parquet" }).click();
+      const parquet = await readFile(await (await download).path());
+      expect(createHash("sha256").update(parquet).digest("hex")).toBe(site.parquet.sha256);
+    }
+    await expect(main).not.toContainText("Não foi possível");
+    await expect(main.locator(".error")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  const supplemental_files = [site.ifdata, ...site.inflation].map(item => item.file);
+  expect(supplemental_files).toHaveLength(4);
+  for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
+  await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
+    snapshot_id, routes, supplemental_files, history_rows: data.history.length, comparisons,
+  }, null, 2));
+});

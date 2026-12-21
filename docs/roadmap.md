@@ -153,9 +153,9 @@ O ExcelJS 4.4.0 usa `uuid` 11.1.1 nos testes e no navegador. A validação cobre
 
 A [avaliação com evidências e critérios de encerramento](auditoria-2026-12-18.md) identificou quatro ações para acompanhar em separado.
 
-1. Cobrir as bases complementares no backup externo e comprovar a restauração integral do Pages.
-2. Conferir a próxima coleta das quatro séries do setor externo com as diferenças registradas em 18/12.
-3. Atualizar `filelock` após validar a versão candidata na suíte completa.
-4. Preservar a abertura de **Detalhes técnicos** na transição para a página interativa.
+- O [backup completo](backup.md) inclui código e insumos da mesma revisão e testa a recuperação do Pages em pasta nova.
+- A [conferência do setor externo](conferencia-setor-externo-2026-12.md) identificou as revisões e inclusões. A verificação diária inclui as quatro séries.
+- A coleta e a publicação usam a versão atualizada de `filelock`.
+- A transição para a Visão geral interativa preserva a abertura e o foco em **Detalhes técnicos**.
 
 A paridade dos cálculos do Focus entra na revisão de consistência entre ambientes. Os avisos transitivos do ExcelJS continuam documentados para reavaliação na próxima atualização da biblioteca.

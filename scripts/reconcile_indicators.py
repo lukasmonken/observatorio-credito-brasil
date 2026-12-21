@@ -1,4 +1,4 @@
-"""Confere a última observação publicada de quatro séries com uma consulta nova ao SGS."""
+"""Confere a última observação publicada das séries de referência com uma consulta nova ao SGS."""
 
 from calendar import monthrange
 from datetime import date, datetime, timezone
@@ -20,6 +20,10 @@ REFERENCES = {
     20631: ("Concessões de crédito", "R$ milhões", "M"),
     3698: ("Dólar de venda, média mensal", "R$/US$", "M"),
     22099: ("PIB observado, índice de volume", "índice", "Q"),
+    22701: ("Transações correntes", "US$ milhões", "M"),
+    22707: ("Saldo comercial de bens", "US$ milhões", "M"),
+    22708: ("Exportações de bens", "US$ milhões", "M"),
+    22709: ("Importações de bens", "US$ milhões", "M"),
 }
 
 
