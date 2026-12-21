@@ -88,12 +88,17 @@ def project(row, calendar):
     # determinar a taxa de partida. A nova taxa vale a partir do dia seguinte.
     rate, index, workdays = _rate(row["initial_target"]), 0, 0
     logs = []
+    last_known_year = _calendar_end(observed)
+    closing_targets: dict[tuple[int, int], tuple[float, bool]] = {}
     day = start
     while day < stop:
         while index < len(path) and path[index][1] < day:
             rate = path[index][2]
             index += 1
         if is_business_day(day):
+            # Conservar a taxa projetada no último dia útil de cada mês.
+            # Uma decisão no próprio fechamento só vale no mês seguinte.
+            closing_targets[day.year, day.month] = (rate, day.year > last_known_year)
             logs.append(log1p(rate / 100) / 252)
             workdays += 1
         day += DAY
@@ -107,6 +112,7 @@ def project(row, calendar):
         "nominal": 100 * expm1(nominal_log), "ipca": 100 * expm1(inflation_log),
         "real_rate": 100 * expm1(nominal_log - inflation_log),
         "meetings": [[key, d.isoformat(), rate, est] for key, d, rate, est in path],
+        "closing_targets": list(closing_targets.values()),
         "prices": prices,
     }
 

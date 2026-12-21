@@ -786,6 +786,23 @@ main:is([data-page="overview"], [data-page="relations"], [data-page="ifdata"]) .
 .history-toolbar select { width: min(100%, 330px); }
 .indicator-history .chart-wrap { margin: 0; }
 .indicator-history .visually-hidden { margin: 0; }
+.history-context {
+  padding: 10px 16px; margin: 0 0 12px; border: 1px solid var(--border);
+  background: var(--surface); border-radius: var(--radius-sm); font-variant-numeric: tabular-nums;
+}
+.history-context summary { line-height: 1.85; font-size: 14px; }
+.history-context summary span { color: var(--muted); font-weight: 450; margin-inline-start: 14px; }
+.context-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 10px; }
+.context-header p { margin: 0; font-size: 14px; }
+.context-header label { display: flex; align-items: center; flex-wrap: wrap; }
+.context-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 18px; }
+.context-values dt, .context-values .context-caption, .history-context .note { color: var(--muted); font-size: 13px; font-weight: 400; }
+.context-values dd { margin: 4px 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.context-values meter { display: block; max-width: 100%; width: 135px; }
+.history-context .note { margin-bottom: 4px; }
+@media (max-width: 750px) {
+  .history-context summary span { display: block; margin: 0; }
+}
 .overview-updates {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   padding: 9px 16px; gap: 6px 18px; border: 1px solid var(--border); border-left: 4px solid #447462;
@@ -856,6 +873,20 @@ main[data-page="overview"] > .grid2 { align-items: start; margin: 0 0 10px; gap:
 .panel-views a:hover { background: var(--surface-soft); color: var(--ink); }
 .panel-views a[aria-current] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .treasury-filters label, .concessions-filters label { flex: 1 1 170px; min-width: 0; }
+.money-filters label { flex: 1 1 130px; min-width: 0; }
+.money-filters label:first-child { flex: 3 1 300px; }
+.money-filters label:nth-child(2) { flex-basis: 230px; }
+.money-filters select { width: 100%; min-width: 0; }
+.period-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.period-filters select, .period-filters label { min-width: 0; width: 100%; }
+.period-chart h3, .money-chart h3 { margin-top: 0; }
+@media (min-width: 1420px) {
+  .period-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 630px) {
+  .period-filters { grid-template-columns: minmax(0, 1fr); }
+}
+.money-chart .chart-reading { line-height: 1.65; overflow-wrap: anywhere; }
 :is(.treasury-filters, .concessions-filters, .treasury-chart, .concessions-chart) select { width: 100%; max-width: 100%; min-width: 0; }
 :is(.treasury-chart, .concessions-chart) > label { width: 100%; max-width: 540px; }
 .summary-range { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 22px; font-weight: 600; }

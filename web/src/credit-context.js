@@ -9,6 +9,7 @@ export const cycleSource = "https://portalibre.fgv.br/codace";
 
 // O estudo do BCB avalia a carteira total, de empresas e de pessoas físicas.
 const arrears = new Set([21082, 21083, 21084]);
+export const hasAccountingChange = code => arrears.has(code);
 export const accountingChange = {
   date: "2025-01-01",
   label: "Mudança contábil · jan/2025",
@@ -16,7 +17,7 @@ export const accountingChange = {
 };
 
 export function coversAccountingChange(code, rows, metric) {
-  if (!arrears.has(code)) return false;
+  if (!hasAccountingChange(code)) return false;
   const { date } = accountingChange;
   return rows.some(r => r.date < date && finite(r[metric]))
     && rows.some(r => r.date >= date && finite(r[metric]));

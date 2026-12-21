@@ -28,6 +28,25 @@ As referências de R1 a R8 correspondem às oito reuniões ordinárias de cada a
 
 O Observatório usa a agenda oficial do ano seguinte a partir de julho do ano da pesquisa, ou de novembro nas pesquisas de 2010 e 2011. Antes desse corte, estima cada decisão do ano seguinte somando 52 semanas à data da reunião correspondente do ano da pesquisa. O painel sinaliza os cenários que usam datas estimadas.
 
+## Focus e resultados
+
+Em **Juros e crédito → [Focus × realizado](https://lukasmonken.github.io/observatorio-credito-brasil/#credit?v=1&credit-view=focus-actual)**, escolha o indicador e um horizonte de 1, 3, 6 ou 12 meses. Os filtros e o eixo horizontal identificam o mês final do período avaliado. Cada ponto usa a última pesquisa mensal comum às duas séries do [Focus](https://dadosabertos.bcb.gov.br/dataset/expectativas-mercado) no mês situado exatamente esse número de meses antes. Todas as projeções de um mesmo ponto vêm dessa pesquisa.
+
+Ao escolher **março de 2024** como último resultado no horizonte de **três meses**, por exemplo, o painel recupera a pesquisa de dezembro de 2023. A janela vai de janeiro a março de 2024.
+
+| Indicador | Projeção calculada pelo Observatório | Realizado |
+| --- | --- | --- |
+| IPCA acumulado | Composição das medianas de inflação mensal para janeiro, fevereiro e março, em %. | Composição das variações mensais desses mesmos meses, divulgadas pelo [IBGE via SGS 433](https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=01%2F01%2F2024&dataFinal=31%2F03%2F2024). |
+| Meta Selic no fim do mês | Meta projetada no último dia útil de março, em % ao ano, seguindo a trajetória por reunião descrita acima. A taxa anterior vale até o dia da decisão, inclusive. | Última meta disponível no mês concluído, obtida da [série SGS 432](https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom). |
+
+O IPCA acumulado em percentual corresponde a `100 × (produto dos fatores mensais − 1)`, com cada fator igual a `1 + taxa mensal / 100`. A composição das medianas mensais pode diferir da mediana das projeções acumuladas individuais. A Selic compara duas taxas anuais na mesma data de referência. Aqui o horizonte indica a distância até o fechamento, sem acumular rendimentos.
+
+O painel calcula **diferença = realizado − projeção**, em pontos percentuais (p.p.). A diferença média mantém os sinais. O erro absoluto médio considera os módulos das diferenças. Ambos usam apenas pares completos no intervalo selecionado, sem arredondamento intermediário. Uma lacuna no IPCA invalida as janelas que dependem daquele mês. Para a meta Selic, basta o fechamento correspondente. A ausência de resultado nunca desloca uma pesquisa para outro mês.
+
+Os resultados usam a versão publicada no momento da consulta. As expectativas são reconstruídas a partir de medianas históricas, com a meta inicial vigente na pesquisa. A tabela sinaliza os fechamentos em anos cuja agenda precisou ser estimada. Alterações posteriores do calendário e revisões das séries podem mudar o histórico. As janelas de IPCA com mais de um mês se sobrepõem e as diferenças sucessivas podem refletir os mesmos eventos.
+
+O CSV registra data da pesquisa, início e fim da janela, mês do resultado (representado pelo dia 1), horizonte, projeção, resultado, diferença, unidade, fontes e identificação da coleta. Na meta Selic, inclui também o uso de agenda estimada.
+
 ## Leitura e atualização
 
 Acumular as medianas mensais pode produzir um valor diferente da [mediana da inflação acumulada divulgada pelo BCB](https://www.bcb.gov.br/content/controleinflacao/Documents/Expectativas_mercado/FAQ13-Expectativas-de-Mercado.pdf#page=14). O juro real é um cenário do Observatório. O cálculo combina projeções agregadas e não mede a mediana dos juros reais esperados pelos participantes do Focus. Isoladamente, o resultado não indica se a política monetária é restritiva ou expansionista.

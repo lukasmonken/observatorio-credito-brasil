@@ -3,7 +3,7 @@ import { defaultOverviewCode, overviewIndicators } from "./panorama.js";
 // Only public, supported controls are serialized. No arbitrary application state.
 const periods = (prefix) => [prefix + "start", prefix + "end"];
 export const pageKeys = {
-  overview: ["panorama-code"],
+  overview: ["panorama-code", "overview-window"],
   ifdata: ["ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
@@ -14,10 +14,13 @@ export const pageKeys = {
   inflation: ["inflation-view", "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
   credit: ["segment", "credit-view", "credit-Total", "credit-PF", "credit-PJ", ...periods("credit"),
     "concessions-reference", "concessions-chart", ...periods("concessions"),
-    "focus-reference", "focus-baseline", "focus-chart", ...periods("focus")],
-  comparison: ["comparison-codes", ...periods("comparison")],
+    "focus-reference", "focus-baseline", "focus-chart", ...periods("focus"),
+    "actual-indicator", "actual-horizon", ...periods("actual")],
+  comparison: ["comparison-view", "comparison-codes", ...periods("comparison"),
+    "period-a", "period-b", ...periods("period-a-"), ...periods("period-b-"), "period-code", "period-window",
+    "money-code", "money-metric", ...periods("money")],
   family: periods("family"),
-  explorer: ["explorer-code", "explorer-metric", ...periods("explorer")],
+  explorer: ["explorer-code", "explorer-metric", "explorer-window", ...periods("explorer")],
   relations: ["relation-x", "relation-y", "relation-xm", "relation-ym", "lag", "relation-window", ...periods("relations")],
   revisions: ["revision-codes", "revision-types", "revision-start", "revision-end", "compare-initial", "compare-final"],
   dictionary: ["dictionary-search", "dictionary-code"],
@@ -32,6 +35,9 @@ function valid(key, value) {
   }
   if (key === "lag") return Number.isInteger(value) && value >= 0 && value <= 24 ? value : undefined;
   if (key === "panorama-code") return overviewIndicators.some(item => String(item.code) === value) ? value : undefined;
+  if (key === "overview-window" || key === "explorer-window")
+    return ["1", "5", "10", "all"].includes(value) ? value : undefined;
+  if (key === "comparison-view") return ["base", "periods", "money"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
   if (key === "ifdata-date") return /^20\d{2}-(03|06|09|12)-01$/.test(value) ? value : undefined;
@@ -76,6 +82,7 @@ export function shareHash(route, state) {
   for (const key of pageKeys[page]) {
     const value = valid(key, state[key]);
     if (key === "panorama-code" && value === String(defaultOverviewCode)) continue;
+    if ((key === "overview-window" || key === "explorer-window") && value === "10") continue;
     if (value !== undefined) params.set(key, arrays.has(key) ? JSON.stringify(value) : String(value));
   }
   return "#" + page + (params.size > 1 ? "?" + params.toString() : "");

@@ -37,6 +37,10 @@ test("Abas complementares e entrada da área pessoal carregam em produção", as
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   for (const [route, selector] of [
+    ["#explorer?v=1&explorer-code=432", ".history-context summary"],
+    ["#comparison?v=1&comparison-view=money", "#money-code"],
+    ["#comparison?v=1&comparison-view=periods", "#period-code"],
+    ["#credit?v=1&credit-view=focus-actual", "#actual-indicator"],
     ["#activity?v=1&activity-view=housing", "#housing-topic"],
     ["#external?v=1&external-view=comex", "#comex-product"],
     ["#composition?v=1&composition-view=detail", "#detail-segment"],

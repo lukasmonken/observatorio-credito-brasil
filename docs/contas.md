@@ -6,6 +6,14 @@ A sessão dura enquanto a página estiver aberta. Recarregar, fechar ou sair enc
 
 Para trocar uma chave perdida com a sessão ativa, escolha **Substituir chave de recuperação** e reconfirme a senha. Para redefinir a senha, use **Esqueci a senha** com a chave atual. Guarde a nova chave exibida. A anterior perde a validade. Se perder a senha e a chave ao mesmo tempo, o site não terá como confirmar sua identidade.
 
+## Indicadores favoritos
+
+Em **Minha área**, escolha um indicador e clique em **Adicionar**. Cada página mostra até seis favoritos, com os mais recentes primeiro. Clique no nome para abrir a série no Explorador. O botão × remove apenas aquele favorito. As análises salvas continuam disponíveis separadamente.
+
+Cada cartão usa a última observação original disponível e identifica a referência. Por exemplo, o IPCA original é mensal. Os cartões de taxas mostram mudanças em pontos percentuais. Os saldos que podem mudar de sinal mostram diferenças na unidade original. O trimestre móvel da PNAD é comparado com o mesmo intervalo um ano antes. O índice trimestral do PIB ajustado usa o trimestre anterior. Os índices sem ajuste usam a comparação interanual.
+
+Uma referência anterior ausente ou uma mudança contábil entre os dois pontos impede a comparação. Os valores são lidos do catálogo público já carregado no navegador. A conta guarda apenas os códigos dos favoritos e as preferências e análises que você salvou.
+
 ## Operação
 
 O [Supabase Auth](https://supabase.com/docs/guides/auth/passwords) gerencia as senhas e sessões. Cada usuário recebe um identificador interno no domínio reservado `.invalid`. O formulário envia o nome e a senha ao serviço para cadastro e autenticação. O cliente mantém a sessão em memória e usa a chave publicável. Cada conta possui uma linha em `workspace` com política de [acesso pelo proprietário](https://supabase.com/docs/guides/database/postgres/row-level-security). O servidor rejeita conflitos de edição por versão. O navegador valida os links salvos e reabre apenas rotas internas reconhecidas.

@@ -103,6 +103,9 @@ export function renderTreasury(main, data, ui) {
   plotBox.append(select("treasury-chart", "Indicadores do gráfico", choices, "comparison"));
   const selected = state["treasury-chart"];
   const keys = selected === "comparison" ? ["net", "expense"] : [selected];
+  plotBox.append(el("div", { class: "actions" }, keys.map(key =>
+    el("a", { href: shareHash("comparison", { "comparison-view": "money", "money-code": key }) },
+      accounts[key] + " · Comparar valores mensais pelo IPCA"))));
   const title = choices.find(([key]) => key === selected)[1];
   const label = `${title} · ${periods[mode]}`;
   const plot = el("div", { class: "chart", role: "group", "aria-label": label }, "Carregando gráfico…");
