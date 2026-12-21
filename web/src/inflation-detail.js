@@ -29,7 +29,8 @@ async function load(descriptor) {
 }
 export async function renderInflationDetail(host, ui, files) {
   const {el, select, state, note, message, table, number, month, download, charts} = ui;
-  host.append(el('h3', {}, 'Regiões e subitens · IBGE'), note('Últimas 24 referências publicadas. Brasil: índice geral, grupos, subgrupos, itens e subitens. Localidades pesquisadas: índice geral e grupos. A cobertura regional não representa todos os municípios ou estados.'));
+  host.append(el('h3', {}, 'Regiões e subitens · IBGE'),
+    note('Consulte a cesta do Brasil, de um município ou de uma região metropolitana pesquisada. Cada localidade tem sua própria cesta e não representa o estado inteiro.'));
   if (!files || !Object.keys(files).length) { host.append(message('Detalhamento aguardando uma coleta validada do IBGE.')); return; }
   host.append(select('ibge-index', 'Índice detalhado', Object.entries(files).map(([id, f]) => [id, f.name]), '7060'));
   const target = el('section'); host.append(target);
@@ -39,11 +40,33 @@ export async function renderInflationDetail(host, ui, files) {
   catch { if (target.isConnected) target.replaceChildren(message('Não foi possível carregar o detalhamento. Recarregue a página para tentar novamente.')); return; }
   if (!target.isConnected) return;
   target.replaceChildren();
-  const rows = detailRows(dataset);
-  target.append(note(`Fonte: IBGE/SIDRA · tabela ${dataset.table} · Coleta: ${new Date(dataset.created_at).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'})}. Acumulados publicados pelo IBGE; podem diferir dos cálculos com taxas arredondadas da visão geral.`));
+  const references = dataset.rows.filter(r => r[1] === '1' && r[2] === '7169');
+  target.append(note(`IBGE/SIDRA · tabela ${dataset.table} · ${references.length} meses de ${month(references[0][0])} a ${month(references.at(-1)[0])} · Coleta em ${new Date(dataset.created_at).toLocaleDateString('pt-BR', {timeZone:'America/Sao_Paulo'})}.`));
   const filters = el('div', {class:'filters'}); target.append(filters);
   filters.append(select('ibge-location', 'Localidade pesquisada', Object.entries(dataset.locations).map(([id,l]) => [id, locationLabel(l)]), '1'));
-  const local = rows.filter(r => r.location === state['ibge-location']);
+  const location = state['ibge-location'];
+  const descriptor = dataset.regional?.[location];
+  const shared = dataset.rows.filter(r => r[1] === location || dataset.categories[r[2]].level <= 1);
+  let regional = [];
+  if (descriptor) {
+    const pending = note('Carregando a cesta da localidade…');
+    target.append(pending);
+    try {
+      const part = await load(descriptor);
+      if (!target.isConnected) return;
+      if (part.table !== dataset.table || part.location !== location || !part.rows?.length ||
+          !part.rows.every(r => r[1] === location && dataset.categories[r[2]]?.level > 1))
+        throw new Error('Recorte regional incompatível');
+      regional = part.rows;
+    } catch {
+      if (!target.isConnected) return;
+      target.append(message('A cesta detalhada não carregou. O índice geral e os grupos continuam disponíveis. Selecione a localidade novamente para tentar outra vez.'));
+    } finally {
+      pending.remove();
+    }
+  }
+  const rows = detailRows({ ...dataset, rows: shared.concat(regional) });
+  const local = rows.filter(r => r.location === location);
   const levels = [...new Set(local.map(r => r.level))].sort();
   filters.append(select('ibge-level', 'Nível de detalhe', levels.map(l => [String(l),levelLabels[l]]), '1'));
   const level = local.filter(r => r.level === Number(state['ibge-level']));
@@ -59,9 +82,10 @@ export async function renderInflationDetail(host, ui, files) {
   const history = local.filter(r => r.category === state['ibge-category']);
   const title = `${dataset.name} · ${history[0].name} · ${history[0].locality}`;
   target.append(el('h3', {}, title));
-  const chart = el('div', {class:'chart'}); target.append(chart);
+  const chart = el('div', {class:'chart', role:'group', 'aria-label': title}); target.append(chart);
   const metric = state['ibge-metric'];
-  charts().then(({drawLines}) => { if(chart.isConnected) drawLines(chart,[{name:history[0].name,unit:'%',metric,rows:history,color:"#285c50"}],['%'],{title,source:`IBGE/SIDRA ${dataset.table} · ${labels[metric]}`,period:`${month(history[0].date)}–${month(history.at(-1).date)}`,asOf:dataset.created_at}); });
+  charts().then(({drawLines}) => drawLines(chart,[{name:history[0].name,unit:'%',metric,rows:history,color:"#285c50"}],['%'],{title,source:`IBGE/SIDRA ${dataset.table} · ${labels[metric]}`,period:`${month(history[0].date)}–${month(history.at(-1).date)}`,asOf:dataset.created_at}))
+    .catch(() => { if (chart.isConnected) chart.replaceChildren(message('Gráfico indisponível. O histórico pode ser baixado em CSV.')); });
   target.append(download('Baixar histórico detalhado · CSV',history,'inflacao_historico_detalhado.csv'));
   if (Number(state['ibge-level']) <= 1) {
     const comparison = rows.filter(r => r.category === state['ibge-category'] && r.date === state['ibge-month']);

@@ -1,3 +1,4 @@
+import { topics, renderTopic } from "./extensions.js";
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderIfdata } from "./ifdata.js";
 import { renderTreasury } from "./treasury.js";
@@ -1843,6 +1844,8 @@ function ifdata() {
 function render() {
   if (!data) return;
   const page = currentPage();
+  const topic = topics[page];
+  const extended = topic && state[page + "-view"] === topic.key;
   const pageTitle = pages.find(([key]) => key === page)[1];
   const changedPage = main.dataset.page !== page;
   const changedData = main.dataset.snapshot !== data.manifest.snapshot_id;
@@ -1867,7 +1870,7 @@ function render() {
   const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
   const isFocus = page === "credit" && state["credit-view"] === "focus";
   const t = data.treasury;
-  document.getElementById("metadata").textContent = page === "overview" ? ""
+  document.getElementById("metadata").textContent = extended ? topic.source : page === "overview" ? ""
     : page === "ifdata" ? (data.ifdata_file
       ? "Banco Central · IFData · Coleta em " + localTime(data.ifdata_file.collected_at) + " (Brasília)"
       : "Banco Central · IFData")
@@ -1881,7 +1884,13 @@ function render() {
       : "Tesouro Nacional · RTN"
     : `${page === "dictionary" ? "Distribuição pelo BCB/SGS" : "Fonte: Banco Central do Brasil"} · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
   main.append(el("h2", { id: "page-heading" }, pageTitle));
-  if (page === "fiscal" || page === "credit") {
+  if (topic && data.extensions?.[topic.id]) {
+    main.append(el("div", { class: "panel-views", role: "group", "aria-label": pageTitle },
+      ...[[undefined, topic.base], [topic.key, topic.label]].map(([key, label]) => el("a", {
+        href: shareHash(page, { ...state, [page + "-view"]: key }),
+        "aria-current": Boolean(key) === extended ? "page" : null,
+      }, label))));
+  } else if (page === "fiscal" || page === "credit") {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
     const views = page === "fiscal"
       ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]]
@@ -1903,7 +1912,9 @@ function render() {
   exportSettings.className = "export-settings";
   if (page !== "dictionary") main.append(exportSettings);
   try {
-    ({
+    if (extended) renderTopic(topic, {main, el, note, select, state, metric, table, details,
+      number, month, download, message, charts, chart, colors, data, render});
+    else ({
       overview,
       inflation,
       labor,
@@ -1973,6 +1984,8 @@ function updateHealth() {
   const [status, text] = health(data.monitoring, data.manifest),
     box = document.getElementById("health");
   box.replaceChildren();
+  const topic = topics[currentPage()];
+  if (topic && state[currentPage() + "-view"] === topic.key) return;
   if (currentPage() === "ifdata" || (currentPage() === "fiscal" && state["fiscal-view"] === "tesouro")) return;
   if (currentPage() === "credit" && state["credit-view"] === "focus") {
     const latest = data.focus?.rows?.at(-1)?.survey_date;
@@ -2049,9 +2062,45 @@ syncThemeButton();
 themeButton.addEventListener("click", () => {
   const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = theme;
-  try { localStorage.setItem("observatorio-theme", theme); } catch { /* The toggle still works without storage. */ }
+  try { if (!personal) localStorage.setItem("observatorio-theme", theme); } catch { /* The toggle still works without storage. */ }
   syncThemeButton();
   render();
+});
+const accountButton = el("button", { type: "button", id: "account-button", "aria-haspopup": "dialog" }, "Entrar");
+let account, personal = false, localPreferences;
+accountButton.addEventListener("click", async () => {
+  if (!data || accountButton.disabled) return;
+  accountButton.disabled = true;
+  try {
+    if (!account) {
+      const { setupAccount } = await import("./account.js");
+      account = setupAccount({
+        el, note, button: accountButton,
+        context: () => ({
+          catalog: data.catalog, hash: shareHash(currentPage(), state),
+          pageTitle: main.querySelector("#page-heading").textContent,
+          profile: state["csv-profile"] || "excel", theme: document.documentElement.dataset.theme,
+          snapshot: data.manifest.snapshot_id,
+        }),
+        apply: workspace => {
+          if (workspace && !personal) localPreferences = {
+            theme: document.documentElement.dataset.theme, csv_profile: state["csv-profile"] || "excel",
+          };
+          personal = !!workspace;
+          const preferences = workspace?.version ? workspace : localPreferences;
+          if (!preferences) return;
+          if (preferences.theme !== "auto") document.documentElement.dataset.theme = preferences.theme;
+          state["csv-profile"] = preferences.csv_profile;
+          syncThemeButton();
+          render();
+        },
+      });
+    }
+    account();
+  } catch {
+    accountButton.textContent = "Tentar entrar novamente";
+    announce("A área pessoal está indisponível no momento.");
+  } finally { accountButton.disabled = false; }
 });
 const nav = document.getElementById("nav");
 const navSections = { credit: "Indicadores", comparison: "Análises", revisions: "Sobre os dados" };
@@ -2088,7 +2137,7 @@ window.addEventListener("hashchange", () => {
   main.scrollIntoView({ block: "start" });
 });
 load()
-  .then(() => render())
+  .then(() => { render(); nav.before(accountButton); })
   .catch(() =>
     main.replaceChildren(
       message(
@@ -2116,4 +2165,3 @@ setInterval(async () => {
       );
   }
 }, 300000);
-

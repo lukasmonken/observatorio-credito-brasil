@@ -804,12 +804,30 @@ test('Inflação ampliada: índices, subitens, localidades e CSV oficial', async
   expect(content).toContain('IBGE/SIDRA');
   expect(content).toContain('Arroz');
   expect(content).toContain('7060');
+  expect(content.trim().split(/\r?\n/).length).toBeGreaterThanOrEqual(37);
   for (const index of ['7063','7062','7060']) {
     await page.getByLabel('Índice detalhado',{exact:true}).selectOption(index);
     await expect(page.getByLabel('Localidade pesquisada',{exact:true})).toBeVisible();
     await page.getByLabel('Localidade pesquisada',{exact:true}).selectOption('3501');
-    await expect(page.getByLabel('Nível de detalhe',{exact:true})).not.toContainText('Subitens');
+    const level = page.getByLabel('Nível de detalhe',{exact:true});
+    await expect(level).toContainText('Subitens');
+    await level.selectOption('4');
+    await page.locator('#ibge-category').selectOption('7173');
+    await expect(page.getByRole('heading',{name:/Arroz.*São Paulo.*Região metropolitana/})).toBeVisible();
+    await expect.poll(() => page.locator('#ibge-month option').count()).toBeGreaterThanOrEqual(36);
+    await expect(page.getByRole('heading',{name:'Comparação entre localidades',exact:true})).toHaveCount(0);
+    const regional = page.waitForEvent('download');
+    await page.getByRole('button',{name:'Baixar histórico detalhado · CSV',exact:true}).click();
+    const csv = await readFile(await (await regional).path(),'utf8');
+    expect(csv).toContain('São Paulo - SP · Região metropolitana');
+    expect(csv).toContain('Arroz');
+    expect(csv.trim().split(/\r?\n/).length).toBeGreaterThanOrEqual(37);
+    await level.selectOption('1');
     await expect(page.getByRole('heading',{name:'Comparação entre localidades',exact:true})).toBeVisible();
+    await expect(page.locator('main table').last().locator('tbody tr')).toHaveCount(index === '7062' ? 12 : 17);
+    await page.locator('#ibge-location').selectOption('5300108');
+    await level.selectOption('3');
+    await expect(page.getByRole('heading', {name:/Brasília.*Município/})).toBeVisible();
   }
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);

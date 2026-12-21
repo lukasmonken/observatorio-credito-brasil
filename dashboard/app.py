@@ -380,7 +380,7 @@ elif page == "Inflação detalhada":
     view = st.selectbox('Visão da inflação', ['Índices e grupos nacionais', 'Regiões e subitens · IBGE'], key='inflation_view')
     if view == 'Regiões e subitens · IBGE':
         st.subheader('Regiões e subitens · IBGE')
-        st.caption('Últimas 24 referências publicadas. Brasil: índice geral, grupos, subgrupos, itens e subitens. Localidades pesquisadas: índice geral e grupos. A cobertura não representa todos os municípios ou estados.')
+        st.caption('Índice geral, grupos, subgrupos, itens e subitens da cesta de cada localidade. Municípios e regiões metropolitanas pesquisados não representam o estado inteiro.')
         available_tables = [t for t in INFLATION_TABLES if (ROOT / 'data/inflation' / f'{t}.json').exists()]
         if not available_tables:
             st.info('Detalhamento aguardando uma coleta validada do IBGE.')
@@ -392,7 +392,11 @@ elif page == "Inflação detalhada":
             except (ValueError, OSError, KeyError):
                 st.error('Não foi possível validar o detalhamento da inflação.')
                 st.stop()
-            records = pd.DataFrame(detail['rows'], columns=detail['columns'])
+            location = st.selectbox('Localidade pesquisada', list(detail['locations']), format_func=lambda l: location_label(detail['locations'][l]))
+            records = pd.DataFrame(
+                [row for row in detail['rows'] if row[1] == location or detail['categories'][row[2]]['level'] <= 1],
+                columns=detail['columns'],
+            )
             records['Categoria'] = records.category.map(lambda c: detail['categories'][c]['name'])
             records['Nível'] = records.category.map(lambda c: detail['categories'][c]['level'])
             records['Localidade'] = records.location.map(lambda c: location_label(detail['locations'][c]))
@@ -402,7 +406,6 @@ elif page == "Inflação detalhada":
             records['Fonte'] = detail['source_url']
             records['Coleta'] = detail['created_at']
             st.caption(f"IBGE/SIDRA · tabela {selected_table} · Coleta: {detail['created_at']}. Acumulados publicados pelo IBGE; podem diferir dos cálculos da visão geral.")
-            location = st.selectbox('Localidade pesquisada', list(detail['locations']), format_func=lambda l: location_label(detail['locations'][l]))
             local = records[records.location == location]
             level_names = ['Índice geral', 'Grupos', 'Subgrupos', 'Itens', 'Subitens']
             levels = sorted(local['Nível'].unique())

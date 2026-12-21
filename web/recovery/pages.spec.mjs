@@ -50,6 +50,15 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
       await main.getByRole("link", { name: "Juro real ex-ante" }).click();
       await expect(main.locator("#focus-reference")).toHaveValue(data.focus.rows.at(-1).date);
       await expect(main.locator(".focus-cards .value")).toHaveCount(3);
+    } else if (["external", "activity", "composition"].includes(route)) {
+      const [label, filter] = {
+        external: ["Comércio por parceiro e produto", "#comex-country"],
+        activity: ["Imóveis e construção", "#housing-topic"],
+        composition: ["Mais modalidades e prazos", "#detail-segment"],
+      }[route];
+      await main.getByRole("link", {name: label}).click();
+      await expect(main.locator(filter)).toBeVisible();
+      await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
     } else if (route === "fiscal") {
       await main.getByRole("link", { name: "Receitas e despesas · Tesouro" }).click();
       await expect(main.locator("#treasuryend")).toHaveValue(data.treasury.rows.at(-1).date);
@@ -65,6 +74,9 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
         await main.locator("#ibge-index").selectOption(index);
         await expect(main).toContainText("IBGE/SIDRA · tabela " + index);
         await expect(main.locator("#ibge-month")).toBeVisible();
+        await main.locator("#ibge-location").selectOption("3501");
+        await main.locator("#ibge-level").selectOption("4");
+        await expect.poll(() => main.locator("#ibge-month option").count()).toBeGreaterThanOrEqual(36);
       }
     } else if (route === "revisions") {
       await expect(main.locator("#compare-final")).toHaveValue(snapshot_id);
@@ -82,8 +94,9 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
     expect(errors).toEqual([]);
   });
 
-  const supplemental_files = [site.ifdata, ...site.inflation].map(item => item.file);
-  expect(supplemental_files).toHaveLength(4);
+  const supplemental_files = [site.ifdata, ...site.inflation, ...Object.values(site.extensions),
+    ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
+  expect(supplemental_files).toHaveLength(10);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
     snapshot_id, routes, supplemental_files, history_rows: data.history.length, comparisons,

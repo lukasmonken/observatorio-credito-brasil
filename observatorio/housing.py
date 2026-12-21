@@ -1,0 +1,361 @@
+"""Imóveis e construção. Séries mensais de anúncios, custos e financiamento."""
+
+from datetime import date, datetime, timezone
+from hashlib import sha256
+from io import BytesIO
+import json
+import math
+from pathlib import Path
+import re
+from tempfile import NamedTemporaryFile
+from zipfile import ZipFile
+
+import openpyxl
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+TARGET = Path("data/extensions/housing.json")
+START = "2022-01-01"
+INDEX = "Índice FipeZAP"
+FIPE = "https://downloads.fipe.org.br/indices/fipezap/fipezap-serieshistoricas.xlsx"
+SINAPI = "https://servicodados.ibge.gov.br/api/v3/agregados/2296"
+CODES = ("20704", "20774")
+VARIABLES = {"48": "Reais", "2119": "Reais", "2120": "Reais", "1196": "%", "1198": "%"}
+# Colunas de total na planilha da Fipe (base zero) e coluna de preço no Resumo.
+SEGMENTS = {
+    "sale": (2, 7, 12, 17, 6),
+    "rent": (22, 27, 32, 37, 10),
+    "business-sale": (47, 48, 49, 50, 16),
+    "business-rent": (51, 52, 53, 54, 20),
+}
+
+
+def source_urls(year: int) -> dict:
+    # A API utiliza períodos relativos. Manter o início de 2022 nas próximas coletas.
+    periods = (year - 2021) * 12
+    variables = "%7C".join(VARIABLES)
+    return {
+        "fipe": FIPE,
+        "sinapi": f"{SINAPI}/periodos/-{periods}/variaveis/{variables}?localidades=N1%5Ball%5D%7CN3%5Ball%5D",
+        **{
+            c: f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{c}/dados?formato=json"
+            for c in CODES
+        },
+    }
+
+
+def _number(value):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("Número ausente ou inválido no painel de imóveis")
+    return value
+
+
+def _date(value):
+    if not isinstance(value, datetime) or value.day != 1:
+        raise ValueError("Referência inesperada na planilha FipeZAP")
+    return value.date().isoformat()
+
+
+def parse_fipe(content: bytes) -> dict:
+    """Ler valores publicados e conferir cada último preço com a aba Resumo."""
+    with ZipFile(BytesIO(content)) as archive:
+        if sum(f.file_size for f in archive.infolist()) > 100 * 1024**2:
+            raise ValueError("Arquivo FipeZAP muito grande")
+    book = openpyxl.load_workbook(
+        BytesIO(content), read_only=True, data_only=True, keep_links=False
+    )
+    prices: dict[str, dict] = {key: {} for key in SEGMENTS}
+    try:
+        if "Resumo" not in book or INDEX not in book:
+            raise ValueError("Abas da FipeZAP ausentes")
+        summary = book["Resumo"]
+        dates, *rows = summary.iter_rows(
+            min_row=6, max_col=21, max_row=200, values_only=True
+        )
+        cities = [r[0] for r in rows if r[0]]
+        if set(cities) != set(book.sheetnames) - {"Resumo", "Aux"} or len(
+            set(cities)
+        ) != len(cities):
+            raise ValueError("Cidades da FipeZAP divergentes do Resumo")
+        for summary_row in rows:
+            city = summary_row[0]
+            if not city:
+                continue
+            sheet = book[city]
+            if sheet.max_row > 1000 or sheet.max_column != 56:
+                raise ValueError(f"Dimensões inesperadas da aba {city}")
+            area, operation, titles, totals, *observations = sheet.iter_rows(
+                values_only=True
+            )
+            if area[1] != city or totals[1] != "Data":
+                raise ValueError("Identificação da aba FipeZAP divergente")
+            for key, (idx, mom, yoy, price, check) in SEGMENTS.items():
+                if (
+                    area[idx]
+                    != (
+                        "Imóveis comerciais"
+                        if key.startswith("business")
+                        else "Imóveis residenciais"
+                    )
+                    or operation[idx].lower().removeprefix("preços de ")
+                    != ("venda" if key.endswith("sale") else "locação")
+                    or [titles[j] for j in (idx, mom, yoy, price)]
+                    != [
+                        "Número-Índice",
+                        "Var. mensal (%)",
+                        "Var. em 12 meses (%)",
+                        "Preço médio (R$/m²)",
+                    ]
+                    or any(totals[j] != "Total" for j in (idx, mom, yoy, price))
+                ):
+                    raise ValueError(f"Colunas da FipeZAP alteradas em {city}")
+                series = []
+                for row in observations:
+                    if row[price] in (None, "."):
+                        continue
+                    ref = _date(row[1])
+                    if ref < START:
+                        continue
+                    # A planilha usa frações nas variações, inclusive as negativas.
+                    annual = (
+                        None if row[yoy] == "." else round(_number(row[yoy]) * 100, 2)
+                    )
+                    series.append(
+                        [
+                            ref,
+                            round(_number(row[price]), 2),
+                            round(_number(row[mom]) * 100, 2),
+                            annual,
+                        ]
+                    )
+                if series:
+                    if series[-1][:2] != [
+                        _date(dates[check]),
+                        round(_number(summary_row[check]), 2),
+                    ]:
+                        raise ValueError(
+                            f"Último preço da FipeZAP diverge do Resumo em {city}"
+                        )
+                    prices[key][city] = series
+                elif type(summary_row[check]) in (int, float):
+                    raise ValueError(f"Histórico FipeZAP ausente em {city}")
+    finally:
+        book.close()
+    return prices
+
+
+def parse_sinapi(content: bytes) -> dict:
+    values: dict[str, dict] = {}
+    for var in json.loads(content):
+        code = var["id"]
+        if code in values or code not in VARIABLES or var["unidade"] != VARIABLES[code]:
+            raise ValueError("Variável ou unidade do SINAPI inválida")
+        (result,) = var["resultados"]
+        places: dict[str, dict] = {}
+        for area in result["series"]:
+            place = area["localidade"]
+            name = place["nome"]
+            if (
+                place["nivel"]["id"] != ("N1" if name == "Brasil" else "N3")
+                or name in places
+            ):
+                raise ValueError("Território do SINAPI inválido")
+            places[name] = {
+                datetime.strptime(k, "%Y%m").date().isoformat(): float(v)
+                for k, v in area["serie"].items()
+                if k >= "202201"
+            }
+        values[code] = places
+    if values.keys() != VARIABLES.keys():
+        raise ValueError("Variáveis incompletas do SINAPI")
+    total = values["48"]
+    if any(areas.keys() != total.keys() for areas in values.values()):
+        raise ValueError("Coberturas do SINAPI divergentes")
+    dates = sorted(total["Brasil"])
+    if any(
+        sorted(series) != dates
+        for areas in values.values()
+        for series in areas.values()
+    ):
+        raise ValueError("Calendários do SINAPI divergentes")
+    return {
+        area: [[d, *(values[k][area][d] for k in VARIABLES)] for d in dates]
+        for area in total
+    }
+
+
+def parse_loans(raw: dict) -> list:
+    series = []
+    for code in CODES:
+        values = {}
+        for row in json.loads(raw[code]):
+            ref = datetime.strptime(row["data"], "%d/%m/%Y").date().isoformat()
+            if ref in values:
+                raise ValueError(f"Referência repetida na série {code}")
+            if ref >= START:
+                values[ref] = float(row["valor"])
+        series.append(values)
+    amount, rate = series
+    if amount.keys() != rate.keys():
+        raise ValueError("Meses divergentes entre concessões e juros imobiliários")
+    return [[d, amount[d], rate[d]] for d in sorted(amount)]
+
+
+def _series(data):
+    for segment, cities in data["prices"].items():
+        if INDEX not in cities or len(cities) < 2:
+            raise ValueError("Cobertura da FipeZAP incompleta")
+        for city, rows in cities.items():
+            yield ("prices", segment, city), rows
+    for area, rows in data["costs"].items():
+        yield ("costs", area), rows
+    yield ("loans",), data["loans"]
+
+
+def validate(data: dict) -> dict:
+    if data.get("version") != 1 or data["prices"].keys() != SEGMENTS.keys():
+        raise ValueError("Formato de habitação desconhecido")
+    stamp = datetime.fromisoformat(data["collected_at"])
+    if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
+        raise ValueError("Data de coleta inválida")
+    urls = source_urls(stamp.year)
+    if data["sources"].keys() != urls.keys() or any(
+        s["url"] != urls[key] or not re.fullmatch("[a-f0-9]{64}", s["sha256"])
+        for key, s in data["sources"].items()
+    ):
+        raise ValueError("Origem dos dados de habitação inválida")
+    if len(data["costs"]) != 28 or "Brasil" not in data["costs"]:
+        raise ValueError("O SINAPI deve incluir Brasil e 27 UFs")
+    last: dict[tuple, str] = {}
+    for path, rows in _series(data):
+        kind = path[0]
+        if (
+            not rows
+            or rows[0][0] < START
+            or rows[-1][0] >= stamp.date().replace(day=1).isoformat()
+        ):
+            raise ValueError(f"Período inválido em {path}")
+        if kind != "prices" or path[-1] == INDEX:
+            if rows[0][0] != START:
+                raise ValueError(f"Início incompleto em {path}")
+        if last.setdefault(path[:-1], rows[-1][0]) != rows[-1][0]:
+            raise ValueError(f"Datas finais divergentes em {path}")
+        previous = None
+        for i, row in enumerate(rows):
+            ref = date.fromisoformat(row[0])
+            month = ref.year * 12 + ref.month
+            if (
+                ref.day != 1
+                or ref.isoformat() != row[0]
+                or (previous and month != previous + 1)
+            ):
+                raise ValueError(f"Calendário descontínuo em {path}")
+            previous = month
+            if (
+                len(row) != {"prices": 4, "costs": 6, "loans": 3}[kind]
+                or _number(row[1]) <= 0
+            ):
+                raise ValueError(f"Observação inválida em {path}")
+            # Cidades recém-incorporadas ainda podem não ter comparação anual.
+            incomplete = kind == "prices" and row[-1] is None and i < 12
+            numbers = [_number(n) for n in (row[1:-1] if incomplete else row[1:])]
+            if kind == "costs":
+                cost, materials, labor = numbers[:3]
+                if min(materials, labor) <= 0 or abs(materials + labor - cost) > 0.011:
+                    raise ValueError(f"Componentes divergentes no SINAPI em {path}")
+            if kind == "loans" and not 0 <= numbers[1] < 100:
+                raise ValueError("Taxa de juros imobiliária inválida")
+            if (
+                kind != "loans"
+                and min(numbers[3:] if kind == "costs" else numbers[1:]) <= -100
+            ):
+                raise ValueError("Variação de preços inválida")
+    return data
+
+
+def load_housing(root: Path) -> dict:
+    return validate(json.loads((root / TARGET).read_text(encoding="utf-8")))
+
+
+def _fetch(session, url):
+    with session.get(
+        url, timeout=(10, 45), stream=True, allow_redirects=False
+    ) as response:
+        response.raise_for_status()
+        if response.status_code != 200:
+            raise ValueError("Resposta inesperada na coleta de imóveis")
+        content = bytearray()
+        for block in response.iter_content(65536):
+            content.extend(block)
+            if len(content) > 12 * 1024**2:
+                raise ValueError("Resposta de habitação muito grande")
+        return bytes(content)
+
+
+def collect(raw_dir: Path | None = None) -> dict:
+    stamp = datetime.now(timezone.utc)
+    urls = source_urls(stamp.year)
+    retry = Retry(
+        total=2,
+        backoff_factor=1,
+        status_forcelist=[429, 500, 502, 503, 504],
+        retry_after_max=30,
+    )
+    with requests.Session() as session:
+        session.headers["User-Agent"] = (
+            "ObservatorioBrasil/1.0 (+https://lukasmonken.github.io/observatorio-credito-brasil/)"
+        )
+        session.mount("https://", HTTPAdapter(max_retries=retry))
+        raw = {k: _fetch(session, url) for k, url in urls.items()}
+    sources = {
+        k: {"url": urls[k], "sha256": sha256(v).hexdigest()} for k, v in raw.items()
+    }
+    if raw_dir:
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        for k, v in raw.items():
+            suffix = "xlsx" if k == "fipe" else "json"
+            (raw_dir / f"{k}-{sources[k]['sha256']}.{suffix}").write_bytes(v)
+    return validate(
+        {
+            "version": 1,
+            "collected_at": stamp.isoformat(),
+            "sources": sources,
+            "prices": parse_fipe(raw["fipe"]),
+            "costs": parse_sinapi(raw["sinapi"]),
+            "loans": parse_loans(raw),
+        }
+    )
+
+
+def publish(root: Path, data: dict) -> bool:
+    validate(data)
+    target = root / TARGET
+    if target.exists():
+        old = load_housing(root)
+        if all(data[k] == old[k] for k in ("prices", "costs", "loans")):
+            return False
+        current = dict(_series(data))
+        for path, rows in _series(old):
+            new = current.get(path)
+            if not new or new[0][0] > rows[0][0] or new[-1][0] < rows[-1][0]:
+                raise ValueError(f"A fonte regrediu a cobertura de {path}")
+        if datetime.fromisoformat(data["collected_at"]) < datetime.fromisoformat(
+            old["collected_at"]
+        ):
+            raise ValueError("Coleta de imóveis anterior à publicada")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    handle = NamedTemporaryFile(
+        mode="w", dir=target.parent, encoding="utf-8", delete=False
+    )
+    path = Path(handle.name)
+    try:
+        with handle:
+            json.dump(
+                data, handle, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+            )
+            handle.write("\n")
+        path.replace(target)
+    finally:
+        path.unlink(missing_ok=True)
+    return True

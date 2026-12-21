@@ -1,6 +1,6 @@
 # Recuperação do Observatório
 
-O backup padrão reúne o código público e os dados da mesma revisão Git, inclusive o histórico de revisões, Focus, IFData, inflação, trabalho regional, Tesouro e monitoramento. O inventário `backup.json` identifica o commit, a coleta e o SHA-256 de cada arquivo. Entram apenas caminhos autorizados do commit. Alterações ainda sem commit, segredos do ambiente, histórico Git, bancos privados, dependências instaladas e outros snapshots ficam fora.
+O backup padrão reúne o código público e os dados da mesma revisão Git, inclusive o histórico de revisões, Focus, IFData, inflação, trabalho regional, Tesouro, imóveis, crédito livre, Comex Stat e monitoramento. O inventário `backup.json` identifica o commit, a coleta e o SHA-256 de cada arquivo. Entram apenas caminhos autorizados do commit. Alterações ainda sem commit, segredos do ambiente, histórico Git, bancos privados, dependências instaladas e outros snapshots ficam fora.
 
 Use um nome novo fora do repositório. O comando local não envia arquivos pela rede.
 
@@ -8,6 +8,8 @@ Use um nome novo fora do repositório. O comando local não envia arquivos pela 
 python scripts/backup_data.py --output /caminho/externo/observatorio.zip
 git rev-parse HEAD
 ```
+
+O ZIP também inclui o esquema e a função da [área pessoal](contas.md). O banco de usuários, favoritos, sessões e chaves privadas fica fora do backup do site público. Recuperar o site a partir do ZIP preserva o acesso ao projeto Supabase existente. A perda do banco do Supabase exigiria uma restauração própria do serviço.
 
 Guarde o SHA-256 exibido e o commit em local confiável e independente. A opção `--snapshot-only` gera o ZIP legado apenas com os dados centrais. Os ZIPs antigos continuam recuperáveis, com os [limites da auditoria de 18/12](auditoria-2026-12-18.md#recuperação-do-site).
 

@@ -48,7 +48,7 @@ As respostas JSON das 37 séries do catálogo ampliado foram coletadas em homolo
 
 ## Limites desta entrega
 
-Cobertura nacional. Não inclui ainda subitens, pesos/contribuições, recortes regionais ou outras variantes do INCC. IPCA-15 tem janela e cobertura próprias; não equivale aos primeiros quinze dias do IPCA. INCC-M mede custos de construção, não preços de venda de imóveis. Mudanças de metodologia, cesta e ponderações exigem cuidado na leitura histórica.
+A visão de índices e grupos do SGS tem cobertura nacional. O detalhamento do IBGE em outra aba inclui subitens, pesos e recortes locais. O IPCA-15 tem janela e cobertura próprias. INCC-M mede custos de construção. Mudanças de metodologia, cesta e ponderações exigem cuidado na leitura histórica.
 
 A coleta diária consulta a fonte, mas a frequência das observações continua mensal. A inclusão de séries novas aparece no histórico como série incluída, sem ser confundida com nova referência mensal ou revisão.
 
@@ -60,11 +60,18 @@ Na página **Inflação detalhada**, escolha **Visão da inflação → Regiões
 - INPC: [SIDRA 7063](https://sidra.ibge.gov.br/tabela/7063).
 - IPCA-15: [SIDRA 7062](https://sidra.ibge.gov.br/tabela/7062).
 
-A ampliação conserva as últimas 24 referências mensais de cada tabela. Para Brasil,
-abrange toda a hierarquia oficial; para as localidades pesquisadas, o índice geral
-e os nove grupos. Municípios e regiões metropolitanas são recortes da pesquisa,
-não séries para todas as UFs ou cidades. Subitens regionais e histórico anterior
-à janela de 24 meses não fazem parte desta entrega.
+A ampliação começa com 36 referências mensais, de dezembro de 2023 a novembro
+de 2026. As novas divulgações estendem o histórico. A tabela do IPCA e a do INPC
+abrangem o Brasil e mais 16 localidades cada. A do IPCA-15 inclui o Brasil e
+mais 11 localidades. O recorte territorial identifica o Brasil (N1), um município
+(N6) ou uma região metropolitana (N7). O estado na legenda identifica onde
+fica a localidade. Uma seleção de São Paulo (N7), por exemplo, corresponde à
+região metropolitana.
+
+Cada localidade oferece índice geral, grupos, subgrupos, itens e subitens da
+respectiva cesta. No índice geral e nos grupos também é possível comparar
+todas as localidades da pesquisa para o mesmo mês. Nos demais níveis, a
+lista e o histórico usam somente a cesta local.
 
 Variação mensal, acumulado no ano, acumulado em 12 meses e peso vêm diretamente
 do SIDRA. Não recalculamos os acumulados a partir das taxas arredondadas. Pesos
@@ -72,14 +79,29 @@ representam participação na cesta de cada índice/localidade, não contribuiç
 pontos percentuais. Não se somam taxas, níveis hierárquicos ou pesos de regiões.
 Os índices têm populações e janelas de coleta próprias.
 
-As convenções do IBGE são preservadas: `-` significa zero absoluto; `..`, `...` e
-`X`/`x` são ausências. Negativos e zero numérico permanecem valores válidos.
+O sinal `-` representa zero absoluto. Os símbolos `..`, `...` e `X`/`x` indicam
+ausência. Negativos e zero numérico permanecem valores válidos. Quando
+as quatro medidas de um subgrupo, item ou subitem local vêm simultaneamente
+com `-`, inclusive o peso, o recorte omite essa linha da cesta local. Assim,
+um item sem peso nem variação medida não aparece como um preço estável.
 Os códigos de tabela, categoria e localidade são separados dos códigos SGS.
 
-A coleta diária usa `scripts/update_inflation.py`, valida as três tabelas antes
-da publicação e conserva a última coleta em caso de falha. A interface informa
-a data de coleta específica, distinta do snapshot SGS. A publicação empacota
-arquivos separados com hash SHA-256, carregados apenas ao abrir o detalhamento.
+A coleta diária usa `scripts/update_inflation.py` e a
+[API de agregados do IBGE](https://servicodados.ibge.gov.br/api/docs/agregados?versao=3).
+Ela consulta a classificação 315 e confere o índice geral das 36 referências.
+A primeira coleta e cada nova competência consultam todas as categorias em
+lotes de uma localidade. Entre divulgações, o coletor revisita os dois meses
+mais recentes de todas as localidades, com limite de 100 mil valores por lote.
+Uma alteração no índice geral dos 36 meses ou na cobertura territorial também
+solicita a coleta completa. Revisões de categorias mais antigas podem aparecer
+na próxima coleta completa.
+
+As três tabelas são validadas antes da publicação. A retirada de uma observação
+publicada, a falta de uma medida ou uma resposta com meses divergentes impede
+a troca dos arquivos. Um conteúdo inalterado mantém a data da última coleta
+publicada. A interface carrega a base compartilhada do índice e solicita a parte
+detalhada da região somente quando ela é selecionada. Os arquivos são
+verificados por SHA-256.
 CSV inclui índice, localidade, categoria, unidade, tabela, fonte e data de coleta.
 
 INCC-M continua na visão nacional. INCC-DI e INCC-10 não foram adicionados:

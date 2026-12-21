@@ -1,0 +1,53 @@
+// Os dados e gráficos das abas adicionais só são baixados após uma escolha.
+export const topics = {
+  composition: { id: "credit_detail", key: "detail", label: "Mais modalidades e prazos",
+    base: "Saldos por segmento", source: "BCB · Crédito com recursos livres",
+    load: () => import("./credit_detail.js").then(m => m.renderCreditDetail) },
+  activity: { id: "housing", key: "housing", label: "Imóveis e construção",
+    base: "Indicadores de atividade", source: "Mercado imobiliário e custos da construção",
+    load: () => import("./housing.js").then(m => m.renderHousing) },
+  external: { id: "comex", key: "comex", label: "Comércio por parceiro e produto",
+    base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
+    load: () => import("./comex.js").then(m => m.renderComex) },
+};
+
+async function fetchDataset({ file, sha256 }) {
+  if (!/^[a-f0-9]{64}$/.test(sha256) || file !== "extension-" + sha256.slice(0, 16) + ".json")
+    throw new Error("Base sem identificação");
+  const response = await fetch(file);
+  if (!response.ok) throw new Error("Base indisponível");
+  const bytes = await response.arrayBuffer();
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+    .map(x => x.toString(16).padStart(2, "0")).join("");
+  if (hash !== sha256) throw new Error("Base divergente");
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+const cache = new Map();
+export function renderTopic(topic, ui) {
+  const { data, main, message, render, el } = ui;
+  const descriptor = data.extensions?.[topic.id];
+  if (!descriptor) {
+    main.append(message("Esta edição ainda não inclui o detalhamento selecionado."));
+    return;
+  }
+  const hit = cache.get(descriptor.sha256);
+  if (hit?.show) {
+    const collectionDate = stamp => new Date(stamp).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    hit.show({ ...ui, collectionDate, data: { ...data, [topic.id]: hit.dataset } });
+    return;
+  }
+  const loading = message("Carregando " + topic.label.toLowerCase() + "…");
+  main.append(loading);
+  const pending = hit || Promise.all([topic.load(), fetchDataset(descriptor)]);
+  cache.set(descriptor.sha256, pending);
+  pending.then(([show, dataset]) => {
+    cache.set(descriptor.sha256, { show, dataset });
+    if (loading.isConnected) render();
+  }).catch(() => {
+    cache.delete(descriptor.sha256);
+    if (loading.isConnected) loading.replaceWith(
+      message("Não foi possível validar esta base. Confira a conexão.", "error"),
+      el("button", { type: "button", onclick: render }, "Tentar novamente"));
+  });
+}

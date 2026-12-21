@@ -33,6 +33,10 @@ CORE = {
     "observatorio/panorama.json", "web/build.mjs", "web/excel-globals.js",
     "web/package.json", "web/package-lock.json", "web/index.html", "web/panorama.png",
     "web/src/app.js", "web/src/style.css", "web/tests/parity.py",
+    "observatorio/extensions.py", "observatorio/comex.py", "observatorio/housing.py",
+    "observatorio/credit_detail.py", "supabase/account.sql", "supabase/functions/conta/index.ts",
+    "web/src/account.js", "web/src/extensions.js", "web/src/housing.js", "web/src/comex.js",
+    "web/src/credit_detail.js", "web/src/inflation-detail.js", "web/src/share.js",
     "web/recovery/playwright.config.mjs", "web/recovery/pages.spec.mjs",
 }
 OTHER_SOURCE = re.compile(

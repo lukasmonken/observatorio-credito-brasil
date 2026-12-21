@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { coversAccountingChange, monthlyTrend } from "../src/credit-context.js";
 import { treasuryExport, treasurySeries } from "../src/treasury.js";
+import { focusExport } from "../src/focus.js";
 import { concessionRows, concessionExport } from "../src/concessions.js";
 import {
   rebase,
+  number,
   periodRows,
   lagPairs,
   pearson,
@@ -69,6 +71,34 @@ test("Referências mensais, trimestres e fechamentos diários têm tratamentos d
 const parity = JSON.parse(
   await readFile(new URL("../generated/parity.json", import.meta.url)),
 );
+// Limite absoluto em pontos percentuais. Datas, insumos, exportação e exibição são exatos.
+const focusTolerance = 1e-13;
+test("Focus confere cada pesquisa com a composição decimal independente e o CSV", () => {
+  const { rows } = data.focus;
+  const csvRows = focusExport(rows, data.focus);
+  assert.ok(parity.focus.length > 0);
+  assert.equal(rows.length, parity.focus.length);
+  assert.equal(csvRows.length, rows.length);
+  for (const [i, expected] of parity.focus.entries()) {
+    const row = rows[i], exported = csvRows[i];
+    const { values, display, ...inputs } = expected;
+    const date = expected.survey_date;
+    assert.equal(row.date, date.slice(0, 7) + "-01");
+    for (const [key, value] of Object.entries(inputs))
+      assert.deepEqual(row[key], value, date + " · " + key);
+    for (const key of ["survey_date", "window_start", "window_end", "initial_target", "business_days"])
+      assert.equal(exported[key], inputs[key], date + " · CSV · " + key);
+    assert.equal(exported.estimated_calendar, expected.estimated_calendar ? "Sim" : "Não");
+    for (const key of ["nominal", "ipca", "real_rate"]) {
+      const label = date + " · " + key;
+      assert.ok(Number.isFinite(row[key]) && Number.isFinite(values[key]), label);
+      const error = Math.abs(row[key] - values[key]);
+      assert.ok(error <= focusTolerance, label + " · diferença de " + error + " p.p.");
+      assert.equal(number(row[key]), display[key], label + " · valor exibido");
+      assert.equal(exported[key], row[key], label + " · precisão do CSV");
+    }
+  }
+});
 for (const c of parity.correlations)
   test(`Paridade Python: ${c.xc}/${c.yc}, lag ${c.lag}`, () => {
     const source = (code) =>

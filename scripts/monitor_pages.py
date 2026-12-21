@@ -44,7 +44,7 @@ class Assets(HTMLParser):
 
 def fetch(session, relative):
     # All destinations are fixed or validated relative filenames; never send credentials.
-    if relative and not re.fullmatch(r'(?:assets/[A-Za-z0-9_-]+\.(?:js|css)|site\.json|(?:data|inflation|ifdata)-[a-f0-9]{16}\.json|series-[a-f0-9]{16}\.parquet)', relative):
+    if relative and not re.fullmatch(r'(?:assets/[A-Za-z0-9_-]+\.(?:js|css)|site\.json|(?:data|inflation|ifdata|extension)-[a-f0-9]{16}\.json|series-[a-f0-9]{16}\.parquet)', relative):
         raise CheckError('Caminho público inválido.')
     with session.get(urljoin(SITE, relative), timeout=(10, 30), allow_redirects=False,
                      stream=True, headers={'Cache-Control': 'no-cache'}) as response:
@@ -127,6 +127,13 @@ def inspect_site(session, expected, now):
         raise CheckError('Descritores do IFData divergentes entre a base e o ponteiro.')
     if config.get('ifdata') is not None:
         check_download(session, config['ifdata'], 'ifdata', 'json')
+    extras = config.get('extensions', {})
+    if not isinstance(extras, dict) or extras != data.get('extensions', {}):
+        raise CheckError('Descritores das bases complementares divergentes.')
+    if extras and set(extras) != {'comex', 'housing', 'credit_detail'}:
+        raise CheckError('Inventário incompleto de painéis complementares.')
+    for item in extras.values():
+        check_download(session, item, 'extension', 'json')
     inflation = data.get('inflation_files')
     published = config.get('inflation')
     if not isinstance(inflation, dict) or not isinstance(published, list):
@@ -137,6 +144,11 @@ def inspect_site(session, expected, now):
         raise CheckError('Descritores de inflação divergentes entre a base e o ponteiro.')
     for descriptor in published:
         check_download(session, descriptor, 'inflation', 'json')
+        regional = descriptor.get('regional', {})
+        if not isinstance(regional, dict) or len(regional) > 100:
+            raise CheckError('Inventário de inflação regional inválido.')
+        for item in regional.values():
+            check_download(session, item, 'inflation', 'json')
     age = (now - stamp(manifest['created_at'])).total_seconds()
     expected_age = (now - stamp(expected['created_at'])).total_seconds()
     if min(age, expected_age) < -3600:

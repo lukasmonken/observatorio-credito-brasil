@@ -14,7 +14,7 @@ if (!/^data-[a-f0-9]{16}\.json$/.test(config.data))
 const source = await readFile(path.join(root, "generated", config.data));
 if (createHash("sha256").update(source).digest("hex") !== config.sha256)
   throw new Error("O conteúdo do JSON não corresponde ao manifesto.");
-const { rows, catalog, manifest, ifdata_file: institutions } = JSON.parse(source);
+const { rows, catalog, manifest, extensions, inflation_files, ifdata_file: institutions } = JSON.parse(source);
 if (!institutions || !/^ifdata-[a-f0-9]{16}\.json$/.test(institutions.file) ||
     config.ifdata?.file !== institutions.file || config.ifdata.sha256 !== institutions.sha256)
   throw new Error("Identificação inválida da base IFData");
@@ -120,9 +120,20 @@ if (!/^series-[a-f0-9]{16}\.parquet$/.test(config.parquet.file))
   throw new Error("Nome de arquivo Parquet inválido");
 for (const name of ["site.json", config.parquet.file])
   await copyFile(path.join(root, "generated", name), path.join(dist, name));
-console.log(`Site gerado: ${dist}`);
-
-for (const item of config.inflation || []) {
-  if (!/^inflation-[a-f0-9]{16}\.json$/.test(item.file)) throw new Error("Arquivo de inflação inválido");
-  await copyFile(path.join(root, "generated", item.file), path.join(dist, item.file));
+if (JSON.stringify(config.extensions) !== JSON.stringify(extensions) ||
+    JSON.stringify(config.inflation.map(i => JSON.stringify(i)).sort()) !== JSON.stringify(Object.values(inflation_files).map(i => JSON.stringify(i)).sort()))
+  throw new Error("O inventário de bases complementares diverge do conteúdo.");
+async function copyDataset(item, prefix) {
+  if (!/^[a-f0-9]{64}$/.test(item.sha256) || item.file !== prefix + "-" + item.sha256.slice(0,16) + ".json")
+    throw new Error("Nome de arquivo complementar inválido");
+  const bytes = await readFile(path.join(root, "generated", item.file));
+  if (createHash("sha256").update(bytes).digest("hex") !== item.sha256)
+    throw new Error("Integridade inválida de " + item.file);
+  await writeFile(path.join(dist, item.file), bytes);
 }
+for (const item of Object.values(extensions)) await copyDataset(item, "extension");
+for (const item of config.inflation) {
+  await copyDataset(item, "inflation");
+  for (const loc of Object.values(item.regional)) await copyDataset(loc, "inflation");
+}
+console.log(`Site gerado: ${dist}`);

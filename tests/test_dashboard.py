@@ -231,5 +231,9 @@ def test_inflation_detail_controls():
         control('Índice detalhado').set_value(table).run()
         control('Localidade pesquisada').set_value('3501').run()
         assert not app.exception
-        assert 'Subitens' not in control('Nível de detalhe').options
+        assert 'Subitens' in control('Nível de detalhe').options
+        control('Nível de detalhe').set_value(4).run()
+        control('Categoria no histórico').set_value('7173').run()
+        assert any('Arroz' in x.value and 'São Paulo' in x.value for x in app.subheader)
+        control('Nível de detalhe').set_value(1).run()
         assert any('Comparação entre localidades' in x.value for x in app.subheader)
