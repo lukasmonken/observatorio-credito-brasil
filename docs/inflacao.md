@@ -23,6 +23,8 @@ Primeira entrega: cinco índices gerais e nove grupos nacionais do IPCA, em dado
 
 Acesse **Economia → Inflação** no menu. Selecione o período, a medida (mensal, no ano ou em 12 meses) e os índices. Os cartões usam a última referência de cada índice dentro do recorte: não são necessariamente o mesmo mês. A tabela dos grupos usa um mês explícito e mantém ausências como ausências. É possível comparar até seis grupos no gráfico; a tabela contém os nove.
 
+A página abre com o acumulado em 12 meses do IPCA e do IGP-M. Com o IPCA selecionado nessa medida, o gráfico mostra a meta de 3% e o intervalo de tolerância de 1,5% a 4,5% desde janeiro de 2025, início da [meta contínua](https://www.bcb.gov.br/controleinflacao/metainflacao). O texto informa se a última leitura está dentro ou fora do intervalo. Uma leitura isolada acima do limite não caracteriza o descumprimento da meta.
+
 A taxa mensal é o valor original, em percentual. Acumulados são calculados no histórico completo antes de filtrar o período, por `100 × (produto(1 + taxa/100) − 1)`. Não usamos soma de percentuais nem variação percentual de uma taxa de inflação.
 
 - **No ano:** exige todos os meses desde janeiro até a referência; reinicia a cada janeiro. Uma série que começa em março não ganha um falso acumulado anual.

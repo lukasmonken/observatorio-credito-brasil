@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { monthDate, monthNumber } from "../src/model.js";
-import { comparePeriods, governments, periodExport } from "../src/periods.js";
+import { availableGovernments, comparePeriods, governments, periodExport } from "../src/periods.js";
 import { readShare, shareHash } from "../src/share.js";
 
 const range = (start, end) => ({ name: "Personalizado", start: start + "-01", end: end + "-01" });
@@ -38,6 +38,20 @@ test("Períodos incluem o primeiro mês da inflação, preservam deflação e ig
     assert.equal(csv.at(-1).original, 10);
     close(csv.at(-1).value, 21);
   }
+});
+
+test("O mandato de 2027 só aparece com dado e termina na última referência", () => {
+  const before = series(432, [15, 14.5], "2026-11");
+  assert.deepEqual(availableGovernments(before.rows), governments.slice(1));
+  const data = series(432, [15, 14.5, 14, 13], "2026-11");
+  const [term, previous] = availableGovernments(data.rows);
+  assert.deepEqual(term, { id: "mandato-2027", name: "Mandato iniciado em 2027", start: "2027-01-01", end: "2027-02-01", open: true });
+  assert.equal(previous.id, "lula-3");
+  assert.equal(governments[0].end, undefined);
+  const { periods: [a, b] } = comparePeriods(data, 432, [range("2026-11", "2026-12"), term], "matched");
+  assert.equal(a.summary, 14.75);
+  assert.equal(b.summary, 13.5);
+  assert.equal(b.partial, false);
 });
 
 test("Selic e câmbio usam médias simples e as razões usam o valor final", () => {

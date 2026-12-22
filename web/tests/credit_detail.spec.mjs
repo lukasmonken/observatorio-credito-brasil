@@ -18,7 +18,7 @@ test("Crédito livre usa o total e a referência do segmento, inclusive no CSV",
     const value = code => detail.series[code][i];
     await expect(rows).toHaveCount(segment === "PF" ? 7 : 9);
     await expect(rows.first().locator("td.numeric")).toHaveText([
-      fmt(value(balance)), fmt(100 * value(balance) / value(total)), fmt(value(arrears)), fmt(value(term)),
+      value(balance).toLocaleString("pt-BR", { maximumFractionDigits: 0 }), fmt(100 * value(balance) / value(total)), fmt(value(arrears)), fmt(value(term)),
     ]);
     await page.locator("#detail-metric").selectOption("share");
     await expect.poll(() => page.locator("main .js-plotly-plot").evaluate(n => n.data[0].y.at(-1)))

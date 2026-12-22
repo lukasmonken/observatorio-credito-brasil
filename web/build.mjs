@@ -32,10 +32,11 @@ const cards = summary.map(row => {
   const trend = row.trend ? `<span class="monthly-trend ${row.trend.tone}">` +
     `<span class="visually-hidden">${row.trend.value ? escapeHtml(row.trend.text) + " no mês. " : "No mês. "}</span>` +
     `<span class="trend-value"><span aria-hidden="true">${row.trend.arrow}</span> ${escapeHtml(row.change)}</span></span>` : "";
+  const comparison = row.comparison ? `<span class="card-comparison">${escapeHtml(row.comparison)}</span>` : "";
   return `<article class="kpi" aria-labelledby="indicator-${row.code}">
     <h3 class="label" id="indicator-${row.code}">${escapeHtml(row.cardLabel)}</h3>
     <div class="value">${escapeHtml(row.cardValue)}</div>
-    <div class="card-reference"><span>${escapeHtml(row.cardPeriod)}</span>${trend}</div>
+    <div class="card-reference"><span>${escapeHtml(row.cardPeriod)}</span>${trend}${comparison}</div>
   </article>`;
 }).join("\n");
 const details = summary.map(row => {

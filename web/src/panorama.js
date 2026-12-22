@@ -1,5 +1,5 @@
 import indicators from "../../observatorio/panorama.json" with { type: "json" };
-import { amount, finite, monthDate, monthNumber, number } from "./model.js";
+import { amount, finite, monthDate, monthNumber, number, readable } from "./model.js";
 import { monthlyTrend } from "./credit-context.js";
 import { laborPeriod } from "./labor.js";
 export { indicators };
@@ -16,6 +16,14 @@ export const overviewIndicators = [
     description: "Saldo das dívidas com o sistema financeiro dividido pela renda dos últimos 12 meses. A relação pode cair se a renda crescer, mesmo com a dívida estável." },
   { ...family, code: 29034, label: "Comprometimento de renda",
     description: "Parcela da renda mensal destinada às prestações previstas. O Banco Central calcula uma média móvel de três meses com ajuste sazonal." },
+];
+export const familyIndicators = overviewIndicators.filter(item => item.page === "family");
+export const creditIndicators = [
+  indicators.find(item => item.code === 432),
+  { code: 20714, label: "Juros médios de novas operações", unit: "% a.a.", page: "credit",
+    metric: "original", period: "month", source: "BCB / SGS", description: "" },
+  { code: 21082, label: "Inadimplência total", unit: "%", page: "credit",
+    metric: "original", period: "month", source: "BCB / SGS", description: "" },
 ];
 const cardLabels = {
   22109: "Variação trimestral do PIB",
@@ -48,9 +56,26 @@ function currentTarget(row, focus) {
     description: "Meta definida pelo Copom, na data da última pesquisa Focus. Os gráficos usam o fim de cada mês." };
 }
 
+// Comparação neutra dos cartões sem seta. Exige a referência exata, sem pular lacunas.
+const signed = (value, digits) => (Number(value.toFixed(digits)) > 0 ? "+" : "") + number(value, digits);
+function comparisonText({ code, date, value, metric }, rows) {
+  if (!finite(value)) return "";
+  const before = months => {
+    const past = rows.find(r => r.code === code && r.date === monthDate(monthNumber(date) - months))?.[metric];
+    return finite(past) ? past : null;
+  };
+  const reference = months => referenceLabel(monthDate(monthNumber(date) - months), "month");
+  if (code === 433 && before(1) !== null) return `ante ${number(before(1))}% em ${reference(1)}`;
+  if (code === 3698 && before(1)) return signed((value / before(1) - 1) * 100, 1) + "% no mês";
+  if (code === 24369 && before(12) !== null) return signed(value - before(12), 1) + " p.p. em um ano";
+  if (code === 22707 && before(12) !== null) return `ante ${readable(before(12), "US$ milhões")} em ${reference(12)}`;
+  if (code === 22109 && before(3) !== null) return `ante ${number(before(3))}% no trimestre anterior`;
+  return "";
+}
+
 // A página estática e a interativa usam os mesmos valores e referências.
-export function overviewRows(rows, catalog, focus) {
-  const readings = panoramaRows(rows, catalog, overviewIndicators);
+export function overviewRows(rows, catalog, focus, items = overviewIndicators) {
+  const readings = panoramaRows(rows, catalog, items);
   // O BCB data o PIB no início do trimestre. A PNAD já usa o mês final.
   const periodEnd = row => row.date && (row.period === "quarter"
     ? monthDate(monthNumber(row.date) + 2) : row.date);
@@ -69,10 +94,9 @@ export function overviewRows(rows, catalog, focus) {
         ? "Taxa básica de juros definida pelo Copom, em termos anuais. " + row.description
         : row.description,
       cardValue: !finite(row.value) ? "Indisponível"
-        : row.code === 3698 ? "R$ " + number(row.value, 4)
-        : row.code === 22707 ? (Math.abs(row.value) < 1000
-          ? "US$ " + number(row.value) + " mi" : "US$ " + number(row.value / 1000) + " bi")
+        : [3698, 22707].includes(row.code) ? readable(row.value, row.unit)
         : panoramaValue(row),
+      comparison: comparisonText(row, rows),
       period, cardPeriod: row.period === "rolling" && row.date ? laborPeriod(row.date) : period,
       gap: !lag ? "" : lag === 1 ? "1 mês antes" : lag + " meses antes",
       trend, change: !trend ? "" : !trend.value ? "Estável" : number(Math.abs(trend.value)) + " p.p.",

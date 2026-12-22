@@ -28,11 +28,11 @@ async function load(descriptor) {
   return cache.get(descriptor.file);
 }
 export async function renderInflationDetail(host, ui, files) {
-  const {el, select, state, note, message, table, number, month, download, charts} = ui;
+  const {view, el, select, state, note, message, table, number, month, download, charts} = ui;
   host.append(el('h3', {}, 'Regiões e subitens · IBGE'),
     note('Consulte a cesta do Brasil, de um município ou de uma região metropolitana pesquisada. Cada localidade tem sua própria cesta e não representa o estado inteiro.'));
-  if (!files || !Object.keys(files).length) { host.append(message('Detalhamento aguardando uma coleta validada do IBGE.')); return; }
-  host.append(select('ibge-index', 'Índice detalhado', Object.entries(files).map(([id, f]) => [id, f.name]), '7060'));
+  if (!files || !Object.keys(files).length) { host.append(view, message('Detalhamento aguardando uma coleta validada do IBGE.')); return; }
+  host.append(el('div', {class:'filters'}, view, select('ibge-index', 'Índice detalhado', Object.entries(files).map(([id, f]) => [id, f.name]), '7060')));
   const target = el('section'); host.append(target);
   target.append(note('Carregando detalhamento oficial…'));
   let dataset;

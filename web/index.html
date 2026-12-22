@@ -27,7 +27,7 @@
     <title>Observatório Econômico do Brasil</title>
     <script>if (/^#(?!overview|panorama|content)[a-z]/.test(location.hash)) document.documentElement.classList.add("other-page");</script>
     <link rel="stylesheet" href="{{CSS}}" />
-    <script type="module" src="{{JS}}"></script>
+    <script type="module" src="{{JS}}" onerror="document.documentElement.classList.remove('other-page')"></script>
   </head>
   <body>
     <a class="skip" href="#content">Ir para os dados</a>

@@ -61,7 +61,7 @@ Relato do usuário: o CSV foi baixado e os dados aparentavam estar corretos, mas
 
 ## 13. Gráficos personalizáveis para download
 
-Implementado em 09/11/2026. Abra **Personalizar e baixar gráfico**, ajuste a composição e gere a prévia. No site, o link baixa exatamente a imagem da prévia (PNG ou SVG); alterar um controle invalida o download até gerar uma nova prévia. Na versão Streamlit, ative **Personalizar imagem** e use a câmera da prévia, com o formato escolhido. Fonte, coleta, período, unidades e eixos integram a composição. Linhas, barras e pontos estão disponíveis nas séries temporais; dispersão mantém seu tipo. Rótulos podem ser ocultos, no último valor ou em todos os pontos até o limite de 60. A exportação usa todas as séries e o intervalo escolhidos nos filtros, preservando lacunas e sem aplicar ocultações/zoom temporários do gráfico principal.
+Implementado em 09/11/2026. Abra **Baixar gráfico**, ajuste a composição e gere a prévia. No site, o link baixa exatamente a imagem da prévia (PNG ou SVG); alterar um controle invalida o download até gerar uma nova prévia. Na versão Streamlit, ative **Personalizar imagem** e use a câmera da prévia, com o formato escolhido. Fonte, coleta, período, unidades e eixos integram a composição. Linhas, barras e pontos estão disponíveis nas séries temporais; dispersão mantém seu tipo. Rótulos podem ser ocultos, no último valor ou em todos os pontos até o limite de 60. A exportação usa todas as séries e o intervalo escolhidos nos filtros, preservando lacunas e sem aplicar ocultações/zoom temporários do gráfico principal.
 
 Requisitos de origem:
 

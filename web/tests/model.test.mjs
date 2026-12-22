@@ -22,7 +22,16 @@ import {
   lastChanges,
   changeCount,
   csv,
+  readable,
+  axisScale,
+  decimalText,
 } from "../src/model.js";
+// Quando deepEqual falha em listas longas, o relatório do Node pode ocupar gigabytes.
+// Comparar linha a linha e parar na primeira diferença.
+function sameRows(actual, expected) {
+  assert.equal(actual.length, expected.length);
+  for (const [i, row] of expected.entries()) assert.deepEqual(actual[i], row, "Linha " + i);
+}
 const config = JSON.parse(
   await readFile(new URL("../generated/site.json", import.meta.url)),
 );
@@ -106,7 +115,7 @@ test("Focus confere cada pesquisa com a composição decimal independente e o CS
       assert.ok(Number.isFinite(row[key]) && Number.isFinite(values[key]), label);
       const error = Math.abs(row[key] - values[key]);
       assert.ok(error <= focusTolerance, label + " · diferença de " + error + " p.p.");
-      assert.equal(number(row[key]), display[key], label + " · valor exibido");
+      assert.equal(number(row[key]), display[key].replace("-", "−"), label + " · valor exibido");
       assert.equal(exported[key], row[key], label + " · precisão do CSV");
     }
   }
@@ -118,7 +127,7 @@ for (const c of parity.correlations)
         .filter((r) => r.code === code)
         .map((r) => ({ date: r.date, value: r[c.metric] }));
     const pairs = lagPairs(source(c.xc), source(c.yc), c.lag, c.start, c.end);
-    assert.deepEqual(pairs, c.pairs);
+    sameRows(pairs, c.pairs);
     const r = pearson(pairs);
     if (c.r === null) assert.equal(r, null);
     else assert.ok(Math.abs(r - c.r) < 1e-12);
@@ -131,7 +140,7 @@ for (const [i, c] of parity.comparisons.entries())
           String(a.code).localeCompare(String(b.code)) ||
           a.reference_date.localeCompare(b.reference_date),
       );
-    assert.deepEqual(
+    sameRows(
       sort(
         compareCollections(revisions.events, data.history_meta, c.earlier, c.later),
       ),
@@ -613,10 +622,51 @@ test("Visão geral reúne nove indicadores sem repetir a Selic e preserva as var
   assert.equal(cards.get(433).trend, null);
 });
 
+test("Cartões comparam só com a referência exata e omitem o texto nas lacunas", () => {
+  const rows = [
+    { code: 433, date: "2026-10-01", original: 0.2, inflation12: 4.628 },
+    { code: 433, date: "2026-11-01", original: 0.3, inflation12: 4.816 },
+    { code: 3698, date: "2026-10-01", original: 5 }, { code: 3698, date: "2026-11-01", original: 5.52 },
+    { code: 24369, date: "2025-10-01", original: 5.4 }, { code: 24369, date: "2026-10-01", original: 5.1 },
+    { code: 22707, date: "2025-11-01", original: 5040 }, { code: 22707, date: "2026-11-01", original: 6877.5 },
+    { code: 22109, date: "2026-04-01", original: 100, qoq_pct: 0.338 },
+    { code: 22109, date: "2026-07-01", original: 99.6, qoq_pct: -0.387 },
+  ];
+  const texts = input => Object.fromEntries(overviewRows(input, []).map(r => [r.code, r.comparison]));
+  const all = texts(rows);
+  assert.equal(all[433], "ante 4,63% em 10/2026");
+  assert.equal(all[3698], "+10,4% no mês");
+  assert.equal(all[24369], "−0,3 p.p. em um ano");
+  assert.equal(all[22707], "ante US$ 5,04 bi em 11/2025");
+  assert.equal(all[22109], "ante 0,34% no trimestre anterior");
+  assert.equal(all[432], "");
+  assert.equal(all[21084], "");
+  // Recuar a primeira leitura em um mês desfaz a sequência em todas as séries.
+  const first = rows.filter((r, i) => i % 2 === 0).map(r => ({ ...r, date: r.date.replace(/-(..)-/, (_, m) => "-" + String(m - 1).padStart(2, "0") + "-") }));
+  const gaps = texts([...first, ...rows.filter((r, i) => i % 2)]);
+  for (const code of [433, 3698, 24369, 22707, 22109]) assert.equal(gaps[code], "", String(code));
+});
+test("Leitura na tela abrevia moedas e pessoas, usa o sinal de menos e não altera arquivos", () => {
+  for (const [value, unit, text] of [
+    [4718000, "R$ milhões", "R$ 4,72 tri"], [35204, "US$ milhões", "US$ 35,2 bi"], [-4375.2, "US$ milhões", "US$ −4,38 bi"],
+    [0, "R$ milhões", "R$ 0,00 mi"], [103700, "mil pessoas", "103,7 milhões de pessoas"], [567, "mil pessoas", "567 mil pessoas"],
+    [1200, "mil pessoas", "1,20 milhão de pessoas"], [5.6645, "R$/US$", "R$ 5,6645"], [3698, "R$", "R$ 3.698"],
+    [31234, "R$ milhões por dia útil", "R$ 31,2 bi por dia útil"], [31234, "R$ milhões de 2026-11", "R$ 31,2 bi"],
+    [-0.387, "%", "−0,39%"], [-0.001, "%", "0,00%"], [null, "R$ milhões", "—"],
+  ]) assert.equal(readable(value, unit), text);
+  assert.equal(decimalText("-3965.7"), "−3.965,7");
+  assert.equal(decimalText(""), "—");
+  assert.deepEqual(axisScale("R$ milhões", 7.4e6), { divisor: 1e6, unit: "R$ trilhões" });
+  assert.deepEqual(axisScale("R$ milhões de 2026-11", 8e5), { divisor: 1e3, unit: "R$ bilhões de 11/2026" });
+  assert.deepEqual(axisScale("mil pessoas", 103700), { divisor: 1e3, unit: "milhões de pessoas" });
+  assert.deepEqual(axisScale("% a.a.", 14), { divisor: 1, unit: "% a.a." });
+  assert.match(csv([{ value: -4375.2 }], undefined, "excel"), /"-4375,2"/);
+  assert.match(csv([{ value: -4375.2 }], undefined, "analysis"), /"-4375.2"/);
+});
 test("O saldo comercial abreviado mantém o sinal e o valor original em milhões de dólares", () => {
   for (const [original, label] of [
-    [null, "Indisponível"], [0, "US$ 0,00 mi"], [-1.5, "US$ -1,50 mi"],
-    [1000, "US$ 1,00 bi"], [-2356, "US$ -2,36 bi"],
+    [null, "Indisponível"], [0, "US$ 0,00 mi"], [-1.5, "US$ −1,50 mi"],
+    [1000, "US$ 1,00 bi"], [-2356, "US$ −2,36 bi"],
   ]) {
     const rows = overviewRows([{ code: 22707, date: "2026-11-01", original }], []);
     const balance = rows.find(row => row.code === 22707);

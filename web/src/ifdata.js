@@ -245,6 +245,7 @@ export function renderIfdata(main, data, ui) {
   main.append(el("div", { class: "summary-range ifdata-summary" },
     el("strong", {}, first.name),
     el("small", {}, source + " · " + quarter(first.date))),
-    ...figures(selected, ui), technical(data, ui));
+    ...figures(selected, ui));
   timeline(main, data, selected, ui);
+  main.append(technical(data, ui));
 }

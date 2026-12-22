@@ -1,4 +1,4 @@
-import { finite, monthNumber, number, amount, unit } from "./model.js";
+import { finite, monthNumber, number, readable, unit } from "./model.js";
 import { accountingChange, hasAccountingChange } from "./credit-context.js";
 import { laborPeriod } from "./labor.js";
 
@@ -51,7 +51,7 @@ export function historyPanel(page, spec, metric, rows, manifest, ui) {
   const { n, first, latest, mean, min, max, percentile, below, tied, restricted, ytd } = stats;
   const reference = spec.frequency === "Q" ? quarter :
     spec.reference_period === "trimestre móvel" ? laborPeriod : month;
-  const fmt = value => amount(value, unit(spec, metric, manifest), spec.code === 3698 && metric === "original" ? 4 : 2);
+  const fmt = value => readable(value, unit(spec, metric, manifest));
   if (restricted) panel.append(note("A regra contábil mudou em janeiro de 2025. O resumo usa apenas dados calculados inteiramente sob a nova regra."));
   if (ytd) panel.append(note("Os acumulados no ano são comparados apenas com o mesmo mês de outros anos."));
   if (percentile === null) {

@@ -67,6 +67,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .note { max-width: 80ch; margin: 10px 0 18px; overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; word-break: break-word; font-size: 13px; }
 .methodology { max-width: 80ch; line-height: 1.6; white-space: pre-wrap; }
+.indicator-reading { max-width: 80ch; margin-bottom: 16px; }
 .indicator-limits li { max-width: 80ch; }
 .indicator-limits li + li { margin-top: .45rem; }
 .inline-stats { line-height: 1.6; }
@@ -130,12 +131,13 @@ body:not(.interactive) :is(nav, .tools) { display: none; }
 /* 4. Página -------------------------------------------------------------- */
 .workspace { padding: 40px var(--gutter) 64px; }
 main { position: relative; }
-main > h2 { padding-right: 120px; }
 #metadata { margin: 8px 0 24px; font-size: 14px; color: var(--muted); }
-/* "Exportar" fica fixo à direita do título, aberto ou fechado. */
-main > .export-settings { margin: 0; padding: 0; border: 0; }
-main > .export-settings > summary { position: absolute; top: 6px; right: 0; }
-main > .export-settings[open] { margin: 16px 0 24px; padding: 16px 20px 4px; background: var(--surface-soft); }
+/* Formato dos arquivos e link ficam juntos, no fim de cada página. */
+.page-tools { display: flex; flex-wrap: wrap; gap: 4px 40px; margin-top: 48px; padding: 12px 0; border-block: 1px solid var(--border); }
+.page-tools details { min-width: 0; padding: 0; border: 0; }
+.page-tools details[open] { flex-basis: 100%; }
+.page-tools label { margin: 12px 0; }
+#share-url { width: 100%; }
 
 /* 5. Campos, botões e abas ----------------------------------------------- */
 button, input, select { font: inherit; }
@@ -161,7 +163,8 @@ legend { padding: 0; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .checks label { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; color: var(--ink); font-size: 14px; }
 .checks input { margin: 0; }
 .swatch { width: 14px; height: 3px; flex: none; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
+.actions a:not(.button) { margin-right: 10px; }
 .panel-views { display: flex; gap: 28px; margin: 0 0 20px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
 .panel-views a { display: flex; align-items: center; flex: none; min-height: 46px; border-bottom: 3px solid transparent; color: var(--muted); font-size: 15px; font-weight: 500; text-decoration: none; }
 .panel-views a:hover { color: var(--ink); }
@@ -169,7 +172,6 @@ legend { padding: 0; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 :is(.panel-views a, .nav-links a, nav > a, .nav-section):focus-visible { outline-offset: -2px; }
 
 details { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
-main > details:last-child { margin-top: 48px; border-bottom: 1px solid var(--border); }
 details details { border: 0; }
 summary { min-height: 24px; list-style: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
 summary::-webkit-details-marker { display: none; }
@@ -214,6 +216,9 @@ details[open] > summary::after { transform: rotate(225deg); vertical-align: 0; }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 .external-kpis, .summary-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .external-kpis .value { overflow-wrap: normal; }
+.activity-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.labor-kpis .value { font-size: 21px; line-height: 32px; }
+.group-title { margin: 24px 0 -12px; font-size: 16px; }
 .inflation-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .summary-range { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin: 28px 0 12px; font-weight: 600; }
 .summary-range a { font-size: 14px; font-weight: 500; }
@@ -229,6 +234,8 @@ details[open] > summary::after { transform: rotate(225deg); vertical-align: 0; }
 .overview-kpis .label a::before { content: ""; position: absolute; inset: 0; }
 .overview-kpis .kpi:has(a:hover) .label a { color: var(--accent); text-decoration: underline; }
 .card-reference { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.summary-download { margin-top: 32px; }
+.summary-download .note { margin: 0; }
 .trend-value { font-weight: 600; color: var(--muted); }
 .favorable .trend-value { color: var(--good); }
 .adverse .trend-value { color: var(--bad); }
@@ -247,6 +254,7 @@ details[open] > summary::after { transform: rotate(225deg); vertical-align: 0; }
 /* 7. Gráficos: título, leitura, área, rodapé ------------------------------ */
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
 .chart-wrap { display: flow-root; min-width: 0; margin: 40px 0; background: var(--surface); }
+.chart-wrap + .note { margin-top: -20px; }
 .chart-wrap > h3:first-child, .chart-wrap .history-toolbar { margin-top: 0; }
 .chart-wrap > h3 { margin-bottom: 4px; }
 .chart { width: 100%; min-width: 0; min-height: 340px; }
@@ -308,7 +316,8 @@ table { border-collapse: collapse; min-width: 100%; font-size: 14px; }
 th, td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: inset 0 -1px var(--rule); color: var(--muted); font-size: 13px; font-weight: 600; }
 tbody th, .chart-history th[scope="row"] { position: static; box-shadow: none; color: var(--ink); font-size: 14px; font-weight: 400; }
-td { max-width: 600px; overflow-wrap: anywhere; }
+td { max-width: 600px; overflow-wrap: break-word; }
+td.short { white-space: nowrap; }
 :is(th, td).numeric { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :is(th, td):last-child { padding-right: 0; }
 .chart-history th.numeric { white-space: normal; }
@@ -408,8 +417,6 @@ dialog.account::backdrop { background: #0b1f3f99; }
   .nav-links a { font-size: 14px; }
   .workspace { padding-block: 28px 48px; }
   h2 { font-size: 27px; }
-  main > h2 { padding-right: 96px; }
-  main > .export-settings > summary { top: 4px; }
   .filters label { flex: 1; min-width: 135px; }
   .filters input { width: 100%; min-width: 0; }
   select { width: 100%; }
@@ -443,6 +450,16 @@ dialog.account::backdrop { background: #0b1f3f99; }
   .overview-kpis .kpi .value, .overview-kpis .kpi:nth-child(-n+3) .value { grid-area: 1 / 2; margin: 0; font-size: 21px; letter-spacing: -.02em; }
   .overview-kpis .kpi:nth-child(-n+3) .value { font-size: 27px; }
   .card-reference { grid-column: 1 / -1; justify-content: space-between; }
+  .kpis:is(.external-kpis, .fiscal-kpis, .summary-cards) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  :is(.external-kpis, .fiscal-kpis, .summary-cards) > .kpi {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  :is(.external-kpis, .fiscal-kpis, .summary-cards) > .kpi:first-child { border-top-color: var(--rule); }
+  :is(.external-kpis, .fiscal-kpis, .summary-cards) > .kpi .value { grid-area: 1 / 2; margin: 0; font-size: 21px; }
+  :is(.external-kpis, .fiscal-kpis, .summary-cards) > .kpi small { grid-column: 1 / -1; }
+  /* Nomes longos ocupam a linha inteira. */
+  .filters label:has(#labor-view, #inflation-view, #inflation-metric, #explorer-code, #explorer-metric, #activity-code, #activity-metric, #external-code, #external-metric, #fiscal-code, #fiscal-metric, #labor-code, #labor-metric) { flex-basis: 100%; }
 }
 
 /* 13. Carregamento e impressão ---------------------------------------------- */
@@ -458,7 +475,7 @@ dialog.account::backdrop { background: #0b1f3f99; }
     color-scheme: light; font-size: 14px;
   }
   .skip, nav, .tools, footer, #health, .filters, .actions, .panel-views, .indicator-picker, .picker-tags, .history-toolbar select,
-  .chart-export, .export-settings, .modebar-container, main button:not(th button), main > details:last-child { display: none !important; }
+  .chart-export, .page-tools, .summary-download, .modebar-container, main button:not(th button) { display: none !important; }
   .masthead { margin: 0 !important; background: none; color: var(--ink); border-bottom: 1px solid var(--rule); }
   .masthead-bar { min-height: 0; padding: 0 0 8px; }
   .workspace { padding: 16px 0 0; }

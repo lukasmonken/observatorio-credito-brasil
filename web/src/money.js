@@ -1,4 +1,4 @@
-import { colors, columnLabel, finite, monthDate, monthNumber, number, periodRows } from "./model.js";
+import { colors, columnLabel, finite, monthDate, monthNumber, number, periodRows, readable } from "./model.js";
 import { accounts } from "./treasury.js";
 
 export const supportsMoney = spec => spec.unit === "R$ milhões" && spec.allowed_transforms.includes("real");
@@ -100,7 +100,7 @@ export function renderMoney(main, data, ui) {
   const sourceUrl = spec ? spec.source_url : data.treasury.source_url;
   const origin = spec ? data.manifest.as_of : data.treasury.source_updated_at.slice(0, 10);
   const last = rows.at(-1);
-  const format = v => !finite(v) ? "indisponível" : mode === "growth" ? number(v) + "%" : "R$ " + number(v) + " mi";
+  const format = v => !finite(v) ? "indisponível" : mode === "growth" ? number(v) + "%" : readable(v, "R$ milhões");
   const plot = el("div", { class: "chart", role: "group", "aria-label": title }, "Carregando gráfico…");
   const summary = el("p", { class: "chart-reading" }, month(last.date) + " · Nominal ",
     el("strong", {}, format(last[keys[0]])), " · Real ", el("strong", {}, format(last[keys[1]])));

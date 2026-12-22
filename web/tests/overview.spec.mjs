@@ -12,7 +12,8 @@ test("Teclado mantém foco no CSV e não descarta o estado da página", async ({
   await page.locator(".skip").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
-  await page.keyboard.press("Tab");
+  // O formato dos downloads fica no fim da página.
+  await page.locator(".export-settings summary").focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(csv).toBeFocused();

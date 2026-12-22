@@ -131,7 +131,7 @@ test("Média adicional identifica a série oficial na tabela, no CSV e no Excel"
   expect(book.getWorksheet("Metodologia").getCell("B2").value).toBe(extra);
   const mean = ["D2", "D3", "D4"].reduce((sum, key) => sum + sheet.getCell(key).value, 0) / 3;
   expect(sheet.getCell("F4").value).toBeCloseTo(mean, 8);
-  await page.getByText("Exportar", { exact: true }).click();
+  await page.getByText("Formato dos downloads", { exact: true }).click();
   await page.locator("#csv-profile").selectOption("analysis");
   expect(await readFile(await download("CSV"), "utf8")).toContain('"original","ma3"');
 });
@@ -449,6 +449,8 @@ test("Inflação: catálogo ampliado, acumulados, grupos, exportação e tema", 
   await page.goto("#inflation");
   await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
   await expect(page.locator(".inflation-kpis .kpi")).toHaveCount(5);
+  await expect(page.locator("#inflation-metric")).toHaveValue("inflation12");
+  await expect.poll(()=>page.locator(".js-plotly-plot").first().evaluate(n=>n.data.map(t=>t.name))).toEqual(["IPCA","IGP-M"]);
   await page.locator("#inflation-metric").selectOption("inflation_ytd");
   await expect(page.locator(".inflation-kpis")).toContainText("12,68");
   await page.locator("#inflation-group-month").selectOption("2025-01-01");
@@ -469,8 +471,8 @@ test("Inflação: catálogo ampliado, acumulados, grupos, exportação e tema", 
   await page.locator("#inflation-codes-toggle").click();
   await page.locator("#inflation-codes-search").fill("INCC");
   await expect(page.locator("#inflation-codes-7456")).toBeVisible();
-  await page.locator("#inflation-codes-7456").uncheck();
-  await expect.poll(()=>page.locator(".js-plotly-plot").first().evaluate(n=>n.data.length)).toBe(4);
+  await page.locator("#inflation-codes-7456").check();
+  await expect.poll(()=>page.locator(".js-plotly-plot").first().evaluate(n=>n.data.length)).toBe(3);
   await page.locator("#inflationstart").selectOption("2025-03-01");
   await page.locator("#inflationend").selectOption("2025-01-01");
   await expect(page.locator("main")).toContainText("Selecione um período válido.");
@@ -533,7 +535,7 @@ test("Trabalho e renda: trimestres, referência comum, gráfico, CSV e modo escu
   await expect(page.locator(".labor-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#labor-reference").selectOption("2026-01-01");
   await expect(page.locator(".labor-kpis")).toContainText("11/2025–01/2026");
-  await expect(page.locator(".labor-kpis .kpi").last()).toContainText("112,00 R$");
+  await expect(page.locator(".labor-kpis .kpi").last()).toContainText("R$ 112");
   await page.locator("#labor-code").selectOption("24382");
   await page.locator("#labor-metric").selectOption("yoy_pct");
   await expect(page.locator(".js-plotly-plot")).toBeVisible();
@@ -580,7 +582,7 @@ test("Setor externo: déficit, acumulados, referência, CSV e celular", async ({
   await expect(page.locator(".external-kpis .kpi")).toHaveCount(6);
   await expect(page.locator(".external-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#external-reference").selectOption("2026-01-01");
-  await expect(page.locator(".external-kpis .kpi").last()).toContainText("-10,00 US$ milhões");
+  await expect(page.locator(".external-kpis .kpi").last()).toContainText("US$ −10,0 mi");
   await page.locator("#external-code").selectOption("22701");
   await page.locator("#external-metric").selectOption("sum12");
   await expect.poll(()=>page.locator(".js-plotly-plot").evaluate(n=>n.layout.yaxis.title.text)).toBe("US$ milhões");
@@ -696,7 +698,7 @@ test("Perfis CSV: Excel português e análise preservam o recorte", async ({page
   expect(localized).toContain('"2020-06-01"');
   expect(localized).not.toContain('"2020-07-01"');
   expect(localized.split("\r\n")).toHaveLength(7);
-  await page.getByText("Exportar", {exact:true}).click();
+  await page.getByText("Formato dos downloads", {exact:true}).click();
   await page.locator("#csv-profile").selectOption("analysis");
   pending = page.waitForEvent("download");
   await page.getByRole("button", {name:"Baixar dados filtrados · CSV",exact:true}).click();
@@ -956,7 +958,7 @@ test("Contas públicas: sinais, referências, unidades e exportação", async ({
   await expect(primary).toContainText("Déficit");
   await expect(page.locator(".fiscal-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#fiscal-reference").selectOption("2025-01-01");
-  await expect(primary).toContainText("-2,00% do PIB");
+  await expect(primary).toContainText("−2,00% do PIB");
   await expect(primary).toContainText("Superávit");
   await page.locator("#fiscal-code").selectOption("5793");
   await expect(page.locator("#fiscal-metric option")).toHaveCount(3);

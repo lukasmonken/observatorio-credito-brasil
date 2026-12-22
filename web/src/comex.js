@@ -1,3 +1,4 @@
+import { readable } from "./model.js";
 const source = "MDIC · Comex Stat";
 const fields = { exports: "Exportações", imports: "Importações", balance: "Saldo" };
 const headers = {
@@ -46,6 +47,7 @@ export function renderComex({
     (country === "all" || country === partner) && (product === "all" || product === code));
   const history = months.map((date, i) => ({ date, ...summarize(selected, i) }));
   const millions = value => number(value / 1e6, value !== 0 && Math.abs(value) < 10000 ? 6 : 2);
+  const dollars = value => readable(value / 1e6, "US$ milhões");
   const columns = Object.entries(fields).map(([key, label]) => [key, label, millions]);
   const csv = (label, rows, name) => download(label, rows.map(row => ({
     date: row.date, country: countryLabel, product: productLabel, ...row,
@@ -56,9 +58,9 @@ export function renderComex({
     note(`${productCodes.length - 1} grupos de produtos · ${countries.length - 1} maiores parceiros nos últimos ${months.length} meses e demais parceiros agrupados.`),
     controls,
     ...(stale ? [message("Parte da seleção saiu da janela desta edição. Confira os filtros atualizados acima.")] : []),
-    el("div", { class: "summary-range" }, `${month(date)} · US$ milhões FOB`),
+    el("div", { class: "summary-range" }, `${month(date)} · Valores FOB`),
     el("div", { class: "kpis summary-cards comex-cards" }, Object.entries(fields).map(([key, label]) =>
-      metric(label, millions(history[ref][key])))),
+      metric(label, dollars(history[ref][key])))),
   );
 
   const period = month(months[0]) + "–" + month(months.at(-1));
@@ -68,7 +70,7 @@ export function renderComex({
   main.append(el("section", { class: "chart-wrap comex-chart" },
     el("h3", {}, title),
     product !== "all" && product !== "NA" ? note(products[product]) : null,
-    note(`Exportações e importações · US$ milhões FOB · ${period}`), plot,
+    note(`Exportações e importações · Valores FOB · ${period}`), plot,
     details("Ver histórico mensal", table(history, [["date", "Mês", month], ...columns])),
     csv("Baixar histórico · CSV", history, "historico"), note(source)));
   const traces = ["exports", "imports"].map((key, i) => ({

@@ -8,9 +8,9 @@ import { renderFocus, renderFocusActual, focusSource } from "./focus.js";
 import { renderPeriods } from "./periods.js";
 import { renderMoney, supportsMoney } from "./money.js";
 import { historyPanel } from "./history-context.js";
-import { accountingChange, coversAccountingChange, cycleSource, monthlyTrend, recessions } from "./credit-context.js";
+import { accountingChange, coversAccountingChange, cycleSource, recessions } from "./credit-context.js";
 import "./style.css";
-import { defaultOverviewCode, overviewRows, panoramaValue } from "./panorama.js";
+import { creditIndicators, defaultOverviewCode, familyIndicators, overviewRows, panoramaValue } from "./panorama.js";
 import { laborPeriod, laborExport } from "./labor.js";
 import { readShare, shareHash, pageKeys } from "./share.js";
 import interpretations from "../../observatorio/interpretations.json" with { type: "json" };
@@ -23,6 +23,8 @@ import {
   finite,
   number,
   amount,
+  readable,
+  decimalText,
   periodRows,
   rebase,
   compareBase100,
@@ -159,10 +161,11 @@ function save(content, filename, type = "text/csv;charset=utf-8") {
 function download(label, rows, filename, columns, header) {
   return el(
     "button",
-    { type: "button", onclick: () => save(csv(rows, columns, state["csv-profile"] || "excel", header), filename) },
+    { type: "button", "data-csv": true, onclick: () => save(csv(rows, columns, state["csv-profile"] || "excel", header), filename) },
     label,
   );
 }
+const filterRow = (...controls) => el("div", { class: "filters" }, controls);
 function details(title, ...children) {
   return el("details", {}, el("summary", {}, title), ...children);
 }
@@ -257,7 +260,7 @@ function indicatorPicker(key, title, options, initial) {
   const menu = el("details", { class: "picker-menu", ...(ui.open ? { open: true } : {}) });
   const summary = el("summary", { id: key + "-toggle" },
     el("span", {}, title),
-    el("span", { class: "picker-count" }, `${selected.length} selecionados`),
+    el("span", { class: "picker-count" }, selected.length + (selected.length === 1 ? " selecionado" : " selecionados")),
     el("span", { class: "picker-chevron", "aria-hidden": true }, "⌄"));
   const search = el("input", { type: "search", id: key + "-search", placeholder: "Buscar indicador…", "aria-label": "Buscar indicadores", value: ui.search });
   const list = el("div", { class: "picker-options" });
@@ -367,12 +370,18 @@ function checks(
   box.append(items);
   return box;
 }
-function table(rows, columns) {
+function table(rows, columns, counted = false) {
   columns ??= Object.keys(rows[0] || {}).map((key) => [key, key]);
   if (!rows.length) return message("Nenhum registro corresponde aos filtros.");
+  // Valores inteiros na casa dos milhares dispensam os centavos.
+  columns = columns.map(([key, label, format]) => {
+    const values = format === number ? rows.map(row => row[key]).filter(finite) : [];
+    const whole = values.every(Number.isInteger) && values.some(v => Math.abs(v) >= 1000);
+    return [key, label, whole ? value => number(value, 0) : format];
+  });
   const numericColumns = new Set(
     columns
-      .filter(([key, , format]) => format === number || rows.some((row) => finite(row[key])))
+      .filter(([key, , format]) => format === number || format === decimalText || (key !== "code" && rows.some((row) => finite(row[key]))))
       .map(([key]) => key),
   );
   let ordered = [...rows],
@@ -392,23 +401,20 @@ function table(rows, columns) {
       const tr = el("tr");
       for (const [key, , format] of columns) {
         const value = row[key];
-        tr.append(
-          el(
-            "td",
-            { class: numericColumns.has(key) ? "numeric" : "" },
-            format
-              ? format(value)
-              : value == null
-                ? "—"
-                : typeof value === "object"
-                  ? JSON.stringify(value)
-                  : String(value),
-          ),
-        );
+        const content = format
+          ? format(value)
+          : value == null
+            ? "—"
+            : typeof value === "object"
+              ? JSON.stringify(value)
+              : String(value);
+        // Datas, números e rótulos curtos ficam inteiros na linha.
+        const short = typeof content === "string" && content.length <= 20;
+        tr.append(el("td", { class: numericColumns.has(key) ? "numeric" : short ? "short" : "" }, content));
       }
       body.append(tr);
     }
-    count.textContent = `${offset + 1}–${Math.min(offset + 100, rows.length)} de ${rows.length} registros`;
+    count.textContent = `${number(offset + 1, 0)}–${number(Math.min(offset + 100, rows.length), 0)} de ${number(rows.length, 0)} registros`;
     previous.disabled = offset === 0;
     next.disabled = offset + 100 >= rows.length;
     wrap.scrollTop = 0;
@@ -426,9 +432,11 @@ function table(rows, columns) {
             onclick: () => {
               ascending = orderKey === key ? !ascending : true;
               orderKey = key;
+              // Os valores do histórico são textos decimais.
+              const sortable = value => typeof value === "string" && value.trim() && !Number.isNaN(Number(value)) ? Number(value) : value;
               ordered.sort((a, b) => {
-                const x = a[key],
-                  y = b[key];
+                const x = sortable(a[key]),
+                  y = sortable(b[key]);
                 if (x == null) return 1;
                 if (y == null) return -1;
                 return (
@@ -470,9 +478,10 @@ function table(rows, columns) {
     );
   grid.append(el("thead", {}, head), body);
   wrap.append(grid);
-  foot.append(count);
+  holder.append(wrap);
+  if (counted || rows.length > 100) foot.append(count);
   if (rows.length > 100) foot.append(previous, next);
-  holder.append(wrap, foot);
+  if (foot.children.length) holder.append(foot);
   fill();
   return holder;
 }
@@ -486,6 +495,7 @@ function chart(
   rows = data.rows,
   title,
   customColors,
+  meta = {},
 ) {
   const specs = codes.map((c) => byCode.get(Number(c))).filter(Boolean);
   const units = [
@@ -532,12 +542,13 @@ function chart(
   }
   box.append(
     note(
-      `Fonte: BCB/SGS ${codes.join(", ")} · ${chartDates.length ? month(chartDates[0]) + "–" + month(chartDates.at(-1)) : "sem período"} · ${units.join(" / ")}`,
+      `Fonte: BCB/SGS ${codes.join(", ")} · ${chartDates.length ? month(chartDates[0]) + "–" + month(chartDates.at(-1)) : "sem período"}`,
     ),
   );
   parent.append(box);
   charts()
     .then((c) => c.drawLines(plot, selected, units, {
+      ...meta,
       methodologyBreak,
       recessions: box.classList.contains("overview-chart") ? recessions : undefined,
       title: title || specs.map(s => s.short_name || s.name).join(" · "),
@@ -562,9 +573,9 @@ const eventColumns = [
   ["name", "Indicador"],
   ["event_label", "Mudança"],
   ["reference_date", "Referência", month],
-  ["old_value", "Valor anterior"],
-  ["new_value", "Valor novo"],
-  ["difference", "Diferença"],
+  ["old_value", "Valor anterior", decimalText],
+  ["new_value", "Valor novo", decimalText],
+  ["difference", "Diferença", decimalText],
   ["unit", "Unidade"],
   ["difference_unit", "Unidade da diferença"],
 ];
@@ -588,7 +599,7 @@ function collectionBulletin(parent = main) {
     note(`Coleta: ${b.snapshot_id} · Anterior: ${b.previous_snapshot_id || "não disponível"}`));
   parent.append(box);
 }
-function overviewCard(row) {
+function indicatorCard(row, linked = true) {
   const id = "indicator-" + row.code;
   const period = row.date
     ? el("time", { datetime: row.asOf || row.end.slice(0, 7), title: row.period }, row.cardPeriod)
@@ -602,16 +613,20 @@ function overviewCard(row) {
       el("span", { "aria-hidden": "true" }, row.trend.arrow), " ", row.change));
   return el("article", { class: "kpi", "aria-labelledby": id },
     el("h3", { id, class: "label" },
-      el("a", { href: "#" + row.page, "aria-label": row.cardLabel + " · Abrir " + titleOf(row.page) }, row.cardLabel)),
+      linked ? el("a", { href: "#" + row.page, "aria-label": row.cardLabel + " · Abrir " + titleOf(row.page) }, row.cardLabel) : row.cardLabel),
     el("div", { class: "value" }, row.cardValue),
-    el("div", { class: "card-reference" }, period, trend));
+    el("div", { class: "card-reference" }, period, trend,
+      row.comparison && el("span", { class: "card-comparison" }, row.comparison)));
 }
+// Última leitura de cada indicador. O período escolhido vale para os gráficos.
+const latestCards = items => el("div", { class: "kpis summary-cards latest-cards" },
+  overviewRows(data.rows, data.catalog, data.focus, items).map(row => indicatorCard(row, false)));
 
 function technicalDetails(rows) {
   const panel = details("Detalhes técnicos",
     note("Data-base da coleta: " + data.manifest.as_of.slice(0, 10).split("-").reverse().join("/") +
       ". Cada cartão usa a última referência publicada para o indicador. A diferença entre datas reflete o calendário de cada série."),
-    note("As setas comparam as taxas com o mês anterior. Pontos percentuais (p.p.) medem a diferença entre taxas. Passar de 10% para 11% é subir 1 p.p. SGS identifica a série no Banco Central."));
+    note("As setas comparam as taxas com o mês anterior. Nos demais cartões, o texto traz a base da comparação. Pontos percentuais (p.p.) medem a diferença entre taxas. Passar de 10% para 11% é subir 1 p.p. SGS identifica a série no Banco Central."));
   panel.className = "technical-details";
   for (const row of rows) {
     const info = el("section", { class: "indicator-info", "data-code": row.code },
@@ -706,13 +721,7 @@ function overviewChart(parent, code, metricName, title, column) {
 
 function overview() {
   const rows = overviewRows(data.rows, data.catalog, data.focus);
-  main.append(el("div", { class: "kpis overview-kpis" }, rows.map(overviewCard)));
-  main.querySelector(".export-settings label").after(
-    download("Baixar resumo · CSV", overviewRows(data.rows, data.catalog).map(r => ({
-      code: r.code, indicator: r.label, reference: r.date, reference_period: r.period,
-      value: r.value, unit: r.unit, measure: r.metric, description: r.description,
-      source: r.source, source_url: r.source_url, snapshot_id: data.manifest.snapshot_id,
-    })), "visao-geral.csv"));
+  main.append(el("div", { class: "kpis overview-kpis" }, rows.map(row => indicatorCard(row))));
   const changed = lastChanges(data.history, data.history_meta),
     box = details("O que mudou na última atualização");
   box.className = "overview-changes";
@@ -750,7 +759,7 @@ function overview() {
       );
     box.append(
       note(
-        `Contagens de observações (série × mês). Coletas: ${changed.previous_snapshot_id} → ${changed.snapshot_id}. A data de detecção não é a data oficial de divulgação.`,
+        "Contagens de observações (série × mês). A data de detecção não é a data oficial de divulgação.",
       ),
     );
   }
@@ -771,6 +780,13 @@ function overview() {
   for (const args of creditCharts) overviewChart(grid, ...args);
   if (grid.querySelector(".methodology-break"))
     legend.append(el("span", { class: "accounting-key" }, "Inadimplência · " + accountingChange.label));
+  main.append(el("div", { class: "actions summary-download" },
+    download("Baixar resumo · CSV", overviewRows(data.rows, data.catalog).map(r => ({
+      code: r.code, indicator: r.label, reference: r.date, reference_period: r.period,
+      value: r.value, unit: r.unit, measure: r.metric, description: r.description,
+      source: r.source, source_url: r.source_url, snapshot_id: data.manifest.snapshot_id,
+    })), "visao-geral.csv"),
+    note("No arquivo, a meta Selic é a do fim do último mês concluído.")));
 }
 function credit() {
   if (state["credit-view"] === "focus-actual")
@@ -791,6 +807,7 @@ function credit() {
   }
   const range = period("credit");
   main.append(
+    latestCards(creditIndicators),
     el(
       "div",
       { class: "filters" },
@@ -820,13 +837,10 @@ function credit() {
     checks(
       key,
       "Indicadores",
-      available.map((s) => [s.code, s.name, palette[s.code]]),
+      available.map((s) => [s.code, s.name]),
       available.slice(0, 3).map((s) => String(s.code)),
     ),
   );
-  if (state.segment === "Total") {
-    main.append(note("Crédito/PIB relaciona o saldo do SFN ao PIB nominal acumulado em 12 meses. O ICC mede o custo da carteira ativa, incluindo contratos anteriores; juros de novas concessões medem os contratos do período."));
-  }
   const rows = filtered("credit", data.rows),
     selected = state[key].map(Number);
   if (!rows.length) {
@@ -848,7 +862,9 @@ function credit() {
     );
   } else
     for (const code of selected)
-      chart(main, [code], "original", rows, undefined, palette);
+      chart(main, [code], "original", rows);
+  if (state.segment === "Total")
+    main.append(note("Crédito/PIB relaciona o saldo do SFN ao PIB nominal acumulado em 12 meses. O ICC mede o custo da carteira ativa, incluindo contratos anteriores; juros de novas concessões medem os contratos do período."));
   main.append(
     note(
       "Modalidades PF com recursos livres podem ser comparadas em % a.a.; garantias, prazos e composição diferem. Agregados não devem ser somados às modalidades.",
@@ -856,46 +872,51 @@ function credit() {
   );
 }
 function composition() {
-  main.append(note("Saldos de fim de mês por modalidade. As participações usam o total de crédito PF ou PJ, incluindo recursos livres e direcionados."));
-  main.append(select("composition-segment", "Segmento", [["PF", "Pessoas físicas"], ["PJ", "Pessoas jurídicas"]], "PF"));
+  const segmentSelect = select("composition-segment", "Segmento", [["PF", "Pessoas físicas"], ["PJ", "Pessoas jurídicas"]], "PF");
   const segment = state["composition-segment"], specs = data.catalog.filter(s => s.credit_composition && s.segment === segment);
-  if (!specs.length) { main.append(message("Modalidades ainda indisponíveis nesta coleta. Aguarde a atualização dos dados.")); return; }
+  if (!specs.length) { main.append(filterRow(segmentSelect), message("Modalidades ainda indisponíveis nesta coleta. Aguarde a atualização dos dados.")); return; }
   const all = compositionRows(data.rows, data.catalog, segment);
-  main.append(period("composition", all));
+  const filters = filterRow(segmentSelect, [...period("composition", all).children]);
+  main.append(filters);
   const rows = filtered("composition", all);
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
   const months = [...new Set(rows.map(r => r.date))].sort().reverse();
   const complete = months.find(d => rows.filter(r => r.date === d).every(r => finite(r.original) && finite(r.share)));
-  main.append(el("div", {class:"filters"},
-    select("composition-month", "Referência da composição", months.map(d => [d,month(d)]), complete || months[0]),
-    select("composition-metric", "Medida do histórico", [["original","Saldo (R$ milhões)"],["share","Participação no total do segmento (%)"]], "original")));
-  const current = rows.filter(r => r.date === state["composition-month"]);
-  main.append(el("div",{class:"kpis"},metric("Saldo total " + segment, number(current[0]?.total) + " R$ milhões", month(state["composition-month"])),metric("Modalidades acompanhadas",specs.length,"Seleção parcial da carteira")));
-  if (current.some(r => !finite(r.original) || !finite(r.share))) main.append(message("Há valores ou participações indisponíveis nesta referência. Ausências não são tratadas como zero; percentuais exigem total positivo e saldo compatível."));
-  main.append(table(current, [["modality","Modalidade"],["resources","Recursos"],["original","Saldo (R$ milhões)",number],["share","% do total " + segment,number]]));
-  const key = "composition-" + segment;
-  main.append(checks(key,"Modalidades no histórico",specs.map((s,i)=>[s.code,s.modality,colors[i%colors.length]])));
+  filters.append(select("composition-month", "Referência da composição", months.map(d => [d,month(d)]), complete || months[0]),
+    select("composition-metric", "Medida do histórico", [["original","Saldo (R$ milhões)"],["share","Participação no total do segmento (%)"]], "original"));
+  const reference = state["composition-month"], current = rows.filter(r => r.date === reference);
+  const valid = current.length === specs.length && current.every(r => finite(r.original) && finite(r.share));
+  const covered = valid ? 100 * current.reduce((sum, r) => sum + r.original, 0) / current[0].total : null;
+  main.append(el("div", {class:"kpis composition-kpis"},
+    metric("Saldo total " + segment, readable(current[0]?.total, "R$ milhões"), month(reference)),
+    metric("Cobertura", covered === null ? "—" : amount(covered, "%", 1), "do crédito " + segment)));
+  if (!valid) main.append(message("Há valores ou participações indisponíveis nesta referência. Ausências não são tratadas como zero; percentuais exigem total positivo e saldo compatível."));
+  const key = "composition-" + segment, labels = specs.map((s,i)=>[s.code,s.modality,colors[i%colors.length]]);
+  // Uma linha só usa sempre a primeira cor, sem amostra ao lado do nome.
+  const single = (state[key] ?? labels).length === 1;
+  main.append(checks(key, "Modalidades no histórico", labels.map(([code, name, color]) => [code, name, single ? null : color]), specs.map(s => String(s.code))));
   const selected = state[key].map(Number), measure = state["composition-metric"], units = [measure === "share" ? "% do total " + segment : "R$ milhões"];
   if (selected.length) {
-    const box = el("section",{class:"chart-wrap"},el("h3",{},"Evolução das modalidades — " + segment)), plot = el("div",{class:"chart","aria-label":"Evolução das modalidades"});
-    box.append(plot,note("Fonte: BCB/SGS · " + units[0])); main.append(box);
-    charts().then(c=>c.drawLines(plot,specs.filter(s=>selected.includes(s.code)).map(s=>({name:s.modality,metric:measure,unit:units[0],rows:rows.filter(r=>r.code===s.code),color:colors[specs.indexOf(s)%colors.length]})),units,{title:"Evolução das modalidades — "+segment,source:"Fonte: BCB/SGS · "+specs.filter(s=>selected.includes(s.code)).map(s=>s.code).join(", "),period:month(rows[0].date)+"–"+month(rows.at(-1).date),asOf:data.manifest.as_of})).catch(()=>{if(plot.isConnected) plot.textContent="Não foi possível carregar o gráfico.";});
+    const box = el("section",{class:"chart-wrap"},el("h3",{},"Evolução das modalidades · " + segment)), plot = el("div",{class:"chart","aria-label":"Evolução das modalidades"});
+    box.append(plot,note("Fonte: BCB/SGS · Saldos de fim de mês, em valores nominais")); main.append(box);
+    charts().then(c=>c.drawLines(plot,specs.filter(s=>selected.includes(s.code)).map(s=>({name:s.modality,metric:measure,unit:units[0],rows:rows.filter(r=>r.code===s.code),color:selected.length === 1 ? colors[0] : colors[specs.indexOf(s)%colors.length]})),units,{title:"Evolução das modalidades · "+segment,source:"Fonte: BCB/SGS · "+specs.filter(s=>selected.includes(s.code)).map(s=>s.code).join(", "),period:month(rows[0].date)+"–"+month(rows.at(-1).date),asOf:data.manifest.as_of})).catch(()=>{if(plot.isConnected) plot.textContent="Não foi possível carregar o gráfico.";});
   } else main.append(message("Selecione uma modalidade para exibir o histórico."));
+  main.append(el("h3", {}, "Composição em " + month(reference)),
+    table(current, [["modality","Modalidade"],["resources","Recursos"],["original","Saldo (R$ milhões)",number],["share","% do total " + segment,number]]));
   const exported = rows.map(r=>({...r,unit:"R$ milhões",snapshot_id:data.manifest.snapshot_id}));
   main.append(download("Baixar modalidades · CSV",exported,"composicao-credito-"+segment+".csv"));
-  main.append(note("As modalidades acompanhadas não esgotam a carteira e seus percentuais não precisam somar 100%. Cada participação usa o total do mesmo segmento e mês; não há interpolação nem combinação de referências diferentes. Valores nominais, sujeitos a revisões."));
+  main.append(note("As participações usam o total de crédito " + segment + " do mesmo mês, com recursos livres e direcionados. As modalidades não esgotam a carteira e não precisam somar 100%."));
   main.append(details("Fontes das modalidades",...specs.map(s=>el("p",{},el("a",{href:safeURL(s.source_url),target:"_blank",rel:"noopener noreferrer"},s.modality + " · SGS " + s.code)))));
 }
 const quarter = d => d ? `${Math.floor((Number(d.slice(5,7))-1)/3)+1}º tri/${d.slice(0,4)}` : "—";
 function activity() {
   const specs = data.catalog.filter(s => s.activity_group), codes = specs.map(s => s.code);
   const all = data.rows.filter(r => codes.includes(r.code));
-  main.append(note("Brasil · PIB trimestral do IBGE e indicadores mensais de atividade. IBC-Br é um indicador do Banco Central e não substitui o PIB. Índices medem volume, não valores em reais."));
   if (!all.length) { main.append(message("Crescimento e atividade ainda indisponível nesta coleta.")); return; }
   main.append(period("activity",all));
   const rows = filtered("activity",all);
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
-  const cards = el("div",{class:"kpis external-kpis"});
+  const cards = el("div",{class:"kpis external-kpis activity-kpis"});
   for (const [code,m,label] of [[22109,"qoq_pct","PIB · trimestre anterior"],[22099,"yoy_pct","PIB · mesmo trimestre do ano anterior"],[24364,"mom_pct","IBC-Br · mês anterior"],[24363,"yoy_pct","IBC-Br · mesmo mês do ano anterior"],[21859,"yoy_pct","Indústria · mesmo mês do ano anterior"],[1455,"yoy_pct","Varejo · mesmo mês do ano anterior"],[23982,"yoy_pct","Serviços · mesmo mês do ano anterior"]]) {
     const s = byCode.get(code);
     const r = rows.filter(row => row.code === code && finite(row.original)).at(-1);
@@ -906,7 +927,7 @@ function activity() {
         : "Série indisponível na base publicada";
     cards.append(metric(label, r && finite(r[m]) ? amount(r[m], "%") : "—", reference));
   }
-  main.append(cards,note("Cada cartão informa sua própria referência. Comparação trimestral usa PIB ajustado; comparação anual usa PIB observado. No IBC-Br, a comparação mensal usa a série com ajuste sazonal e a anual usa a série sem ajuste. Variações são calculadas antes do filtro, sem preencher períodos ausentes."));
+  main.append(cards);
   const controls=el("div",{class:"filters labor-filters"});
   controls.append(select("activity-code","Indicador do histórico",specs.map(s=>[s.code,s.short_name||s.name]),22109));
   const code=Number(state["activity-code"]), spec=byCode.get(code);
@@ -914,11 +935,11 @@ function activity() {
   main.append(controls);
   chart(main,[code],state["activity-metric"],rows,`${spec.short_name||spec.name} · ${spec.frequency==="Q" ? "Trimestral" : "Mensal"}`);
   main.append(note(spec.description));
-  if (spec.frequency==="Q") main.append(note("Datas do gráfico representam o início de cada trimestre. Não há interpolação nem repetição mensal do PIB."));
+  if (spec.frequency==="Q") main.append(note("As datas do gráfico marcam o início de cada trimestre."));
   const componentSpecs=specs.filter(s=>s.activity_group==="Componentes do PIB");
   const quarters=[...new Set(rows.filter(r=>componentSpecs.some(s=>s.code===r.code)).map(r=>r.date))].sort().reverse();
   if (quarters.length) {
-    main.append(el("h3",{},"Componentes do PIB"),select("activity-quarter","Trimestre dos componentes",quarters.map(d=>[d,quarter(d)]),quarters[0]));
+    main.append(el("h3",{},"Componentes do PIB"),filterRow(select("activity-quarter","Trimestre dos componentes",quarters.map(d=>[d,quarter(d)]),quarters[0])));
     const summary=componentSpecs.map(s=>{const r=rows.find(r=>r.code===s.code && r.date===state["activity-quarter"]); return {name:s.short_name,value:r?.original??null,yoy:r?.yoy_pct??null};});
     main.append(table(summary,[["name","Componente"],["value","Índice de volume",number],["yoy","Mesmo trimestre do ano anterior (%)",number]]),note("Componentes sem ajuste sazonal. Índices encadeados não são participações nem contribuições ao crescimento; não devem ser somados. Exportações e importações do PIB incluem bens e serviços e diferem dos valores em dólares do módulo externo."));
   }
@@ -928,8 +949,9 @@ function activity() {
   if (measure !== "original") columns.push([measure, data.labels[measure], number]);
   main.append(details("Ver histórico em tabela", table(exported.filter(r => r.code === code), columns)));
   main.append(download("Baixar crescimento e atividade · CSV",exported,"crescimento-atividade.csv"));
-  main.append(note("Excel disponível no Explorador. Índices já medem volume; não aplicamos nova deflação pelo IPCA. Histórico reconsultado integralmente para incorporar revisões."));
-  main.append(details("Fontes — crescimento e atividade",...specs.map(s=>el("p",{},link(`${s.short_name||s.name} · SGS ${s.code}`,s.source_url)))));
+  main.append(details("Fontes e metodologia · crescimento e atividade",
+    note("O PIB é do IBGE. O IBC-Br é um indicador do Banco Central e não substitui o PIB. Os índices medem volume, não valores em reais, por isso dispensam a correção pelo IPCA."),
+    note("A comparação com o período anterior usa a série com ajuste sazonal. A comparação anual usa a série sem ajuste. As variações são calculadas antes do filtro, sem preencher períodos ausentes."),...specs.map(s=>el("p",{},link(`${s.short_name||s.name} · SGS ${s.code}`,s.source_url)))));
 }
 
 
@@ -942,16 +964,16 @@ function fiscal() {
   }
   const specs = data.catalog.filter(s => s.classification === "Contas públicas");
   const codes = specs.map(s => s.code), all = data.rows.filter(r => codes.includes(r.code));
-  main.append(note("Banco Central do Brasil · Todos os níveis estão em % do PIB. Dívidas são estoques; resultados e juros são fluxos acumulados em 12 meses."));
   if (!all.length) { main.append(message("Contas públicas ainda indisponíveis nesta coleta. Aguarde a atualização dos dados.")); return; }
-  main.append(period("fiscal", all));
+  const filters = filterRow([...period("fiscal", all).children]);
+  main.append(filters);
   const rows = filtered("fiscal", all);
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
   const months = [...new Set(rows.map(r => r.date))].sort().reverse();
-  main.append(select("fiscal-reference", "Referência do resumo", months.map(d => [d, month(d)]), months[0]));
+  filters.append(select("fiscal-reference", "Referência do resumo", months.map(d => [d, month(d)]), months[0]));
   const ref = state["fiscal-reference"];
   for (const [basis, title, className] of [["stock", "Dívidas · estoque na referência", "grid2"], ["flow12", "Resultados e juros · acumulados em 12 meses", "external-kpis"]]) {
-    main.append(el("h3", {}, title));
+    main.append(el("h3", { class: "group-title" }, title));
     const cards = el("div", {class:"kpis fiscal-kpis " + className});
     for (const s of specs.filter(s => s.fiscal_basis === basis)) {
       const r = rows.find(r => r.code === s.code && r.date === ref);
@@ -961,8 +983,7 @@ function fiscal() {
     }
     main.append(cards);
   }
-  main.append(note("Nos resultados primário e nominal, positivo indica déficit e negativo indica superávit. Os sinais do BCB são preservados. — indica ausência de dado, não zero."),
-    note("DBGG e DLSP têm abrangências diferentes. Sua diferença não representa diretamente os ativos públicos. Juros em % do PIB não são uma taxa de juros em % ao ano."));
+  main.append(note("Nos resultados primário e nominal, positivo indica déficit e negativo indica superávit."));
   const controls = el("div", {class:"filters labor-filters"});
   controls.append(select("fiscal-code", "Indicador do histórico", specs.map(s => [s.code, s.short_name]), 13762));
   const code = Number(state["fiscal-code"]), spec = byCode.get(code);
@@ -977,25 +998,25 @@ function fiscal() {
     return {date:r.date,code:r.code,indicator:s.short_name,value:r.original,unit:"% do PIB",reference_basis:s.fiscal_basis === "stock" ? "Estoque na referência" : "Fluxo acumulado em 12 meses",scope:s.segment,monthly_change_pp:r.diff_pp ?? null,annual_change_pp:r.diff12_pp ?? null,change_unit:"p.p. do PIB",sign_convention:[5793,5727].includes(s.code) ? "Positivo: déficit; negativo: superávit" : "Valor original BCB",source:s.source,source_url:s.source_url,snapshot_id:data.manifest.snapshot_id};
   });
   main.append(download("Baixar contas públicas · CSV", exported, "contas-publicas.csv"),
-    details("Fontes e metodologia — contas públicas", note("Histórico oficial atualizado integralmente para incorporar revisões. Resultado primário pelo critério de caixa e juros por competência. Resultado nominal inclui primário e juros. A aba de receitas e despesas usa o recorte do Governo Central do Tesouro Nacional."), ...specs.map(s => el("p",{},link(s.short_name + " · SGS " + s.code,s.source_url))), link("Manual de Estatísticas Fiscais do BCB","https://www.bcb.gov.br/content/estatisticas/Documents/notas_metodologicas/estatisticas-fiscais/estatisticasfiscais.pdf")));
+    details("Fontes e metodologia · contas públicas", note("DBGG e DLSP têm abrangências diferentes. Sua diferença não representa diretamente os ativos públicos. Juros em % do PIB não são uma taxa de juros em % ao ano. Os sinais do BCB são preservados e o traço indica ausência de dado, não zero."), note("Histórico oficial atualizado integralmente para incorporar revisões. Resultado primário pelo critério de caixa e juros por competência. Resultado nominal inclui primário e juros. A aba de receitas e despesas usa o recorte do Governo Central do Tesouro Nacional."), ...specs.map(s => el("p",{},link(s.short_name + " · SGS " + s.code,s.source_url))), link("Manual de Estatísticas Fiscais do BCB","https://www.bcb.gov.br/content/estatisticas/Documents/notas_metodologicas/estatisticas-fiscais/estatisticasfiscais.pdf")));
 }
 
 function external() {
   const specs = data.catalog.filter(s => s.classification === "Setor externo e câmbio");
   const codes = specs.map(s => s.code), all = data.rows.filter(r => codes.includes(r.code));
-  main.append(note("Brasil · Dados mensais do Banco Central. Comércio de bens e transações correntes seguem o balanço de pagamentos (BPM6), com ajustes em relação ao Comex Stat/MDIC."));
   if (!all.length) { main.append(message("Setor externo e câmbio ainda indisponível nesta coleta. Aguarde a atualização dos dados.")); return; }
-  main.append(period("external", all));
+  const filters = filterRow([...period("external", all).children]);
+  main.append(filters);
   const rows = filtered("external", all);
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
   const months = [...new Set(rows.map(r => r.date))].sort().reverse();
-  main.append(select("external-reference", "Referência do resumo", months.map(d => [d, month(d)]), months[0]));
+  filters.append(select("external-reference", "Referência do resumo", months.map(d => [d, month(d)]), months[0]));
   const ref = state["external-reference"], cards = el("div", {class:"kpis external-kpis"});
   for (const s of specs) {
     const r = rows.find(r => r.code === s.code && r.date === ref);
-    cards.append(metric(s.short_name || s.name, finite(r?.original) ? amount(r.original, s.unit, s.code === 3698 ? 4 : 2) : "—", `${month(ref)} · ${s.code === 3698 ? "Média do mês" : s.measure_type === "stock" ? "Fim do mês" : "Fluxo do mês"}${finite(r?.original) ? "" : " · Indisponível nesta referência"}`));
+    cards.append(metric(s.short_name || s.name, finite(r?.original) ? readable(r.original, s.unit) : "—", `${month(ref)} · ${s.code === 3698 ? "Média do mês" : s.measure_type === "stock" ? "Fim do mês" : "Fluxo do mês"}${finite(r?.original) ? "" : " · Indisponível nesta referência"}`));
   }
-  main.append(cards, note("Todos os cartões usam a referência escolhida. — indica dado indisponível, não zero. Os fluxos são mensais; reservas são estoque e dólar é cotação média."));
+  main.append(cards);
   const controls = el("div", {class:"filters labor-filters"});
   controls.append(select("external-code", "Indicador do histórico", specs.map(s => [s.code,s.short_name || s.name]), 3698));
   const code = Number(state["external-code"]), spec = byCode.get(code);
@@ -1010,19 +1031,18 @@ function external() {
   });
   main.append(details("Ver histórico em tabela", table(rows.filter(r => r.code === code), [["date","Referência",month],[measure,`${data.labels[measure]} (${unit(spec,measure)})`,number]])));
   main.append(download("Baixar setor externo e câmbio · CSV", exported, "setor-externo-cambio.csv"));
-  main.append(note("CSV inclui valores originais, acumulados dos fluxos, variações permitidas, unidades e fontes. Excel e outras comparações estão no Explorador de indicadores."));
-  main.append(details("Fontes e metodologia — setor externo", note("Valores em dólares correntes, sem deflação pelo IPCA. Reservas não medem apenas compras e vendas de moeda: seus valores também variam com preços dos ativos e taxas de câmbio. Câmbio mensal não representa cotação em tempo real. O histórico é atualizado integralmente para incorporar revisões."), ...specs.map(s => el("p", {}, link(`${s.short_name || s.name} · SGS ${s.code}`, s.source_url)))));
+  main.append(details("Fontes e metodologia · setor externo", note("Comércio de bens e transações correntes seguem o balanço de pagamentos (BPM6), com ajustes em relação ao Comex Stat/MDIC."), note("Valores em dólares correntes, sem deflação pelo IPCA. Reservas não medem apenas compras e vendas de moeda: seus valores também variam com preços dos ativos e taxas de câmbio. Câmbio mensal não representa cotação em tempo real. O histórico é atualizado integralmente para incorporar revisões."), ...specs.map(s => el("p", {}, link(`${s.short_name || s.name} · SGS ${s.code}`, s.source_url)))));
 }
 
-function regionalLabor() {
+function regionalLabor(view) {
   const series = data.regional_labor || [];
   const brazil = series.find(row => row.level === "N1");
   main.append(el("h2", {}, "Desocupação por estado e região"));
-  if (!brazil) { main.append(message("Dados regionais indisponíveis nesta coleta.")); return; }
+  if (!brazil) { main.append(filterRow(view), message("Dados regionais indisponíveis nesta coleta.")); return; }
   const periods = Object.keys(brazil.rates).sort().reverse();
   const quarter = q => q.slice(-1) + "º trimestre de " + q.slice(0, 4);
   const controls = el("div", {class: "filters labor-filters"});
-  controls.append(select("regional-quarter", "Trimestre de referência", periods.map(q => [q, quarter(q)]), periods[0]),
+  controls.append(view, select("regional-quarter", "Trimestre de referência", periods.map(q => [q, quarter(q)]), periods[0]),
     select("regional-level", "Recorte territorial", [["N2", "Grandes regiões"], ["N3", "Unidades da Federação"]], "N2"));
   const q = state["regional-quarter"], level = state["regional-level"], national = brazil.rates[q];
   const source = "https://sidra.ibge.gov.br/tabela/4099";
@@ -1036,81 +1056,108 @@ function regionalLabor() {
     link("Fonte: IBGE · PNAD Contínua trimestral · tabela 4099", source));
 }
 
+function annualChange(row, spec) {
+  const rate = spec.measure_type === "rate", change = rate ? row.diff12_pp : row.yoy_pct;
+  return !finite(change) ? "Sem comparação anual"
+    : (Number(change.toFixed(rate ? 1 : 2)) > 0 ? "+" : "") + number(change, rate ? 1 : 2) + (rate ? " p.p." : "%") + " em um ano";
+}
+
 function labor() {
-  main.append(select("labor-view", "Visão do trabalho e renda", [["national", "Indicadores nacionais"], ["regional", "Desocupação por estado e região"]], "national"));
-  if (state["labor-view"] === "regional") { regionalLabor(); return; }
+  const view = select("labor-view", "Visão do trabalho e renda", [["national", "Indicadores nacionais"], ["regional", "Desocupação por estado e região"]], "national");
+  if (state["labor-view"] === "regional") { regionalLabor(view); return; }
   const specs = data.catalog.filter(s => s.classification === "Trabalho e renda");
   const codes = specs.map(s => s.code), all = data.rows.filter(r => codes.includes(r.code));
-  main.append(note("Brasil · IBGE / PNAD Contínua, distribuído pelo BCB/SGS. Cada referência é um trimestre móvel: os três meses terminados no mês indicado. Sem ajuste sazonal."));
+  const filters = filterRow(view);
+  main.append(filters);
   if (!all.length) {
     main.append(message("Trabalho e renda ainda indisponível nesta coleta. Aguarde a atualização dos dados."));
     return;
   }
-  main.append(period("labor", all));
+  filters.append(...period("labor", all).children);
   const rows = filtered("labor", all);
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
   const months = [...new Set(rows.map(r => r.date))].sort().reverse();
-  main.append(select("labor-reference", "Trimestre móvel do resumo", months.map(d => [d, laborPeriod(d)]), months[0]));
+  filters.append(select("labor-reference", "Trimestre móvel do resumo", months.map(d => [d, laborPeriod(d)]), months[0]));
   const ref = state["labor-reference"], cards = el("div", {class:"kpis labor-kpis"});
   for (const spec of specs) {
     const r = rows.find(r => r.code === spec.code && r.date === ref);
-    cards.append(metric(spec.short_name || spec.name, finite(r?.original) ? amount(r.original, spec.unit) : "—", `${laborPeriod(ref)}${finite(r?.original) ? "" : " · Indisponível nesta referência"}`));
+    cards.append(metric(spec.short_name || spec.name, finite(r?.original) ? readable(r.original, spec.unit) : "—",
+      laborPeriod(ref) + " · " + (finite(r?.original) ? annualChange(r, spec) : "Indisponível nesta referência")));
   }
   main.append(cards);
   const lastIncome = all.filter(r => r.code === 24382 && finite(r.original)).map(r => r.date).sort().at(-1);
   const incomeBase = lastIncome ? monthDate(monthNumber(lastIncome) - 1).slice(0,7) : null;
   const exported = laborExport(rows, specs, data.manifest, incomeBase);
-  const summary = specs.map(s => exported.find(r => r.code === s.code && r.reference_end === ref) || {indicator:s.short_name || s.name, value:null, unit:s.unit, change12:null, change_unit:s.measure_type === "rate" ? "p.p." : "%"});
-  main.append(table(summary, [["indicator","Indicador"],["value","Valor",number],["unit","Unidade"],["change12","Variação em 12 meses",number],["change_unit","Unidade da variação"]]));
-  main.append(note("Comparação com o mesmo trimestre móvel do ano anterior: pontos percentuais para a taxa de desocupação e variação percentual para pessoas e rendimento. Ausências permanecem indisponíveis; os cálculos usam o histórico anterior ao filtro."));
   const controls = el("div", {class:"filters labor-filters"});
   controls.append(select("labor-code", "Indicador do histórico", specs.map(s => [s.code,s.short_name || s.name]), 24369));
   const code = Number(state["labor-code"]), spec = byCode.get(code), annual = spec.measure_type === "rate" ? "diff12_pp" : "yoy_pct";
   controls.append(select("labor-metric", "Medida do histórico", [["original",`Valor (${spec.unit})`],[annual,`Mesmo trimestre do ano anterior (${annual === "diff12_pp" ? "p.p." : "%"})`]], "original"));
   main.append(controls);
   chart(main, [code], state["labor-metric"], rows, `${spec.short_name || spec.name} · trimestres móveis`);
-  main.append(note("O eixo de datas indica o mês final de cada trimestre móvel. Referências consecutivas compartilham dois meses de pesquisa."));
+  main.append(note("Cada ponto é um trimestre móvel: os três meses terminados no mês indicado, sem ajuste sazonal. Referências consecutivas compartilham dois meses de pesquisa."));
   main.append(details("Ver histórico em tabela", table(exported.filter(r => r.code === code), [["reference_period","Trimestre móvel"],["indicator","Indicador"],["value","Valor",number],["unit","Unidade"],["change12","Variação em 12 meses",number],["change_unit","Unidade da variação"]])));
   main.append(download("Baixar trabalho e renda · CSV", exported, "trabalho-renda.csv"));
-  main.append(note(`Rendimento já corrigido pela fonte; base de preços: ${incomeBase ? incomeBase.slice(5,7)+"/"+incomeBase.slice(0,4) : "indisponível"} (mês central do trimestre mais recente da série). A base não muda com o filtro. O histórico é reconsultado integralmente para incorporar revisões.`));
-  main.append(details("Fontes e metodologia — trabalho e renda", note("Estimativas amostrais para pessoas de 14 anos ou mais. Diferenças numéricas não implicam significância estatística. Rendimento habitual do trabalho principal conforme metadados SGS; não é renda domiciliar per capita nem salário mínimo. Não aplicamos nova deflação ao rendimento real."), specs.map(s => el("p", {}, link(`${s.short_name || s.name} · SGS ${s.code}`, s.source_url)))));
+  main.append(note(`Rendimento já corrigido pela fonte; base de preços: ${incomeBase ? incomeBase.slice(5,7)+"/"+incomeBase.slice(0,4) : "indisponível"} (mês central do trimestre mais recente).`));
+  main.append(details("Fontes e metodologia · trabalho e renda", note("IBGE / PNAD Contínua, distribuído pelo BCB/SGS. Os cartões comparam com o mesmo trimestre móvel do ano anterior, em pontos percentuais para a taxa e em % para pessoas e rendimento."), note("Estimativas amostrais para pessoas de 14 anos ou mais. Diferenças numéricas não implicam significância estatística. Rendimento habitual do trabalho principal conforme metadados SGS; não é renda domiciliar per capita nem salário mínimo. Não aplicamos nova deflação ao rendimento real."), specs.map(s => el("p", {}, link(`${s.short_name || s.name} · SGS ${s.code}`, s.source_url)))));
+}
+
+// Regime de meta contínua. Antes de 01/2025 valiam metas por ano-calendário.
+const inflationTarget = {
+  start: "2025-01-01", center: 3, low: 1.5, high: 4.5,
+  label: "Faixa: meta de 3% e intervalo de 1,5% a 4,5% para o IPCA, desde 01/2025",
+  source: "https://www.bcb.gov.br/controleinflacao/metainflacao",
+};
+function targetReading(rows, { start, low, high, source }) {
+  const latest = rows.findLast(r => r.code === 433 && r.date >= start && finite(r.inflation12));
+  if (!latest) return null;
+  const value = Number(latest.inflation12.toFixed(2));
+  const position = value > high ? "acima do limite de tolerância"
+    : value < low ? "abaixo do limite de tolerância" : "dentro do intervalo de tolerância";
+  return el("p", { class: "note target-reading" },
+    el("strong", {}, `IPCA em 12 meses: ${number(value)}% em ${month(latest.date)}, ${position}.`),
+    " A meta é de 3%, com intervalo de 1,5% a 4,5% (faixa azul), desde 01/2025. ", link("Meta de inflação no Banco Central", source));
 }
 
 function inflation() {
-  main.append(select("inflation-view", "Visão da inflação", [["general", "Índices e grupos nacionais"], ["detail", "Regiões e subitens · IBGE"]], "general"));
+  const view = select("inflation-view", "Visão da inflação", [["general", "Índices e grupos nacionais"], ["detail", "Regiões e subitens · IBGE"]], "general");
   if (state["inflation-view"] === "detail") {
-    renderInflationDetail(main, {el, select, state, note, message, table, number, month, download, charts}, data.inflation_files);
+    renderInflationDetail(main, {view, el, select, state, note, message, table, number, month, download, charts}, data.inflation_files);
     return;
   }
   const specs = data.catalog.filter(s => s.classification === "Inflação"),
     general = specs.filter(s => s.inflation_group !== "Grupos do IPCA"),
     groups = specs.filter(s => s.inflation_group === "Grupos do IPCA"),
     allRows = data.rows.filter(r => specs.some(s => s.code === r.code));
+  const filters = filterRow(view);
+  main.append(filters);
   if (!allRows.length) { main.append(message("Inflação indisponível nesta coleta.")); return; }
-  main.append(note("Compare índices e acompanhe os nove grupos do IPCA. Cada indicador mantém sua própria data de referência."));
-  main.append(period("inflation", allRows));
+  filters.append(...period("inflation", allRows).children);
   const rows = filtered("inflation", allRows);
   const metrics = ["original", "inflation_ytd", "inflation12"].filter(m => general.some(s => s.allowed_transforms.includes(m)));
-  main.append(el("div", {class: "filters"}, select("inflation-metric", "Medida", metrics.map(m => [m, m === "original" ? "Variação mensal (%)" : data.labels[m]]), "original")));
+  filters.append(select("inflation-metric", "Medida", metrics.map(m => [m, m === "original" ? "Variação mensal (%)" : data.labels[m]]), "inflation12"));
   if (!rows.length) { main.append(message("Não há observações no intervalo selecionado.")); return; }
   const measure = state["inflation-metric"], cards = el("div", {class: "kpis inflation-kpis"});
   for (const spec of general) {
     const latest = rows.filter(r => r.code === spec.code && finite(r.original)).at(-1);
     cards.append(metric(spec.short_name || spec.name, latest ? amount(latest[measure], "%") : "—", latest ? `${month(latest.date)} · ${measure === "original" ? "No mês" : measure === "inflation_ytd" ? "No ano" : "Em 12 meses"}` : "Sem referência no recorte"));
   }
-  main.append(cards, note("Os cartões usam a última referência disponível de cada índice dentro do período. Ausência de acumulado aparece como —; não é zero."));
-  main.append(checks("inflation-codes", "Índices para comparar", general.map(s => [s.code, s.short_name || s.name]), general.map(s => String(s.code))));
+  main.append(cards);
+  main.append(checks("inflation-codes", "Índices para comparar", general.map(s => [s.code, s.short_name || s.name]), ["433", "189"]));
   const selected = state["inflation-codes"].map(Number);
-  if (selected.length) chart(main, selected, measure, rows, "Evolução dos índices de inflação");
+  const target = measure === "inflation12" && selected.includes(433) ? inflationTarget : undefined;
+  if (selected.length) {
+    chart(main, selected, measure, rows, "Evolução dos índices de inflação", undefined, { target });
+    if (target) main.append(...[targetReading(rows, target)].filter(Boolean));
+  }
   else main.append(message("Selecione ao menos um índice."));
   const exported = rows.filter(r => selected.includes(r.code)).map(r => ({date:r.date, code:r.code, name:byCode.get(r.code).name, monthly_pct:r.original, year_to_date_pct:r.inflation_ytd ?? null, trailing_12_months_pct:r.inflation12 ?? null, source:byCode.get(r.code).source, source_url:byCode.get(r.code).source_url, snapshot_id:data.manifest.snapshot_id}));
   if (exported.length) main.append(download("Baixar índices · CSV", exported, "inflacao_indices.csv"), details("Ver dados dos índices", table(exported, [["date","Referência",month],["name","Índice"],["monthly_pct","No mês (%)",number],["year_to_date_pct","No ano (%)",number],["trailing_12_months_pct","Em 12 meses (%)",number]])));
-  main.append(el("h3", {}, "Grupos do IPCA"), note("Variações dos grupos, não contribuições em pontos percentuais. Não some as taxas para reconstruir o IPCA."));
+  main.append(el("h3", {}, "Grupos do IPCA"), note("Variação de cada grupo, não a contribuição para o IPCA."));
   if (groups.length) {
     const groupRows = rows.filter(r => groups.some(s => s.code === r.code));
     const months = [...new Set(groupRows.filter(r => finite(r.original)).map(r => r.date))].sort().reverse();
     if (months.length) {
-      main.append(select("inflation-group-month", "Referência dos grupos", months.map(m => [m,month(m)]), months[0]));
+      main.append(filterRow(select("inflation-group-month", "Referência dos grupos", months.map(m => [m,month(m)]), months[0])));
       const monthRows = groups.map(s => {
         const row = groupRows.find(r => r.code === s.code && r.date === state["inflation-group-month"]);
         return {date:state["inflation-group-month"], code:s.code, group:s.modality, monthly_pct:row?.original ?? null, year_to_date_pct:row?.inflation_ytd ?? null, trailing_12_months_pct:row?.inflation12 ?? null, source:s.source, source_url:s.source_url, snapshot_id:data.manifest.snapshot_id};
@@ -1128,11 +1175,6 @@ function comparison() {
     return renderPeriods(main, data, { el, state, select, note, message, month, details, charts, table, download, link });
   if (state["comparison-view"] === "money")
     return renderMoney(main, data, { el, state, series, select, note, message, month, details, charts, table, download, link });
-  main.append(
-    note(
-      "Compare trajetórias relativas usando o mesmo mês-base. Até seis indicadores, com cores distintas.",
-    ),
-  );
   const available = data.catalog.filter((s) => s.measure_type !== "variation");
   main.append(
     checks(
@@ -1187,14 +1229,17 @@ function comparison() {
   }));
   main.append(
     download("Baixar comparação · CSV", exported, "comparacao_base100.csv"),
-    details("Ver valores comparados", table(exported)),
+    details("Ver valores comparados", table(exported, [
+      ["name", "Indicador"], ["date", "Referência", month], ["original", "Valor original", number],
+      ["original_unit", "Unidade"], ["base100", "Base 100", number],
+    ])),
     note(
       "Taxas mensais de inflação não são indexadas nesta comparação; consulte seus acumulados no explorador.",
     ),
   );
 }
 function family() {
-  main.append(period("family"));
+  main.append(latestCards(familyIndicators), period("family"));
   const rows = filtered("family", data.rows);
   if (!rows.length) {
     main.append(message("Não há observações no intervalo selecionado."));
@@ -1204,12 +1249,14 @@ function family() {
   main.append(grid);
   for (const code of [29037, 29034, 21084, 21083])
     chart(grid, [code], "original", rows);
-  main.append(
-    message(
-      "Inadimplência mede percentual da carteira, não de pessoas. Mudanças contábeis e de composição limitam comparações históricas; veja a metodologia.",
-      "alert",
-    ),
-  );
+  // A mesma nota contábil vale para os dois gráficos de inadimplência.
+  const [accounting, ...repeated] = grid.querySelectorAll(".methodology-break");
+  for (const box of repeated) {
+    grid.querySelector(`[aria-describedby="${box.id}"]`).setAttribute("aria-describedby", accounting.id);
+    box.remove();
+  }
+  if (accounting) grid.after(accounting);
+  main.append(note("A inadimplência mede a parcela da carteira de crédito em atraso, não a parcela de pessoas."));
 }
 function contextPanel(page, code, metric, rows) {
   return historyPanel(page, byCode.get(code), metric, rows, data.manifest, {
@@ -1238,7 +1285,9 @@ function explorer() {
       "original",
     ),
   );
-  main.append(controls, period("explorer", series.get(code)));
+  controls.append(...period("explorer", series.get(code)).children);
+  main.append(controls);
+  if (code === 432) main.append(note("A Selic considera apenas meses concluídos."));
   const metricName = state["explorer-metric"];
   if (code === incomeCommitmentCode) {
     const sourceNote = "O BCB já publica uma média móvel de 3 meses com ajuste sazonal.";
@@ -1348,7 +1397,11 @@ function explorer() {
     note(
       "O Excel inclui o recorte exibido, unidades, fonte, metodologia e identificação da coleta.",
     ),
-    details("Ver tabela", table(exported, Object.keys(exported[0]).map(key => [key, header(key)]))),
+    details("Ver tabela", table(exported, [
+      ["code", header("code")], ["reference_period", header("reference_period")],
+      ...[...new Set(["original", metricName])].map(key => [key, header(key), v => number(v, code === 3698 ? 4 : 2)]),
+      ["transformed_unit", header("transformed_unit")],
+    ])),
   );
 }
 function relations() {
@@ -1398,9 +1451,6 @@ function revisionHistory(meta, events) {
     metrics.append(metric(label, comparison.counts[key]));
   main.append(
     metrics,
-    note(
-      `Coletas: ${comparison.previous_snapshot_id} → ${comparison.snapshot_id}`,
-    ),
     note(
       `Histórico acompanhado desde ${localTime(meta.baseline_created_at)} · ${meta.comparisons.length} comparações registradas.`,
     ),
@@ -1466,13 +1516,12 @@ function revisionHistory(meta, events) {
           [
             ["detected_at", "Detectado em · Brasília", localTime],
             ...eventColumns,
-            ["previous_snapshot_id", "Coleta anterior"],
-            ["snapshot_id", "Coleta nova"],
           ],
+          true,
         ));
       exportButton.hidden = start > end;
     };
-    const exportButton = el("button", { type: "button", onclick: () => save(csv(
+    const exportButton = el("button", { type: "button", "data-csv": true, onclick: () => save(csv(
       filtered, Object.keys(events[0]), state["csv-profile"] || "excel"), "historico_revisoes.csv") },
     "Baixar histórico filtrado · CSV");
     // Cada tecla muda a data. Aplicar só ao sair do campo e sem recriá-lo, para manter o foco.
@@ -1523,7 +1572,8 @@ function revisionHistory(meta, events) {
   main.append(
     details(
       "Comparações entre coletas, inclusive sem mudanças",
-      table(comparisons),
+      table(comparisons, [["detected_at", "Comparação em · Brasília", localTime],
+        ...Object.entries(eventLabels)]),
       download(
         "Baixar registro de comparações · CSV",
         comparisons,
@@ -1541,7 +1591,7 @@ function revisionHistory(meta, events) {
     ],
     opts = ids.map((id, i) => [
       id,
-      `${localTime(moments[i])} · ${id.slice(0, 8)}`,
+      localTime(moments[i]),
     ]);
   const box = details(
     "Comparar duas coletas",
@@ -1621,9 +1671,6 @@ function revisionHistory(meta, events) {
                   "previous_snapshot_id",
                   "snapshot_id",
                 ],
-              ),
-              note(
-                `Coleta inicial: ${state["compare-initial"]} · Coleta final: ${state["compare-final"]}`,
               ),
               note(
                 "Adições incluem novos meses, lacunas preenchidas e séries incluídas. A comparação não altera a base publicada.",
@@ -1810,7 +1857,7 @@ function quality() {
     main.append(
       message("Séries com falha: " + m.failed_series.join(", "), "alert"),
     );
-  if (m.stage) main.append(note("Etapa registrada: " + m.stage));
+  if (m.stage && status !== "ok") main.append(note("Etapa registrada: " + m.stage));
   main.append(
     note(
       "Coleta diária prevista às 19h17 de Brasília. Alerta após 36 horas sem sucesso. Duração até a validação, sem o envio ao GitHub.",
@@ -1852,29 +1899,36 @@ function quality() {
     link("Consultar a agenda de divulgações do BCB", "https://www.bcb.gov.br/estatisticas/notas_calendario"),
     el("h3", {}, "Base publicada"),
     note(
-      `Execução: ${data.manifest.summary.successes} séries atualizadas; ${data.manifest.summary.failures} falhas. Mês-base real: ${data.manifest.price_base_month}.`,
+      `Execução: ${data.manifest.summary.successes} séries atualizadas; ${data.manifest.summary.failures} falhas. Mês-base dos valores reais: ${month(data.manifest.price_base_month)}.`,
     ),
-    table(
-      data.catalog.map((s) => ({
-        code: s.code,
-        name: s.name,
-        unit: s.unit,
-        frequency: s.frequency,
-        start: s.coverage_observed.start,
-        end: s.coverage_observed.end,
-        source: s.source_url,
-      })),
-    ),
-    el("h3", {}, "Validações da execução"),
-    note("Este histórico preserva as verificações feitas na coleta. A tabela de atualidade acima usa a data de hoje em Brasília."),
-    table(data.quality),
+    details("Cobertura das séries",
+      table(
+        data.catalog.map((s) => ({
+          code: s.code,
+          name: s.name,
+          unit: s.unit,
+          frequency: s.frequency === "Q" ? "Trimestral" : "Mensal",
+          start: s.coverage_observed.start,
+          end: s.coverage_observed.end,
+          source: s.source_url,
+        })),
+        [
+          ["code", "SGS"], ["name", "Indicador"], ["unit", "Unidade"], ["frequency", "Periodicidade"],
+          ["start", "Início", month], ["end", "Fim", month],
+          ["source", "Fonte", (url) => link("Consultar", url)],
+        ],
+      )),
+    details("Validações da coleta",
+      note("Verificações feitas no momento da coleta. A atualidade das séries, acima, usa a data de hoje em Brasília."),
+      table(data.quality, [
+        ["code", "SGS"], ["check_name", "Verificação", (key) => checkNames[key] || key],
+        ["severity", "Resultado", (key) => key === "warning" ? "Atenção" : key === "info" ? "Sem alerta" : key],
+        ["message", "Mensagem"],
+      ])),
     methodology(),
-    details(
-      "Catálogo completo e limitações",
-      el("pre", {}, JSON.stringify(data.catalog, null, 2)),
-    ),
   );
 }
+const checkNames = { coverage: "Cobertura", schema: "Formato", large_change: "Variação atípica" };
 // Bases maiores só são baixadas ao abrir a página que as usa.
 async function loadDataset({ file, sha256 }, prefix) {
   if (!/^[a-f0-9]{64}$/.test(sha256) || file !== prefix + "-" + sha256.slice(0, 16) + ".json")
@@ -2021,15 +2075,12 @@ function render() {
         href: pageHash(page, { [page + "-view"]: key }),
         "aria-current": key === activeView ? "page" : null,
       }, label))));
-  } else if (!source && !["overview", "relations", "dictionary", "ifdata"].includes(page)) {
-    main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
-  const exportSettings = details("Exportar",
+  const exportSettings = details("Formato dos downloads",
     select("csv-profile", "Formato dos arquivos CSV", [["excel", "Excel em português"], ["analysis", "CSV para análise"]], "excel"),
     note("Excel em português: ponto e vírgula entre colunas, vírgula decimal e cabeçalhos em português. CSV para análise: vírgula entre colunas, ponto decimal e nomes de campos estáveis. Ambos preservam acentos, datas ISO e a precisão dos valores; células vazias indicam ausência."),
     note("CSV não guarda cores nem larguras de coluna. Para uma planilha formatada e identificadores como texto, baixe Excel no Explorador. Ao importar CSV, defina códigos e identificadores como texto para preservar zeros à esquerda."));
   exportSettings.className = "export-settings";
-  if (page !== "dictionary") main.append(exportSettings);
   try {
     if (extended) renderTopic(topic, {main, el, note, select, state, metric, table, details,
       number, month, download, message, charts, chart, colors, data, render});
@@ -2065,7 +2116,9 @@ function render() {
   updateLinks();
   const field = el("input", { id: "share-url", type: "text", readonly: true, value: location.href, onclick: (e) => e.target.select() });
   const status = el("p", { role: "status", id: "share-status" });
-  main.append(details("Compartilhar análise",
+  // O detalhe por região e os temas extras carregam os arquivos depois da página.
+  const hasCSV = extended || page === "inflation" || main.querySelector("[data-csv]");
+  main.append(el("div", { class: "page-tools" }, hasCSV ? exportSettings : null, details("Compartilhar análise",
     el("button", { type: "button", id: "copy-analysis", onclick: async () => {
       try {
         await navigator.clipboard.writeText(field.value);
@@ -2076,7 +2129,7 @@ function render() {
       }
     } }, "Copiar link da análise"),
     el("label", { for: "share-url" }, "Link com os filtros selecionados", field), status,
-    note("O link preserva os filtros e usa a base disponível ao abrir. Revisões futuras podem alterar os valores; exporte os dados para guardar esta coleta.")));
+    note("O link preserva os filtros e usa a base disponível ao abrir. Revisões futuras podem alterar os valores; exporte os dados para guardar esta coleta."))));
   if (previousDetails) restoreOverviewDetails(previousDetails, active);
   if (contextOpen) main.querySelector(".history-context")?.setAttribute("open", "");
   if (focus) {
@@ -2239,7 +2292,7 @@ if (currentPage() === "overview") markPage("overview");
 else showLoading();
 window.addEventListener("beforeprint", () => {
   for (const svg of document.querySelectorAll(".js-plotly-plot .main-svg"))
-    svg.setAttribute("viewBox", `0 0 ${svg.getAttribute("width")} ${svg.getAttribute("height")}`);
+    svg.setAttribute("viewBox", ["0 0", ...["width", "height"].map(name => Math.round(svg.getAttribute(name)))].join(" "));
 });
 window.addEventListener("afterprint", () => {
   for (const svg of document.querySelectorAll(".js-plotly-plot .main-svg")) svg.removeAttribute("viewBox");

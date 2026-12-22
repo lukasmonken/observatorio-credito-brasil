@@ -6,7 +6,7 @@ const latest = treasury.rows.at(-1);
 const route = "#fiscal?v=1&fiscal-view=tesouro";
 const format = value => (value / 1000).toLocaleString("pt-BR", {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
-});
+}).replace("-", "−");
 
 test("Contas públicas separa o RTN do BCB e detalha as duas composições", async ({ page }) => {
   await page.goto("#fiscal");

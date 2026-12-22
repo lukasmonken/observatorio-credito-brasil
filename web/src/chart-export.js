@@ -22,6 +22,9 @@ export function exportFigure(traces, layout, meta, options = {}) {
   const cloned = traces.map((trace, index) => {
     const t = structuredClone(trace), scatter = meta.scatter;
     const color = /^#[0-9a-f]{6}$/i.test(options.colors?.[index]) ? options.colors[index] : t.line?.color || t.marker?.color || "#1f4e96";
+    // A imagem usa a mesma escala do eixo da tela.
+    const divisor = meta.divisors?.[t.yaxis === "y2" ? "yaxis2" : "yaxis"];
+    if (divisor) t.y = t.y.map(v => Number.isFinite(v) ? v / divisor : v);
     t.visible = true; t.name = wrap(t.name || "Série", 30); t.showlegend = true;
     t.line = { ...t.line, color }; t.marker = { ...t.marker, color, size: rollingLine ? t.marker?.size ?? 6 : 6 };
     t.type = !scatter && options.kind === "bar" ? "bar" : "scatter";
@@ -48,6 +51,7 @@ export function exportFigure(traces, layout, meta, options = {}) {
     meta.source, meta.period, "Coleta: " + (meta.asOf || "não informada"),
     meta.recessions?.length && layout.shapes?.some(s => s.type === "rect") && "Faixas de recessão (CODACE/FGV)",
     layout.shapes?.some(s => s.type === "line") && meta.methodologyBreak?.label,
+    layout.shapes?.some(s => s.type === "rect") && meta.target?.label,
   ].filter(Boolean).join(" · ");
   const result = {...structuredClone(layout), width, height, autosize:false, template:undefined,
     title:{text:wrap(title, 65)+(subtitle?"<br><sup>"+wrap(subtitle,80)+"</sup>":""),x:0.04,xanchor:"left",y:0.97,yanchor:"top",font:{size:size+6,color:fg}},
@@ -57,6 +61,7 @@ export function exportFigure(traces, layout, meta, options = {}) {
     xaxis:axis(layout.xaxis),yaxis:axis(layout.yaxis),
     annotations:[{text:wrap(footer,100),xref:"paper",yref:"paper",x:0,y:0,yshift:-95,xanchor:"left",yanchor:"top",showarrow:false,align:"left",font:{size:11,color:fg}}],
   };
+  for (const key of Object.keys(meta.divisors || {})) for (const name of ["tickmode", "tickvals", "ticktext"]) delete result[key][name];
   if (meta.rollingCorrelation) {
     result.showlegend = false;
     result.margin.r = 80;
@@ -74,7 +79,7 @@ export function exportFigure(traces, layout, meta, options = {}) {
 export function attachExport(Plotly, node, traces, layout, meta) {
   if (!node.isConnected) return;
   const panel = document.createElement("details"); panel.className = "chart-export";
-  const summary = document.createElement("summary"); summary.textContent = "Personalizar e baixar gráfico"; panel.append(summary);
+  const summary = document.createElement("summary"); summary.textContent = "Baixar gráfico"; panel.append(summary);
   const form = document.createElement("div"); form.className = "export-controls"; panel.append(form);
   const fields = {};
   function field(key, label, values, initial, type="text") {

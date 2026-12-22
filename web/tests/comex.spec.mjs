@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { readable } from "../src/model.js";
 
 const trade = JSON.parse(readFileSync(new URL("../../data/extensions/comex.json", import.meta.url), "utf8"));
-const format = v => (v / 1e6).toLocaleString("pt-BR", {
-  minimumFractionDigits: v && Math.abs(v) < 10000 ? 6 : 2,
-  maximumFractionDigits: v && Math.abs(v) < 10000 ? 6 : 2,
-});
+const format = v => readable(v / 1e6, "US$ milhões");
 const route = "#external?v=1&external-view=comex";
 
 test("Comex Stat confere com o total nacional e segue separado do BCB", async ({page}) => {

@@ -36,10 +36,44 @@ export const number = (value, digits = 2) =>
     ? new Intl.NumberFormat("pt-BR", {
         maximumFractionDigits: digits,
         minimumFractionDigits: digits,
-      }).format(value)
+      }).format(value).replace(/^-(?=[0.,]*$)/, "").replace("-", "−")
     : "—";
 export const amount = (value, unit, digits = 2) =>
   number(value, digits) + (unit.startsWith("%") ? "" : " ") + unit;
+// Leitura na tela: "R$ 4,72 tri", "103,7 milhões de pessoas". Arquivos guardam o valor e a unidade originais.
+const short = (value) => number(value, Math.abs(value) < 10 ? 2 : 1);
+export function readable(value, unit) {
+  if (!finite(value)) return "—";
+  const size = Math.abs(value);
+  const [, currency, rest] = /^(R\$|US\$) milhões(.*)$/.exec(unit) || [];
+  if (currency) {
+    const [divisor, name] = size >= 1e6 ? [1e6, "tri"] : size >= 1e3 ? [1e3, "bi"] : [1, "mi"];
+    // O mês-base dos valores reais aparece no eixo e na nota do gráfico.
+    return `${currency} ${short(value / divisor)} ${name}` + (rest.startsWith(" por ") ? rest : "");
+  }
+  if (unit === "mil pessoas")
+    return size < 1e3 ? number(value, 0) + " mil pessoas"
+      : short(value / 1e3) + (size < 2e3 ? " milhão de pessoas" : " milhões de pessoas");
+  if (unit === "R$") return "R$ " + number(value, Number.isInteger(value) ? 0 : 2);
+  if (unit === "R$/US$") return "R$ " + number(value, 4);
+  if (unit === "dias úteis") return number(value, 0) + " dias úteis";
+  if (unit === "índice") return number(value) + " pontos";
+  if (unit === "índice base 100") return number(value);
+  return amount(value, unit);
+}
+// Escala do eixo. Os pontos continuam na unidade original.
+export function axisScale(unit, largest) {
+  if (unit === "mil pessoas" && largest >= 1e3) return { divisor: 1e3, unit: "milhões de pessoas" };
+  const [, currency, rest] = /^(R\$|US\$) milhões(.*)$/.exec(unit) || [];
+  if (!currency) return { divisor: 1, unit };
+  const base = rest.replace(/ (\d{4})-(\d{2})$/, " $2/$1");
+  return largest >= 1e6 ? { divisor: 1e6, unit: currency + " trilhões" + base }
+    : largest >= 1e3 ? { divisor: 1e3, unit: currency + " bilhões" + base }
+    : { divisor: 1, unit: currency + " milhões" + base };
+}
+// Valores do histórico chegam como texto decimal exato.
+export const decimalText = (value) =>
+  value === "" || value == null ? "—" : number(Number(value), (String(value).split(".")[1] || "").length);
 export const monthNumber = (date) =>
   Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 export const monthDate = (month) =>

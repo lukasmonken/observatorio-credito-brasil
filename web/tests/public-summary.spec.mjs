@@ -58,3 +58,9 @@ test("O HTML inicial traz a prévia de compartilhamento", async ({ page }) => {
   expect(png.readUInt32BE(0)).toBe(0x89504e47);
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
 });
+
+test("Sem o arquivo do painel, um link direto ainda mostra o resumo", async ({ page }) => {
+  await page.route(/\/assets\/app-.*\.js$/, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("#fiscal");
+  await expect(page.locator("#public-summary")).toBeVisible();
+});

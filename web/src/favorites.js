@@ -1,4 +1,4 @@
-import { amount, finite, monthNumber, number } from "./model.js";
+import { amount, finite, monthNumber, readable } from "./model.js";
 import { coversAccountingChange, monthlyTrend } from "./credit-context.js";
 import { laborPeriod } from "./labor.js";
 import { referenceLabel } from "./panorama.js";
@@ -11,11 +11,7 @@ export function favoriteName(spec) {
 
 function originalValue(spec, value) {
   if (spec.fiscal_basis) return amount(value, "% do PIB");
-  if (spec.unit === "R$") return "R$ " + number(value);
-  if (spec.unit === "R$/US$") return "R$ " + number(value, 4);
-  if (spec.unit.endsWith("$ milhões")) return spec.unit.split(" ")[0] + " " + number(value) + " mi";
-  if (spec.unit === "índice") return number(value) + " pontos";
-  return amount(value, spec.unit);
+  return readable(value, spec.unit);
 }
 
 function comparison(spec) {
@@ -45,6 +41,6 @@ export function favoriteReading(spec, rows = []) {
   const unit = metric.endsWith("_pct") ? "%" : spec.measure_type === "balance" ? spec.unit : "p.p.";
   const sign = change > 0 ? "+" : "";
   const digits = change && Math.abs(change) < 0.005 ? 4 : 2;
-  return { ...reading, baseline: period(previous.date), change: sign + amount(change, unit, digits),
+  return { ...reading, baseline: period(previous.date), change: sign + (unit.includes("$") ? readable(change, unit) : amount(change, unit, digits)),
     tone: monthlyTrend(spec.code, change).tone };
 }

@@ -36,5 +36,8 @@ A convenção do Observatório usa meses civis inteiros de exercício. A [Casa C
 | Temer | Junho de 2016 a dezembro de 2018 |
 | Bolsonaro | Janeiro de 2019 a dezembro de 2022 |
 | [Lula III](https://atom-museurepublica.museus.gov.br/index.php/luiz-inacio-lula-da-silva) | Janeiro de 2023 a dezembro de 2026, limitado aos dados disponíveis |
+| Mandato iniciado em 2027 | A partir de janeiro de 2027, sem mês final |
+
+O mandato iniciado em 2027 entra na lista quando a base recebe o primeiro mês do ano. Até ter um fim, o recorte vai até o mês mais recente da base. O nome não identifica o governante.
 
 O [artigo 4º da Emenda Constitucional nº 111](https://planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc111.htm) situa a transição seguinte em 5 de janeiro de 2027. Os dados do catálogo são atualizados pelas coletas existentes. Os intervalos de governo estão definidos em [periods.js](../web/src/periods.js). A opção de meses personalizados acompanha novas observações automaticamente.
