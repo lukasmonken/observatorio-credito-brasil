@@ -316,8 +316,16 @@ def test_edits_only_when_the_list_changes():
     assert same.writes == []
     changed = Api(issues=[issue(body)])
     watch.apply_plan(changed, plan("update-focus.yml", "pages.yml"), REPO, NOW)
-    assert [w[:2] for w in changed.writes] == [("PATCH", "issues/3")]
-    assert set(changed.writes[0][2]) == {"body"}
+    # Edição não gera notificação: um problema novo precisa de comentário, e só ele é citado.
+    assert [w[:2] for w in changed.writes] == [("POST", "issues/3/comments"), ("PATCH", "issues/3")]
+    comment = changed.writes[0][2]["body"]
+    assert watch.WORKFLOWS["pages.yml"].name in comment
+    assert watch.WORKFLOWS["update-focus.yml"].name not in comment
+    assert set(changed.writes[1][2]) == {"body"}
+    both = plan("update-focus.yml", "pages.yml")
+    solved = Api(issues=[issue(watch.issue_body(both["alerts"], REPO))])
+    watch.apply_plan(solved, first, REPO, NOW)
+    assert [w[:2] for w in solved.writes] == [("PATCH", "issues/3")]
 
 
 def test_new_failed_run_alone_does_not_edit():

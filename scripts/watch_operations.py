@@ -361,6 +361,11 @@ def marker(alerts):
     return f"<!-- lista:{hashlib.sha256(json.dumps(content).encode()).hexdigest()[:16]} -->"
 
 
+def item_marker(item):
+    """Marca oculta de cada problema, para reconhecer os que ainda não foram comunicados."""
+    return f"<!-- item:{hashlib.sha256(item['key'].encode()).hexdigest()[:16]} -->"
+
+
 def issue_body(alerts, repo):
     lines = ["Este aviso é criado, atualizado e fechado automaticamente. Quando tudo voltar ao normal, "
              "ele se fecha sozinho."]
@@ -368,7 +373,7 @@ def issue_body(alerts, repo):
         lines += ["", f"### {item['name']}", "", f"- **O que parou:** {item['stopped']}",
                   f"- **Desde quando:** {item['since']}", f"- **O que o visitante vê:** {item['visitor']}",
                   f"- **É preciso agir?** {item['action']}",
-                  f"- **Detalhes:** https://github.com/{repo}/{item['path']}"]
+                  f"- **Detalhes:** https://github.com/{repo}/{item['path']}", item_marker(item)]
     return "\n".join([*lines, "", marker(alerts), ""])
 
 
@@ -389,9 +394,16 @@ def sync_issue(api, plan, repo, now):
         return "Aviso fechado." if issues else "Nenhum aviso necessário."
     body = issue_body(alerts, repo)
     if issues:
-        if marker(alerts) in (issues[0].get("body") or ""):
+        current, path = issues[0].get("body") or "", f"issues/{int(issues[0]['number'])}"
+        if marker(alerts) in current:
             return "Aviso já aberto, sem mudança."
-        api.request("PATCH", f"issues/{int(issues[0]['number'])}", {"body": body})
+        # O GitHub não notifica edições. O comentário vem antes: se a edição falhar, ele se repete
+        # na próxima conferência, o que é melhor do que um problema novo passar em silêncio.
+        new = [item["name"] for item in alerts if item_marker(item) not in current]
+        if new:
+            api.request("POST", f"{path}/comments", {
+                "body": f"Problema novo desde o último aviso: {'; '.join(new)}. Os detalhes estão no texto acima."})
+        api.request("PATCH", path, {"body": body})
         return "Aviso atualizado."
     try:
         api.get(f"labels/{LABEL}")

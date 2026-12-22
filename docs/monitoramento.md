@@ -19,7 +19,7 @@ Durante uma falha, o site continua no ar com os últimos dados válidos.
 
 ### Quando chega aviso
 
-O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e atribuída ao dono do repositório. Ela diz o que parou, desde quando, o que o visitante vê e se é preciso agir. O texto só muda quando a lista de problemas muda. Quando tudo volta ao normal, o vigia comenta e fecha a issue.
+O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e atribuída ao dono do repositório. Ela diz o que parou, desde quando, o que o visitante vê e se é preciso agir. O texto só muda quando a lista de problemas muda, e um problema novo gera também um comentário, para que o GitHub notifique. Quando tudo volta ao normal, o vigia comenta e fecha a issue.
 
 | Motivo do aviso | Limite |
 | --- | --- |
@@ -39,7 +39,7 @@ Fechar a issue à mão não desliga o aviso: se o problema continuar, a próxima
 - Reativar uma rotina desativada, em Actions, com **Enable workflow**.
 - Pedir a correção do coletor se a fonte mudar de formato. O aviso de dado antigo ou a falha repetida indicam esse caso.
 - Manter o aplicativo do GitHub que integra as coletas instalado e com sua chave válida.
-- Escolher as notificações da conta. Os e-mails de falha do Actions podem ser desligados em **GitHub → Settings → Notifications → Actions**; a issue continua avisando.
+- Escolher as notificações da conta. Os e-mails de falha do Actions ficam em **GitHub → Settings → Notifications → Actions**. Desligue-os só depois de ver o vigia abrir e fechar uma issue de verdade: se o próprio vigia falhar, o e-mail é o único aviso.
 
 O vigia depende do GitHub. Uma indisponibilidade geral do serviço ou a suspensão dos agendamentos não gera aviso.
 
