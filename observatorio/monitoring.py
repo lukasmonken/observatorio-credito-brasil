@@ -5,7 +5,7 @@ import os
 import math
 from datetime import datetime, timezone
 
-MAX_AGE_HOURS = 30
+MAX_AGE_HOURS = 36
 
 
 def timestamp(value):

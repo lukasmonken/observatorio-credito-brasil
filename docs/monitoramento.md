@@ -1,5 +1,52 @@
 # Monitoramento da atualização
 
+## Resumo para o responsável
+
+O site se atualiza sozinho. O fluxo **Vigiar e recuperar a operação** confere todas as rotinas no minuto 37 de cada hora. O GitHub costuma atrasar esse horário, e na prática a conferência ocorre a cada seis horas, em média.
+
+### O que se resolve sozinho
+
+| Situação | O que o sistema faz |
+| --- | --- |
+| Falha na coleta do Focus, Tesouro, IFData, inflação, desocupação regional, crédito livre, imóveis ou comércio exterior | Repete depois de uma hora, até três disparos em 24 horas |
+| Falha no backup ou na publicação do site | Repete com a mesma regra |
+| Falha temporária na coleta do Banco Central | Repete após 1, 3 e 6 horas, conforme a [regra própria](#recuperação-automática-do-sgs) |
+| Coleta do Banco Central que falhou sem registrar o resultado na `main` | Refaz a coleta após seis horas, dentro do mesmo teto diário |
+| Coleta concluída sem uma publicação do site depois dela | Publica o site após uma hora |
+| Proposta de coleta que não pôde ser integrada | Fecha a proposta e apaga a branch. A repetição abre outra |
+
+Durante uma falha, o site continua no ar com os últimos dados válidos.
+
+### Quando chega aviso
+
+O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e atribuída ao dono do repositório. Ela diz o que parou, desde quando, o que o visitante vê e se é preciso agir. O texto só muda quando a lista de problemas muda. Quando tudo volta ao normal, o vigia comenta e fecha a issue.
+
+| Motivo do aviso | Limite |
+| --- | --- |
+| Conferência do site publicado sem sucesso | 36 horas |
+| Banco Central, inflação, desocupação regional, publicação, backup ou demais conferências sem sucesso | 72 horas |
+| Focus, Tesouro, crédito livre, imóveis e comércio exterior sem sucesso | 120 horas |
+| IFData sem sucesso | 240 horas |
+| Rotina desativada ou removida | Imediato |
+| Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |
+| Arquivo de dados ausente ou ilegível | Imediato |
+
+Fechar a issue à mão não desliga o aviso: se o problema continuar, a próxima conferência abre outra. Se o próprio vigia falhar, a execução fica vermelha no Actions.
+
+### O que só o dono faz
+
+- Renovar a autorização do Google Drive ou liberar espaço, conforme [o guia do backup](backup.md#autorização-inicial-necessária).
+- Reativar uma rotina desativada, em Actions, com **Enable workflow**.
+- Pedir a correção do coletor se a fonte mudar de formato. O aviso de dado antigo ou a falha repetida indicam esse caso.
+- Manter o aplicativo do GitHub que integra as coletas instalado e com sua chave válida.
+- Escolher as notificações da conta. Os e-mails de falha do Actions podem ser desligados em **GitHub → Settings → Notifications → Actions**; a issue continua avisando.
+
+O vigia depende do GitHub. Uma indisponibilidade geral do serviço ou a suspensão dos agendamentos não gera aviso.
+
+As regras ficam em `scripts/watch_operations.py`. O comando `plan` só lê e mostra a situação; `apply` dispara as repetições e atualiza a issue.
+
+## Como funciona a conferência da coleta
+
 O monitoramento distingue três situações: falha da coleta ou publicação, ausência de execução e defasagem da referência econômica. Não altera indicadores nem a periodicidade de divulgação do Bacen.
 
 ## Onde consultar
@@ -8,7 +55,7 @@ O monitoramento distingue três situações: falha da coleta ou publicação, au
 - **GitHub Actions → Atualizar dados do Bacen:** execução diária, resumo operacional e evidências técnicas.
 - **GitHub Actions → Monitorar atualização do Bacen:** verificação independente a cada seis horas.
 
-O painel mostra um aviso global após 30 horas sem atualização validada ou quando o estado registrado indica falha. No Pages, o navegador reavalia a idade da coleta enquanto a página está aberta. O workflow de monitoramento também executa com o painel fechado.
+O painel mostra um aviso global após 36 horas sem atualização validada ou quando o estado registrado indica falha. No Pages, o navegador reavalia a idade da coleta enquanto a página está aberta. O workflow de monitoramento também executa com o painel fechado.
 
 ## Registro da tentativa
 
@@ -26,9 +73,9 @@ Antes da primeira execução instrumentada, o painel usa a data de criação do 
 
 `scripts/monitor_update.py check` verifica:
 
-- Mais de 30 horas sem sucesso registrado na base publicada.
+- Mais de 36 horas sem sucesso registrado na base publicada.
 - Falha ou cancelamento na última execução do job diário, inclusive falha na integração da proposta.
-- Nenhuma execução do job diário nas últimas 30 horas.
+- Nenhuma execução do job diário nas últimas 36 horas.
 - Execução pendente ou em andamento há mais de uma hora.
 - Metadados inválidos ou impossibilidade de consultar a API (o verificador termina com erro, sem declarar estado saudável).
 
@@ -36,11 +83,11 @@ O verificador tem apenas `contents: read` e `actions: read`. Usa o token efêmer
 
 Falhas aparecem em vermelho no Actions e no resumo da execução. Notificações por e-mail/web dependem das preferências da conta em **GitHub → Settings → Notifications → Actions**. Este recurso não configura a conta do usuário nem envia mensagens externas por conta própria.
 
-Com verificação a cada seis horas, a detecção pode ocorrer até aproximadamente seis horas depois do limiar de 30 horas, mais eventuais atrasos do agendador. Como ambos os jobs dependem do GitHub, indisponibilidade geral ou desativação dos agendamentos exige verificação externa/manual. Isso não é uma garantia de disponibilidade contínua.
+Com verificação a cada seis horas, a detecção pode ocorrer até aproximadamente seis horas depois do limiar de 36 horas, mais eventuais atrasos do agendador. Como ambos os jobs dependem do GitHub, indisponibilidade geral ou desativação dos agendamentos exige verificação externa/manual. Isso não é uma garantia de disponibilidade contínua.
 
 ## Recuperação automática do SGS
 
-O cliente tenta cada consulta até três vezes. Se a coleta continuar incompleta por falhas temporárias, o fluxo **Recuperar coleta do Bacen** verifica a situação no minuto 37 de cada hora. O GitHub pode atrasar a execução. As esperas mínimas de 1, 3 e 6 horas contam a partir do fim de cada tentativa com falha. O agendador não mantém uma máquina em espera.
+O cliente tenta cada consulta até três vezes. Se a coleta continuar incompleta por falhas temporárias, o fluxo **Vigiar e recuperar a operação** verifica a situação no minuto 37 de cada hora. O GitHub pode atrasar a execução. As esperas mínimas de 1, 3 e 6 horas contam a partir do fim de cada tentativa com falha. O agendador não mantém uma máquina em espera.
 
 | Situação | Decisão |
 | --- | --- |
@@ -53,7 +100,7 @@ O diagnóstico registra `retryable`, `retry_count`, `workflow_run_id` e `workflo
 
 O coletor serializa os trabalhos em `bacen-daily` e confere a origem novamente após sair da fila. Cada tentativa consulta todo o catálogo em uma área isolada e passa pelas mesmas validações da coleta diária. O fluxo de publicação por proposta, o Pages, os alertas e o backup continuam vinculados ao resultado da coleta. Uma falha preserva a base anterior e o horário do último sucesso.
 
-Para uma coleta manual independente, deixe `retry_of` vazio. Para conferir se há uma recuperação vencida e dispará-la caso elegível, execute **Recuperar coleta do Bacen** na `main`. Os resumos no Actions indicam o número de recuperações usadas e o resultado da verificação.
+Para uma coleta manual independente, deixe `retry_of` vazio. Para conferir se há uma recuperação vencida e dispará-la caso elegível, execute **Vigiar e recuperar a operação** na `main`. Os resumos no Actions indicam o número de recuperações usadas e o resultado da verificação.
 
 ## Atualidade da fonte
 
@@ -85,7 +132,7 @@ O aviso “Acima do limite” só aparece no dia seguinte ao limite, após a jan
 
 `observatorio/monitoring.py` lê/valida metadados e calcula os estados. `scripts/monitor_update.py` registra início/fim e consulta as execuções. `dashboard/app.py` apresenta os resultados.
 
-Os testes cobrem o limiar de 30 horas, falhas com base recente, interrupções, execução ausente ou presa, recuperação, preservação do último sucesso, ausência/erro de metadados, omissão de detalhes internos e separação entre defasagem da fonte e falha operacional. A interface é testada mantendo os gráficos disponíveis em caso de falha.
+Os testes cobrem o limiar de 36 horas, falhas com base recente, interrupções, execução ausente ou presa, recuperação, preservação do último sucesso, ausência/erro de metadados, omissão de detalhes internos e separação entre defasagem da fonte e falha operacional. A interface é testada mantendo os gráficos disponíveis em caso de falha.
 
 ## Backups
 

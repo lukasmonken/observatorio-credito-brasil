@@ -38,7 +38,7 @@ def snapshot(root):
 
 
 @pytest.mark.parametrize(
-    "hours,expected", [(29.9, "ok"), (30, "ok"), (30.1, "stale"), (-2, "unknown")]
+    "hours,expected", [(35.9, "ok"), (36, "ok"), (36.1, "stale"), (-2, "unknown")]
 )
 def test_collection_age_limits(hours, expected):
     state = {
@@ -60,7 +60,7 @@ def test_no_metadata_uses_snapshot_but_does_not_invent_attempt():
     assert collection_health(None, {"created_at": NOW.isoformat()}, NOW)[0] == "unknown"
     assert (
         collection_health(
-            None, {"created_at": (NOW - timedelta(hours=31)).isoformat()}, NOW
+            None, {"created_at": (NOW - timedelta(hours=37)).isoformat()}, NOW
         )[0]
         == "stale"
     )
@@ -150,7 +150,9 @@ def test_source_delay_is_separate_from_collection_failure():
         ("completed", "success", 2, False),
         ("completed", "failure", 2, True),
         ("completed", "cancelled", 2, True),
-        ("completed", "success", 31, True),
+        ("completed", "success", 35.9, False),
+        ("completed", "success", 36, False),
+        ("completed", "success", 36.1, True),
         ("queued", None, 2, True),
         ("in_progress", None, 0.25, False),
     ],

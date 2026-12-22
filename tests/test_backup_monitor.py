@@ -42,9 +42,17 @@ def test_skipped_does_not_become_attempt_or_success():
 
 
 def test_missing_runs_and_old_success_alert_separately():
-    report = monitor.evaluate([record(32)], NOW)
+    report = monitor.evaluate([record(38)], NOW)
     assert any("sem tentativa" in error for error in report["errors"])
     assert any("Sem backup validado" in error for error in report["errors"])
+
+
+@pytest.mark.parametrize("hours,expected", [(35.9, "ok"), (36, "ok"), (36.1, "alert")])
+def test_backup_age_limits(hours, expected):
+    # Início e término iguais isolam o limite de 36 horas.
+    item = record(hours)
+    item["ended_at"] = item["started_at"]
+    assert monitor.evaluate([item], NOW)["status"] == expected
 
 
 @pytest.mark.parametrize("hours,expected", [(0.5, "running"), (1, "running"), (1.1, "alert")])
@@ -54,7 +62,7 @@ def test_running_or_stuck(hours, expected):
 
 
 def test_running_does_not_hide_old_success():
-    report = monitor.evaluate([record(0.5, status="in_progress", conclusion=None, verified=False), record(32)], NOW)
+    report = monitor.evaluate([record(0.5, status="in_progress", conclusion=None, verified=False), record(38)], NOW)
     assert report["status"] == "alert"
 
 

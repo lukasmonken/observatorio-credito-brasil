@@ -10,7 +10,7 @@ import sys
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-MAX_AGE_HOURS = 30
+MAX_AGE_HOURS = 36
 MAX_RUNNING_HOURS = 1
 RUN_LIMIT = 20
 VERIFICATION_STEP = "Enviar e verificar cópia externa"

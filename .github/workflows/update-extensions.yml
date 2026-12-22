@@ -2,7 +2,8 @@ name: Atualizar crédito, imóveis e comércio exterior
 on:
   workflow_dispatch:
   schedule:
-    - cron: '51 16 * * 1,3,5' # Segundas, quartas e sextas, 13h51 em Brasília
+    - cron: '51 16 * * 1' # Segundas, 13h51 em Brasília: varredura integral do crédito livre
+    - cron: '51 16 * * 3,5' # Quartas e sextas: varredura rápida
   push:
     branches: [main]
     paths:
@@ -36,13 +37,14 @@ jobs:
       - name: Verificar as três fontes de forma independente
         id: data
         env:
-          EVENT: ${{ github.event_name }}
+          # Traz o cron de origem mesmo se a execução atrasar e virar o dia.
+          SCHEDULE: ${{ github.event.schedule }}
         shell: bash
         run: |
           set -euo pipefail
           for key in comex housing credit_detail; do
             args=()
-            if [[ "$EVENT" == schedule && "$key" == credit_detail && "$(date -u +%u)" != 1 ]]; then
+            if [[ "$SCHEDULE" == '51 16 * * 3,5' && "$key" == credit_detail ]]; then
               args+=(--quick)
             fi
             if timeout --kill-after=15s 8m python "scripts/update_${key}.py" "${args[@]}" && test -s "data/extensions/${key}.json"; then

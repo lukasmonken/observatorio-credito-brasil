@@ -126,6 +126,13 @@ a retenção. A limpeza e os testes de integridade não recebem esse novo mecani
 de repetição: as proteções de retenção continuam valendo, inclusive em falhas
 parciais. O mecanismo não reexecuta todo o workflow nem cria agendamentos extras.
 
+Se o workflow terminar com falha, o [vigia da operação](monitoramento.md#resumo-para-o-responsável)
+solicita um novo backup depois de uma hora, com até três disparos em 24 horas.
+Isso costuma bastar para o limite temporário do Drive. Um novo disparo cria outra
+pasta, com ZIP próprio, e apenas simula a retenção. Sem nenhum backup completo há
+mais de 72 horas, o vigia abre um aviso. Autorização vencida e falta de espaço
+continuam dependendo do responsável.
+
 Referências: [erros do Google Drive](https://developers.google.com/workspace/drive/api/guides/handle-errors)
 e [tentativas do rclone](https://rclone.org/docs/#retries-int).
 
@@ -139,7 +146,7 @@ execução manual. Ele consulta os jobs das últimas 20 execuções do backup na
 - Última tentativa efetiva, início, término, duração e link da execução.
 - Último sucesso completo identificado na janela consultada.
 - Falha, cancelamento, ausência de execução ou backup pulado por condição do job.
-- Ausência de sucesso validado por mais de 30 horas e execução pendente por mais
+- Ausência de sucesso validado por mais de 36 horas e execução pendente por mais
   de uma hora. Uma execução em andamento não oculta um sucesso antigo.
 
 O monitor exige o sucesso do job e da etapa **Enviar e verificar cópia externa**,
