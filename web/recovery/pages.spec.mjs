@@ -21,7 +21,9 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
   expect(data.history_meta).toEqual(history);
   const comparisons = history.comparisons.length;
   const events = history.comparisons.flatMap(c => Object.values(c.counts));
-  expect(data.history).toHaveLength(events.reduce((total, count) => total + count, 0));
+  const revisions = await read("../dist/" + site.history.file);
+  expect(revisions.snapshot_id).toBe(snapshot_id);
+  expect(revisions.events).toHaveLength(events.reduce((total, count) => total + count, 0));
   expect(data.monitoring.started_at).toBe((await read("../../data/processed/monitoring.json")).started_at);
 
   const errors = [], loaded = new Set();
@@ -106,11 +108,11 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
     expect(errors).toEqual([]);
   });
 
-  const supplemental_files = [site.ifdata, ...site.inflation, ...Object.values(site.extensions),
+  const supplemental_files = [site.ifdata, site.history, ...site.inflation, ...Object.values(site.extensions),
     ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
-  expect(supplemental_files).toHaveLength(10);
+  expect(supplemental_files).toHaveLength(11);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
-    snapshot_id, routes, supplemental_files, history_rows: data.history.length, comparisons,
+    snapshot_id, routes, supplemental_files, history_rows: revisions.events.length, comparisons,
   }, null, 2));
 });

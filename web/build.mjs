@@ -14,7 +14,7 @@ if (!/^data-[a-f0-9]{16}\.json$/.test(config.data))
 const source = await readFile(path.join(root, "generated", config.data));
 if (createHash("sha256").update(source).digest("hex") !== config.sha256)
   throw new Error("O conteúdo do JSON não corresponde ao manifesto.");
-const { rows, catalog, manifest, extensions, inflation_files, ifdata_file: institutions } = JSON.parse(source);
+const { rows, catalog, manifest, focus, extensions, inflation_files, history_file, ifdata_file: institutions } = JSON.parse(source);
 if (!institutions || !/^ifdata-[a-f0-9]{16}\.json$/.test(institutions.file) ||
     config.ifdata?.file !== institutions.file || config.ifdata.sha256 !== institutions.sha256)
   throw new Error("Identificação inválida da base IFData");
@@ -27,7 +27,7 @@ const asOf = manifest.as_of.slice(0, 10);
 const date = asOf.split("-").reverse().join("/");
 const escapeHtml = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-const summary = overviewRows(rows, catalog);
+const summary = overviewRows(rows, catalog, focus);
 const cards = summary.map(row => {
   const trend = row.trend ? `<span class="monthly-trend ${row.trend.tone}">` +
     `<span class="visually-hidden">${row.trend.value ? escapeHtml(row.trend.text) + " no mês. " : "No mês. "}</span>` +
@@ -94,6 +94,7 @@ const result = await build({
   minify: true,
   metafile: true,
   target: ["es2022"],
+  loader: { ".woff2": "file" },
   legalComments: "linked",
 });
 const entry = Object.entries(result.metafile.outputs).find(
@@ -115,6 +116,8 @@ await writeFile(path.join(dist, "index.html"), html);
 await copyFile(path.join(root, "panorama.png"), path.join(dist, "panorama.png"));
 await writeFile(path.join(dist, config.data), source);
 await writeFile(path.join(dist, institutions.file), ifdata);
+// A licença OFL acompanha o arquivo da fonte.
+await copyFile(path.join(root, "node_modules/@fontsource-variable/libre-franklin/LICENSE"), path.join(dist, "assets/libre-franklin-OFL.txt"));
 await writeFile(path.join(dist, ".nojekyll"), "");
 if (!/^series-[a-f0-9]{16}\.parquet$/.test(config.parquet.file))
   throw new Error("Nome de arquivo Parquet inválido");
@@ -123,6 +126,8 @@ for (const name of ["site.json", config.parquet.file])
 if (JSON.stringify(config.extensions) !== JSON.stringify(extensions) ||
     JSON.stringify(config.inflation.map(i => JSON.stringify(i)).sort()) !== JSON.stringify(Object.values(inflation_files).map(i => JSON.stringify(i)).sort()))
   throw new Error("O inventário de bases complementares diverge do conteúdo.");
+if (!history_file || JSON.stringify(config.history) !== JSON.stringify(history_file))
+  throw new Error("Identificação inválida do histórico de revisões.");
 async function copyDataset(item, prefix) {
   if (!/^[a-f0-9]{64}$/.test(item.sha256) || item.file !== prefix + "-" + item.sha256.slice(0,16) + ".json")
     throw new Error("Nome de arquivo complementar inválido");
@@ -131,6 +136,7 @@ async function copyDataset(item, prefix) {
     throw new Error("Integridade inválida de " + item.file);
   await writeFile(path.join(dist, item.file), bytes);
 }
+await copyDataset(history_file, "history");
 for (const item of Object.values(extensions)) await copyDataset(item, "extension");
 for (const item of config.inflation) {
   await copyDataset(item, "inflation");

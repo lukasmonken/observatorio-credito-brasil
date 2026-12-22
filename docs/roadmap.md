@@ -4,7 +4,7 @@ Este documento distingue funcionalidades planejadas de funcionalidades já dispo
 
 | Item | Entrega | Estado |
 | --- | --- | --- |
-| 1 | Inflação detalhada: IPCA, IPCA-15, INPC, IGP-M, INCC-M e nove grupos nacionais do IPCA | [Inflação por localidade](inflacao.md) com 36 meses iniciais e até subitens. A análise do INCC-DI e INCC-10 está em [habitação](habitacao.md). |
+| 1 | Inflação: IPCA, IPCA-15, INPC, IGP-M, INCC-M e nove grupos nacionais do IPCA | [Inflação por localidade](inflacao.md) com 36 meses iniciais e até subitens. A análise do INCC-DI e INCC-10 está em [habitação](habitacao.md). |
 | 2 | Composição do crédito: PF/PJ, modalidades e outras aberturas do BCB | Sete modalidades da carteira e [16 recortes de recursos livres](aberturas-credito.md), com saldo, participação, inadimplência e prazos disponíveis. |
 | 3 | Comparação em base 100 | Disponível |
 | 4 | Compartilhamento dos filtros por URL | Disponível |
@@ -91,7 +91,7 @@ Menu proposto:
 7. **Imobiliário e construção**: preços de venda/locação, vendas e lançamentos de imóveis novos, custos de construção e financiamento imobiliário.
 8. **Trabalho e renda / Contas públicas / Regiões**: expansões posteriores, sem páginas vazias antes de haver dados validados.
 
-Manter o menu selecionável, responsividade, tipografia de sistema e temas claro/escuro. Usar abas ou subseções dentro de cada módulo para evitar uma navegação com dezenas de itens.
+Manter o menu em dois níveis, a responsividade, a fonte servida pelo próprio site e os temas claro e escuro. Usar abas ou subseções dentro de cada módulo para evitar uma navegação com dezenas de itens.
 
 ### Sequência proposta, ainda sem cronograma
 

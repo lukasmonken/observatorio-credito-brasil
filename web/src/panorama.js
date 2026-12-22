@@ -38,22 +38,34 @@ export function panoramaRows(rows, catalog, items = indicators) {
   });
 }
 
+// Se a última pesquisa Focus veio depois do mês da série, a meta registrada nela
+// é a vigente. A referência mensal continua em date, para gráficos e defasagens.
+function currentTarget(row, focus) {
+  const last = focus?.rows?.at(-1);
+  if (!row.date || !last || !finite(last.initial_target) ||
+      !(String(last.survey_date).slice(0, 7) > row.date.slice(0, 7))) return row;
+  return { ...row, value: last.initial_target, asOf: last.survey_date, source: "BCB / Focus",
+    description: "Meta definida pelo Copom, na data da última pesquisa Focus. Os gráficos usam o fim de cada mês." };
+}
+
 // A página estática e a interativa usam os mesmos valores e referências.
-export function overviewRows(rows, catalog) {
+export function overviewRows(rows, catalog, focus) {
   const readings = panoramaRows(rows, catalog, overviewIndicators);
   // O BCB data o PIB no início do trimestre. A PNAD já usa o mês final.
   const periodEnd = row => row.date && (row.period === "quarter"
     ? monthDate(monthNumber(row.date) + 2) : row.date);
   const latest = readings.map(periodEnd).filter(Boolean).sort().at(-1);
-  return readings.map(row => {
-    const trend = row.unit.startsWith("%") && row.metric === "original"
+  return readings.map(reading => {
+    const row = reading.code === 432 ? currentTarget(reading, focus) : reading;
+    const trend = !row.asOf && row.unit.startsWith("%") && row.metric === "original"
       ? monthlyTrend(row.code, row.diff_pp) : null;
     const end = periodEnd(row);
     const lag = end && monthNumber(latest) - monthNumber(end);
-    const period = referenceLabel(row.date, row.period);
+    const period = row.asOf ? "Vigente em " + row.asOf.split("-").reverse().join("/")
+      : referenceLabel(row.date, row.period);
     return {
       ...row, end, cardLabel: cardLabels[row.code] || row.label,
-      description: row.code === 432
+      description: row.code === 432 && !row.asOf
         ? "Taxa básica de juros definida pelo Copom, em termos anuais. " + row.description
         : row.description,
       cardValue: !finite(row.value) ? "Indisponível"

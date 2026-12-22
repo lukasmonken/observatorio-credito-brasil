@@ -29,7 +29,7 @@ test("Janela móvel preserva o resumo, os filtros e a dispersão em períodos cu
   await expect(window).toHaveValue("24");
   await expect(page.locator("#relationsstart")).toHaveValue("2021-01-01");
   await expect(page.locator("#relationsend")).toHaveValue("2022-12-01");
-  await page.locator("#relationsend").fill("2022-11-01");
+  await page.locator("#relationsend").selectOption("2022-11-01");
   await expect(page.locator("#rolling-correlation")).toContainText("Amplie o período");
   await expect(page.locator(plot)).toHaveCount(0);
   await expect(page.locator("#rolling-csv")).toHaveCount(0);

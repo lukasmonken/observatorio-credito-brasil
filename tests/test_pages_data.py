@@ -7,7 +7,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from scripts.build_pages_data import build_data
+from observatorio.revisions import read_history
+from scripts.build_pages_data import build_data, split_last_comparison
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,7 +39,34 @@ def test_public_package_preserves_values_and_integrity(source):
     assert any(row['original'] == 0 for row in result['rows'])
     assert any(row.get('diff_pp') is None for row in result['rows'])
     assert 'NaN' not in content.decode()
-    assert set(p.name for p in (source / 'output').iterdir()) == {'site.json', config['data'], config['parquet']['file']}
+    assert set(p.name for p in (source / 'output').iterdir()) == {
+        'site.json', config['data'], config['parquet']['file'], config['history']['file']}
+
+
+def test_revision_history_is_separate_and_keeps_every_event(source):
+    pointer = json.loads((source / 'data/processed/latest.json').read_text())
+    manifest = json.loads((source / pointer['path'] / 'manifest.json').read_text())
+    events, meta = read_history(source / pointer['path'], manifest)
+    output = source / 'output'
+    result = build_data(source, output)
+    config = json.loads((output / 'site.json').read_text())
+    raw = (output / config['history']['file']).read_bytes()
+    assert result['history_file'] == config['history']
+    assert hashlib.sha256(raw).hexdigest() == config['history']['sha256']
+    assert config['history']['file'] == f"history-{config['history']['sha256'][:16]}.json"
+    assert json.loads(raw) == {'schema_version': 1, 'snapshot_id': config['snapshot_id'], 'events': events.to_dict('records')}
+    assert result['history_meta'] == meta
+    last = meta['comparisons'][-1]
+    assert len(result['history']) == sum(last['counts'].values())
+
+
+def test_initial_payload_carries_only_the_last_comparison():
+    events = [{'snapshot_id': 'b'}, {'snapshot_id': 'c'}, {'snapshot_id': 'c'}]
+    meta = {'comparisons': [{'snapshot_id': 'b'}, {'snapshot_id': 'c'}]}
+    assert split_last_comparison(events, meta) == events[1:]
+    assert split_last_comparison(events[:1], meta) == []
+    assert split_last_comparison([], {'comparisons': []}) == []
+    assert split_last_comparison([], None) == []
 
 
 def test_ifdata_is_checked_and_loaded_separately(source):

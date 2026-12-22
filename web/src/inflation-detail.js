@@ -84,7 +84,7 @@ export async function renderInflationDetail(host, ui, files) {
   target.append(el('h3', {}, title));
   const chart = el('div', {class:'chart', role:'group', 'aria-label': title}); target.append(chart);
   const metric = state['ibge-metric'];
-  charts().then(({drawLines}) => drawLines(chart,[{name:history[0].name,unit:'%',metric,rows:history,color:"#285c50"}],['%'],{title,source:`IBGE/SIDRA ${dataset.table} · ${labels[metric]}`,period:`${month(history[0].date)}–${month(history.at(-1).date)}`,asOf:dataset.created_at}))
+  charts().then(({drawLines}) => drawLines(chart,[{name:history[0].name,unit:'%',metric,rows:history,color:"#1f4e96"}],['%'],{title,source:`IBGE/SIDRA ${dataset.table} · ${labels[metric]}`,period:`${month(history[0].date)}–${month(history.at(-1).date)}`,asOf:dataset.created_at}))
     .catch(() => { if (chart.isConnected) chart.replaceChildren(message('Gráfico indisponível. O histórico pode ser baixado em CSV.')); });
   target.append(download('Baixar histórico detalhado · CSV',history,'inflacao_historico_detalhado.csv'));
   if (Number(state['ibge-level']) <= 1) {

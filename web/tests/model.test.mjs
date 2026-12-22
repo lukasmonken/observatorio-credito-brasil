@@ -53,6 +53,18 @@ test("A linha de janeiro de 2025 depende da série, da medida e do intervalo", (
 const data = JSON.parse(
   await readFile(new URL("../generated/" + config.data, import.meta.url)),
 );
+const revisions = JSON.parse(
+  await readFile(new URL("../generated/" + data.history_file.file, import.meta.url)),
+);
+test("A base inicial traz só a última comparação e aponta o histórico completo", () => {
+  const last = data.history_meta.comparisons.at(-1).snapshot_id;
+  assert.deepEqual(config.history, data.history_file);
+  assert.equal(revisions.schema_version, 1);
+  assert.equal(revisions.snapshot_id, data.manifest.snapshot_id);
+  assert.ok(data.history.every(e => e.snapshot_id === last));
+  assert.equal(data.history.length, revisions.events.filter(e => e.snapshot_id === last).length);
+  assert.deepEqual(lastChanges(data.history, data.history_meta), lastChanges(revisions.events, data.history_meta));
+});
 test("O mês-base depende da deflação aplicada a cada série", () => {
   const base = { price_base_month: "2026-11-01" };
   const income = { measure_type: "income_real", income_price_base: "2026-09" };
@@ -121,7 +133,7 @@ for (const [i, c] of parity.comparisons.entries())
       );
     assert.deepEqual(
       sort(
-        compareCollections(data.history, data.history_meta, c.earlier, c.later),
+        compareCollections(revisions.events, data.history_meta, c.earlier, c.later),
       ),
       sort(c.expected),
     );
@@ -291,10 +303,9 @@ test("Monitoramento diferencia falha, execução ausente e estado desconhecido",
     manifest = { created_at: "2026-11-03T00:00:00Z" };
   assert.equal(health({ status: "failed" }, manifest, now)[0], "failed");
   assert.equal(health(null, manifest, now)[0], "unknown");
-  assert.equal(
-    health({ status: "success" }, manifest, now + 31 * 3600000)[0],
-    "stale",
-  );
+  const success = { status: "success", last_success_at: new Date(now).toISOString() };
+  for (const [hours, expected] of [[35.9, "ok"], [36, "ok"], [36.1, "stale"]])
+    assert.equal(health(success, manifest, now + hours * 3600000)[0], expected);
   assert.equal(health({ status: "running" }, manifest, now)[0], "running");
 });
 test("CSV preserva decimais e protege fórmulas", () => {
@@ -624,4 +635,35 @@ test('Detalhamento IBGE preserva zeros, negativos, ausências e códigos separad
   assert.equal(rows[0].category,'7173');
   assert.equal(rows[0].source,'IBGE/SIDRA');
   assert.equal(rows[0].code,undefined);
+});
+
+const selicRow = focus => overviewRows(data.rows, data.catalog, focus).find(r => r.code === 432);
+test("A meta Selic do cartão confere com o cálculo Python", () => {
+  const expected = parity.overview_selic, row = selicRow(data.focus);
+  assert.equal(row.value, expected.value);
+  assert.equal(row.asOf ?? row.date, expected.reference);
+  assert.equal(!!row.asOf, expected.current);
+});
+test("A meta Selic usa a pesquisa Focus só quando é posterior ao mês da série", () => {
+  const rows = [{ code: 432, date: "2026-11-01", original: 15, diff_pp: -0.25 },
+    { code: 433, date: "2026-12-01", original: 0.3, inflation12: 4.5 }];
+  const row = (survey_date, initial_target = 14.5) => overviewRows(rows, [], survey_date && { rows: [{ survey_date, initial_target }] })
+    .find(r => r.code === 432);
+  const current = row("2026-12-01");
+  assert.equal(current.value, 14.5);
+  assert.equal(current.cardValue, "14,50% a.a.");
+  assert.equal(current.cardPeriod, "Vigente em 01/12/2026");
+  assert.equal(current.period, current.cardPeriod);
+  assert.equal(current.trend, null);
+  assert.equal(current.change, "");
+  assert.match(current.description, /última pesquisa Focus/);
+  // A defasagem continua baseada na série mensal.
+  assert.equal(current.end, "2026-11-01");
+  assert.equal(current.gap, "1 mês antes");
+  for (const old of [row(undefined), row("2026-11-30"), row("2026-10-31"), row("2026-12-18", null)]) {
+    assert.equal(old.value, 15);
+    assert.equal(old.cardPeriod, "11/2026");
+    assert.equal(old.change, "0,25 p.p.");
+    assert.equal(old.asOf, undefined);
+  }
 });

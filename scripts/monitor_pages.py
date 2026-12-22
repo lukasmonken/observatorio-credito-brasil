@@ -44,7 +44,7 @@ class Assets(HTMLParser):
 
 def fetch(session, relative):
     # All destinations are fixed or validated relative filenames; never send credentials.
-    if relative and not re.fullmatch(r'(?:assets/[A-Za-z0-9_-]+\.(?:js|css)|site\.json|(?:data|inflation|ifdata|extension)-[a-f0-9]{16}\.json|series-[a-f0-9]{16}\.parquet)', relative):
+    if relative and not re.fullmatch(r'(?:assets/[A-Za-z0-9_-]+\.(?:js|css)|site\.json|(?:data|inflation|ifdata|extension|history)-[a-f0-9]{16}\.json|series-[a-f0-9]{16}\.parquet)', relative):
         raise CheckError('Caminho público inválido.')
     with session.get(urljoin(SITE, relative), timeout=(10, 30), allow_redirects=False,
                      stream=True, headers={'Cache-Control': 'no-cache'}) as response:
@@ -127,6 +127,11 @@ def inspect_site(session, expected, now):
         raise CheckError('Descritores do IFData divergentes entre a base e o ponteiro.')
     if config.get('ifdata') is not None:
         check_download(session, config['ifdata'], 'ifdata', 'json')
+    # Ausente nos dois arquivos: o monitor pode rodar antes da primeira publicação com histórico separado.
+    if config.get('history') != data.get('history_file'):
+        raise CheckError('Descritores do histórico de revisões divergentes entre a base e o ponteiro.')
+    if config.get('history') is not None:
+        check_download(session, config['history'], 'history', 'json')
     extras = config.get('extensions', {})
     if not isinstance(extras, dict) or extras != data.get('extensions', {}):
         raise CheckError('Descritores das bases complementares divergentes.')
@@ -154,8 +159,8 @@ def inspect_site(session, expected, now):
     if min(age, expected_age) < -3600:
         raise CheckError('Horário da coleta está no futuro.')
     warnings = []
-    if expected_age > 30 * 3600:
-        warnings.append('A última base válida do repositório tem mais de 30 horas; conferir o monitor da coleta.')
+    if expected_age > 36 * 3600:
+        warnings.append('A última base válida do repositório tem mais de 36 horas; conferir o monitor da coleta.')
     status = 'ok'
     if manifest['snapshot_id'] != expected['snapshot_id']:
         if expected_age > GRACE_SECONDS:

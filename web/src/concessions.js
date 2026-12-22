@@ -1,5 +1,4 @@
 import { colors, finite, monthNumber, periodRows } from "./model.js";
-import { shareHash } from "./share.js";
 
 const calendarURL = "https://www.anbima.com.br/feriados/feriados.asp";
 const segments = { Total: "Total", PF: "Pessoas físicas", PJ: "Pessoas jurídicas" };
@@ -49,7 +48,7 @@ export function concessionExport(rows, raw, seasonal, manifest) {
 }
 
 export function renderConcessions(main, data, ui) {
-  const { el, state, select, note, message, month, number, details, charts, table, download, link } = ui;
+  const { el, state, select, note, message, month, number, details, charts, table, download, link, pageHash } = ui;
   const filters = el("div", { class: "filters concessions-filters" },
     select("segment", "Segmento", Object.entries(segments), "Total"));
   main.append(el("h3", {}, "Novas operações de crédito"),
@@ -86,8 +85,8 @@ export function renderConcessions(main, data, ui) {
   const interval = [dayText(ref) || month(ref.date), dayText(previous), dayText(lastYear)].filter(Boolean).join(" · ");
   main.append(el("div", { class: "summary-range" },
     el("span", {}, interval),
-    rows.length === all.length ? null : el("a", { href: shareHash("credit", {
-      ...state, concessionsstart: all[0].date, concessionsend: all.at(-1).date,
+    rows.length === all.length ? null : el("a", { href: pageHash("credit", {
+      concessionsstart: all[0].date, concessionsend: all.at(-1).date,
     }) }, "Ver histórico desde " + month(all[0].date))));
   const cards = el("div", { class: "kpis summary-cards concessions-cards" });
   for (const [i, key] of ["original", "daily_average", "adjusted"].entries()) {

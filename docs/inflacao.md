@@ -1,4 +1,4 @@
-# Inflação detalhada
+# Inflação
 
 Primeira entrega: cinco índices gerais e nove grupos nacionais do IPCA, em dados mensais distribuídos pelo Banco Central. Todos participam da mesma coleta validada, histórico de revisões, monitoramento, dicionário e exportações do Observatório.
 
@@ -21,7 +21,7 @@ Primeira entrega: cinco índices gerais e nove grupos nacionais do IPCA, em dado
 
 ## Uso e cálculo
 
-Acesse **Inflação detalhada** no menu. Selecione o período, a medida (mensal, no ano ou em 12 meses) e os índices. Os cartões usam a última referência de cada índice dentro do recorte: não são necessariamente o mesmo mês. A tabela dos grupos usa um mês explícito e mantém ausências como ausências. É possível comparar até seis grupos no gráfico; a tabela contém os nove.
+Acesse **Economia → Inflação** no menu. Selecione o período, a medida (mensal, no ano ou em 12 meses) e os índices. Os cartões usam a última referência de cada índice dentro do recorte: não são necessariamente o mesmo mês. A tabela dos grupos usa um mês explícito e mantém ausências como ausências. É possível comparar até seis grupos no gráfico; a tabela contém os nove.
 
 A taxa mensal é o valor original, em percentual. Acumulados são calculados no histórico completo antes de filtrar o período, por `100 × (produto(1 + taxa/100) − 1)`. Não usamos soma de percentuais nem variação percentual de uma taxa de inflação.
 
@@ -54,7 +54,7 @@ A coleta diária consulta a fonte, mas a frequência das observações continua 
 
 ## Regiões e subitens — IBGE
 
-Na página **Inflação detalhada**, escolha **Visão da inflação → Regiões e subitens · IBGE**.
+Na página **Inflação**, escolha **Visão da inflação → Regiões e subitens · IBGE**.
 
 - IPCA: [SIDRA 7060](https://sidra.ibge.gov.br/tabela/7060).
 - INPC: [SIDRA 7063](https://sidra.ibge.gov.br/tabela/7063).

@@ -21,7 +21,7 @@ export function exportFigure(traces, layout, meta, options = {}) {
   const rollingLine = meta.rollingCorrelation && (options.kind || "line") === "line";
   const cloned = traces.map((trace, index) => {
     const t = structuredClone(trace), scatter = meta.scatter;
-    const color = /^#[0-9a-f]{6}$/i.test(options.colors?.[index]) ? options.colors[index] : t.line?.color || t.marker?.color || "#285c50";
+    const color = /^#[0-9a-f]{6}$/i.test(options.colors?.[index]) ? options.colors[index] : t.line?.color || t.marker?.color || "#1f4e96";
     t.visible = true; t.name = wrap(t.name || "Série", 30); t.showlegend = true;
     t.line = { ...t.line, color }; t.marker = { ...t.marker, color, size: rollingLine ? t.marker?.size ?? 6 : 6 };
     t.type = !scatter && options.kind === "bar" ? "bar" : "scatter";
@@ -95,7 +95,7 @@ export function attachExport(Plotly, node, traces, layout, meta) {
   field("fontSize","Tamanho do texto",[[12,"12"],[16,"16"],[20,"20"]],16);
   field("format","Formato da imagem",[["png","PNG"],["svg","SVG (vetorial)"]],"png");
   field("scale","Resolução PNG",[[1,"Normal (1×)"],[2,"Alta (2×)"]],1);
-  traces.forEach((t,i)=>field("color"+i,"Cor · "+(t.name||"Série "+(i+1)),null,t.line?.color||t.marker?.color||"#285c50","color"));
+  traces.forEach((t,i)=>field("color"+i,"Cor · "+(t.name||"Série "+(i+1)),null,t.line?.color||t.marker?.color||"#1f4e96","color"));
   const help=document.createElement("p");help.className="note";
   help.textContent = "A imagem inclui todas as séries e o período selecionados nos filtros, sem aplicar o zoom ou ocultações temporárias da legenda. " +
     (meta.rollingCorrelation

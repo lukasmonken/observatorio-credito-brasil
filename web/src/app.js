@@ -35,28 +35,42 @@ import {
   changeCount,
   columnLabel,
   health,
+  themeColor,
   seriesFreshness,
   csv,
 } from "./model.js";
-const pages = [
-  ["overview", "Visão geral"],
-  ["credit", "Juros e crédito"],
-  ["composition", "Composição do crédito"],
-  ["ifdata", "Instituições financeiras"],
-  ["inflation", "Inflação detalhada"],
-  ["labor", "Trabalho e renda"],
-  ["external", "Setor externo e câmbio"],
-  ["activity", "Crescimento e atividade"],
-  ["fiscal", "Contas públicas"],
-  ["comparison", "Comparações"],
-  ["family", "Famílias e inadimplência"],
-  ["explorer", "Explorador de indicadores"],
-  ["relations", "Relações e defasagens"],
-  ["revisions", "Histórico de revisões"],
-  ["dictionary", "Dicionário e metodologia"],
-  ["quality", "Fontes e qualidade"],
+// Primeiro nível do menu. Uma seção sem nome é um link direto.
+const sections = [
+  { pages: [["overview", "Visão geral"]] },
+  { id: "economy", label: "Economia", pages: [
+    ["inflation", "Inflação"],
+    ["activity", "Crescimento e atividade"],
+    ["labor", "Trabalho e renda"],
+    ["external", "Setor externo e câmbio"],
+    ["fiscal", "Contas públicas"],
+  ] },
+  { id: "credit", label: "Crédito", pages: [
+    ["credit", "Juros e crédito"],
+    ["composition", "Composição do crédito"],
+    ["family", "Famílias e inadimplência"],
+    ["ifdata", "Instituições financeiras"],
+  ] },
+  { id: "analysis", label: "Análises", pages: [
+    ["comparison", "Comparações"],
+    ["explorer", "Explorador de indicadores"],
+    ["relations", "Relações e defasagens"],
+  ] },
+  { id: "about", label: "Sobre", pages: [
+    ["quality", "Fontes e qualidade"],
+    ["dictionary", "Dicionário e metodologia"],
+    ["revisions", "Histórico de revisões"],
+  ] },
 ];
+const pages = sections.flatMap(section => section.pages);
+const titleOf = page => pages.find(([key]) => key === page)[1];
 const pickerUI = {};
+// Fica dentro de main e é recolocado a cada renderização.
+const metadata = document.getElementById("metadata");
 // O BCB já publica o comprometimento de renda como média móvel trimestral.
 const incomeCommitmentCode = 29034;
 function transformLabels(code) {
@@ -70,7 +84,20 @@ function transformLabels(code) {
 }
 const state = readShare(location.hash).state,
   main = document.querySelector("main");
-let data, byCode, series, dates, signature, chartsPromise, qualityDate;
+// Último padrão de cada controle de tempo. O link omite o que for igual a ele,
+// e o valor avança quando chega uma base nova. Datas escolhidas permanecem.
+const defaults = {};
+const isTime = key => /(start|end|-reference|-month|-quarter|-date|-baseline)$/.test(key) ||
+  ["compare-initial", "compare-final"].includes(key);
+function followDefault(key, value) {
+  if (state[key] === undefined || state[key] === defaults[key]) state[key] = value;
+  defaults[key] = value;
+}
+function pageHash(page, changes = {}) {
+  return shareHash(page, Object.fromEntries(Object.entries({ ...state, ...changes })
+    .filter(([key, value]) => defaults[key] === undefined || value !== defaults[key])));
+}
+let loadFailed = false, data, byCode, series, dates, signature, chartsPromise, qualityDate;
 const month = (value) =>
   value ? value.slice(5, 7) + "/" + value.slice(0, 4) : "—";
 const localTime = (value) =>
@@ -150,6 +177,8 @@ function metric(label, value, extra = "") {
 }
 function select(key, label, options, initial) {
   const values = options.map((o) => String(Array.isArray(o) ? o[0] : o));
+  if (isTime(key))
+    followDefault(key, values.includes(String(initial)) ? String(initial) : values[0]);
   if (!values.includes(String(state[key])))
     state[key] = String(initial ?? values[0]);
   if (!values.includes(String(state[key]))) state[key] = values[0];
@@ -198,35 +227,19 @@ function textInput(key, label, initial = "", type = "search") {
   );
 }
 function period(key, rows = data.rows) {
-  const sorted = rows.map((r) => r.date).sort();
-  const min = sorted[0],
-    max = sorted.at(-1);
-  state[key + "start"] ??= min;
-  state[key + "end"] ??= max;
+  const months = [...new Set(rows.map((r) => r.date))].sort();
   const box = el("div", { class: "filters" });
-  for (const [suffix, label] of [
-    ["start", "Início do período"],
-    ["end", "Fim do período"],
+  for (const [suffix, label, initial] of [
+    ["start", "Início do período", months[0]],
+    ["end", "Fim do período", months.at(-1)],
   ]) {
     const id = key + suffix;
-    box.append(
-      el(
-        "label",
-        { for: id },
-        label,
-        el("input", {
-          id,
-          type: "date",
-          min,
-          max,
-          value: state[id],
-          onchange: (e) => {
-            state[id] = e.target.value;
-            render();
-          },
-        }),
-      ),
-    );
+    // Links antigos podem trazer um dia qualquer. As séries usam o primeiro do mês.
+    if (state[id]) state[id] = state[id].slice(0, 7) + "-01";
+    followDefault(id, initial);
+    // Um mês fora da base continua na lista: o painel explica que não há dados.
+    const options = [...new Set([...months, state[id]])].sort().reverse();
+    box.append(select(id, label, options.map((date) => [date, month(date)]), initial));
   }
   return box;
 }
@@ -285,10 +298,16 @@ function indicatorPicker(key, title, options, initial) {
       el("button", { type: "button", onclick: () => { menu.open = false; ui.open = false; summary.focus(); } }, "Concluir"))));
   menu.addEventListener("toggle", () => { if (menu.isConnected) ui.open = menu.open; });
   const tags = el("div", { class: "picker-tags", "aria-label": "Indicadores selecionados" });
-  for (const value of selected) {
+  for (const [index, value] of selected.entries()) {
     const name = options.find(([code]) => String(code) === value)[1];
     tags.append(el("span", { class: "picker-tag" }, el("span", {}, name),
-      el("button", { type: "button", "aria-label": "Remover " + name, onclick: () => { state[key] = selected.filter((v) => v !== value); render(); } }, "×")));
+      el("button", { type: "button", "aria-label": "Remover " + name, onclick: () => {
+        state[key] = selected.filter((v) => v !== value);
+        render();
+        const remaining = document.querySelectorAll(`[data-picker="${key}"] .picker-tag button`);
+        (remaining[index] || document.getElementById(key + "-toggle"))?.focus();
+        announce("Indicador removido · " + name);
+      } }, "×")));
   }
   wrapper.append(menu, tags);
   return wrapper;
@@ -340,7 +359,8 @@ function checks(
         "label",
         { for: id },
         checkbox,
-        el("span", color ? { style: `color:${color}` } : {}, text),
+        color ? el("span", { class: "swatch", "aria-hidden": "true", style: `background:${themeColor(color)}` }) : null,
+        el("span", {}, text),
       ),
     );
   }
@@ -571,7 +591,7 @@ function collectionBulletin(parent = main) {
 function overviewCard(row) {
   const id = "indicator-" + row.code;
   const period = row.date
-    ? el("time", { datetime: row.end.slice(0, 7), title: row.period }, row.cardPeriod)
+    ? el("time", { datetime: row.asOf || row.end.slice(0, 7), title: row.period }, row.cardPeriod)
     : el("span", {}, row.cardPeriod);
   const trend = row.trend && el("span", {
     class: "monthly-trend " + row.trend.tone,
@@ -582,7 +602,7 @@ function overviewCard(row) {
       el("span", { "aria-hidden": "true" }, row.trend.arrow), " ", row.change));
   return el("article", { class: "kpi", "aria-labelledby": id },
     el("h3", { id, class: "label" },
-      el("a", { href: "#" + row.page, "aria-label": row.cardLabel + " · Abrir " + row.module }, row.cardLabel)),
+      el("a", { href: "#" + row.page, "aria-label": row.cardLabel + " · Abrir " + titleOf(row.page) }, row.cardLabel)),
     el("div", { class: "value" }, row.cardValue),
     el("div", { class: "card-reference" }, period, trend));
 }
@@ -596,7 +616,7 @@ function technicalDetails(rows) {
   for (const row of rows) {
     const info = el("section", { class: "indicator-info", "data-code": row.code },
       el("h3", {}, row.label),
-      el("p", {}, panoramaValue(row) + " · " + row.period + (row.gap ? " · " + row.gap + " que a referência mais recente" : "")),
+      el("p", {}, panoramaValue(row) + " · " + row.period + (row.gap && !row.asOf ? " · " + row.gap + " que a referência mais recente" : "")),
       el("p", {}, row.description),
       el("a", { href: shareHash("dictionary", { "dictionary-code": String(row.code) }),
         "aria-label": "Ver no Dicionário · " + row.label }, "Ver no Dicionário"));
@@ -685,10 +705,10 @@ function overviewChart(parent, code, metricName, title, column) {
 }
 
 function overview() {
-  const rows = overviewRows(data.rows, data.catalog);
+  const rows = overviewRows(data.rows, data.catalog, data.focus);
   main.append(el("div", { class: "kpis overview-kpis" }, rows.map(overviewCard)));
   main.querySelector(".export-settings label").after(
-    download("Baixar resumo · CSV", rows.map(r => ({
+    download("Baixar resumo · CSV", overviewRows(data.rows, data.catalog).map(r => ({
       code: r.code, indicator: r.label, reference: r.date, reference_period: r.period,
       value: r.value, unit: r.unit, measure: r.metric, description: r.description,
       source: r.source, source_url: r.source_url, snapshot_id: data.manifest.snapshot_id,
@@ -759,16 +779,17 @@ function credit() {
     });
   if (state["credit-view"] === "focus") {
     renderFocus(main, data.focus, {
-      el, state, select, note, message, month, number, details, charts, table, download, link,
+      pageHash, el, state, select, note, message, month, number, details, charts, table, download, link,
     });
     return;
   }
   if (state["credit-view"] === "concessions") {
     renderConcessions(main, data, {
-      el, state, select, note, message, month, number, details, charts, table, download, link,
+      pageHash, el, state, select, note, message, month, number, details, charts, table, download, link,
     });
     return;
   }
+  const range = period("credit");
   main.append(
     el(
       "div",
@@ -783,6 +804,7 @@ function credit() {
         ],
         "separate",
       ),
+      [...range.children],
     ),
   );
   const available = data.catalog.filter(
@@ -801,7 +823,6 @@ function credit() {
       available.map((s) => [s.code, s.name, palette[s.code]]),
       available.slice(0, 3).map((s) => String(s.code)),
     ),
-    period("credit"),
   );
   if (state.segment === "Total") {
     main.append(note("Crédito/PIB relaciona o saldo do SFN ao PIB nominal acumulado em 12 meses. O ICC mede o custo da carteira ativa, incluindo contratos anteriores; juros de novas concessões medem os contratos do período."));
@@ -915,7 +936,7 @@ function activity() {
 function fiscal() {
   if (state["fiscal-view"] === "tesouro") {
     renderTreasury(main, data.treasury, {
-      el, state, select, note, message, number, month, link, charts, table, download, details,
+      pageHash, el, state, select, note, message, number, month, link, charts, table, download, details,
     });
     return;
   }
@@ -1257,7 +1278,8 @@ function explorer() {
     main.append(el("a", { href: shareHash("comparison", {
       "comparison-view": "money", "money-code": String(code),
       "money-metric": ["real_yoy_pct", "yoy_pct"].includes(metricName) ? "growth" : "level",
-      moneystart: rows[0].date, moneyend: rows.at(-1).date,
+      moneystart: rows[0].date,
+      moneyend: state.explorerend === defaults.explorerend ? undefined : rows.at(-1).date,
     }) }, "Comparar valores nominais e reais"));
   chart(main, [code], metricName, rows, title);
   const header = key => ["original", "ma3"].includes(key) ? labels[key] : columnLabel(key);
@@ -1333,6 +1355,7 @@ function relations() {
   renderRelations(main, data, { series, byCode, dates, el, state, select, note, message,
     period, month, number, details, charts, table, download, link, render });
 }
+let revisionEvents;
 function revisions() {
   main.append(
     note(
@@ -1344,6 +1367,28 @@ function revisions() {
     main.append(message("Esta base ainda não contém comparações registradas."));
     return;
   }
+  const file = data.history_file;
+  if (revisionEvents?.hash !== file.sha256)
+    revisionEvents = { hash: file.sha256, pending: loadDataset(file, "history").then(payload => {
+      if (payload.schema_version !== 1 || payload.snapshot_id !== data.manifest.snapshot_id || !Array.isArray(payload.events))
+        throw new Error("Histórico inválido");
+      return payload.events;
+    }) };
+  const current = revisionEvents;
+  if (current.result) return revisionHistory(meta, current.result);
+  const loading = message("Carregando o histórico de revisões…");
+  main.append(loading);
+  current.pending.then(result => {
+    current.result = result;
+    if (loading.isConnected && revisionEvents === current) render();
+  }).catch(() => {
+    if (revisionEvents === current) revisionEvents = null;
+    if (loading.isConnected) loading.replaceWith(
+      message("Não foi possível validar o histórico de revisões.", "error"),
+      el("button", { type: "button", onclick: render }, "Tentar novamente"));
+  });
+}
+function revisionHistory(meta, events) {
   const comparison = meta.comparisons.at(-1);
   main.append(
     note(`Última comparação: ${localTime(comparison.detected_at)} · Brasília`),
@@ -1366,14 +1411,14 @@ function revisions() {
         "Nenhuma mudança nos valores originais na última comparação. Isso não apaga eventos de coletas anteriores.",
       ),
     );
-  if (!data.history.length)
+  if (!events.length)
     main.append(
       message(
         "Ainda não foram detectadas mudanças desde o início do acompanhamento.",
       ),
     );
   else {
-    const codes = [...new Set(data.history.map((e) => e.code))].sort(
+    const codes = [...new Set(events.map((e) => e.code))].sort(
       (a, b) => Number(a) - Number(b),
     );
     main.append(
@@ -1390,12 +1435,55 @@ function revisions() {
       ),
       checks("revision-types", "Tipo de mudança", Object.entries(eventLabels)),
     );
-    const detectedDates = data.history
+    const detectedDates = events
       .map((e) => brDate(new Date(e.detected_at)))
       .sort();
-    state["revision-start"] ??= detectedDates[0];
-    state["revision-end"] ??= detectedDates.at(-1);
-    const filters = el("div", { class: "filters" });
+    followDefault("revision-start", detectedDates[0]);
+    followDefault("revision-end", detectedDates.at(-1));
+    const filters = el("div", { class: "filters" }), results = el("div");
+    let filtered = [];
+    const show = () => {
+      const [start, end] = [state["revision-start"], state["revision-end"]];
+      filtered = start > end ? [] : events
+        .map((e) => ({ e, day: brDate(new Date(e.detected_at)) }))
+        .filter(({ e, day }) =>
+          state["revision-codes"].includes(e.code) &&
+          state["revision-types"].includes(e.event_type) &&
+          day >= start && day <= end)
+        .map(({ e }) => e)
+        .sort(
+          (a, b) =>
+            b.detected_at.localeCompare(a.detected_at) ||
+            b.reference_date.localeCompare(a.reference_date),
+        );
+      results.replaceChildren(start > end
+        ? message("Selecione um período de detecção válido.")
+        : table(
+          filtered.map((e) => ({
+            ...e,
+            event_label: eventLabels[e.event_type],
+          })),
+          [
+            ["detected_at", "Detectado em · Brasília", localTime],
+            ...eventColumns,
+            ["previous_snapshot_id", "Coleta anterior"],
+            ["snapshot_id", "Coleta nova"],
+          ],
+        ));
+      exportButton.hidden = start > end;
+    };
+    const exportButton = el("button", { type: "button", onclick: () => save(csv(
+      filtered, Object.keys(events[0]), state["csv-profile"] || "excel"), "historico_revisoes.csv") },
+    "Baixar histórico filtrado · CSV");
+    // Cada tecla muda a data. Aplicar só ao sair do campo e sem recriá-lo, para manter o foco.
+    const apply = (key, input) => {
+      if (!input.value) input.value = defaults[key];
+      if (input.value === state[key]) return;
+      state[key] = input.value;
+      show();
+      updateLinks();
+      announce("Dados atualizados. " + input.getAttribute("aria-label"));
+    };
     for (const [key, label] of [
       ["revision-start", "Detecção inicial"],
       ["revision-end", "Detecção final"],
@@ -1408,55 +1496,18 @@ function revisions() {
           el("input", {
             id: key,
             type: "date",
+            "aria-label": label,
             value: state[key],
             min: detectedDates[0],
             max: detectedDates.at(-1),
-            onchange: (e) => {
-              state[key] = e.target.value;
-              render();
-            },
+            onblur: (e) => apply(key, e.target),
+            onkeydown: (e) => { if (e.key === "Enter") apply(key, e.target); },
           }),
         ),
       );
     }
-    main.append(filters);
-    if (state["revision-start"] > state["revision-end"]) {
-      main.append(message("Selecione um período de detecção válido."));
-    } else {
-      const filtered = data.history
-        .filter(
-          (e) =>
-            state["revision-codes"].includes(e.code) &&
-            state["revision-types"].includes(e.event_type) &&
-            brDate(new Date(e.detected_at)) >= state["revision-start"] &&
-            brDate(new Date(e.detected_at)) <= state["revision-end"],
-        )
-        .sort(
-          (a, b) =>
-            b.detected_at.localeCompare(a.detected_at) ||
-            b.reference_date.localeCompare(a.reference_date),
-        );
-      main.append(
-        table(
-          filtered.map((e) => ({
-            ...e,
-            event_label: eventLabels[e.event_type],
-          })),
-          [
-            ["detected_at", "Detectado em · Brasília", localTime],
-            ...eventColumns,
-            ["previous_snapshot_id", "Coleta anterior"],
-            ["snapshot_id", "Coleta nova"],
-          ],
-        ),
-        download(
-          "Baixar histórico filtrado · CSV",
-          filtered,
-          "historico_revisoes.csv",
-          Object.keys(data.history[0]),
-        ),
-      );
-    }
+    show();
+    main.append(filters, results, exportButton);
   }
   main.append(
     note(
@@ -1514,7 +1565,7 @@ function revisions() {
           results.replaceChildren();
           try {
             const compared = compareCollections(
-              data.history,
+              events,
               meta,
               state["compare-initial"],
               state["compare-final"],
@@ -1707,6 +1758,7 @@ function brDate(date) {
   const get = (t) => parts.find((p) => p.type === t).value;
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
+const fact = (label, value) => el("div", {}, el("dt", {}, label), el("dd", {}, value));
 function quality() {
   if (data.focus?.rows?.length) {
     const last = data.focus.rows.at(-1);
@@ -1739,14 +1791,14 @@ function quality() {
     el("h3", {}, "Monitoramento da atualização"),
     message(text, status === "ok" ? "" : "alert"),
     el(
-      "div",
-      { class: "kpis" },
-      metric("Última tentativa · Brasília", localTime(m.started_at)),
-      metric(
+      "dl",
+      { class: "facts" },
+      fact("Última tentativa · Brasília", localTime(m.started_at)),
+      fact(
         "Último sucesso · Brasília",
         localTime(m.last_success_at || data.manifest.created_at),
       ),
-      metric(
+      fact(
         "Duração da tentativa",
         m.duration_seconds == null
           ? "Não registrada"
@@ -1761,7 +1813,7 @@ function quality() {
   if (m.stage) main.append(note("Etapa registrada: " + m.stage));
   main.append(
     note(
-      "Coleta diária prevista às 19h17 de Brasília. Alerta após 30 horas sem sucesso. Duração até a validação, sem o envio ao GitHub.",
+      "Coleta diária prevista às 19h17 de Brasília. Alerta após 36 horas sem sucesso. Duração até a validação, sem o envio ao GitHub.",
     ),
     link(
       "Consultar execuções e diagnóstico no GitHub Actions",
@@ -1823,23 +1875,27 @@ function quality() {
     ),
   );
 }
-// O histórico das instituições é independente do SGS e só é baixado ao abrir a página.
-let institutions;
-async function loadInstitutions(file) {
-  if (!/^[a-f0-9]{64}$/.test(file.sha256) || file.file !== "ifdata-" + file.sha256.slice(0, 16) + ".json")
-    throw new Error("Arquivo IFData inválido");
-  const response = await fetch(file.file);
-  if (!response.ok) throw new Error("Arquivo IFData indisponível");
+// Bases maiores só são baixadas ao abrir a página que as usa.
+async function loadDataset({ file, sha256 }, prefix) {
+  if (!/^[a-f0-9]{64}$/.test(sha256) || file !== prefix + "-" + sha256.slice(0, 16) + ".json")
+    throw new Error("Identificação de arquivo inválida");
+  const response = await fetch(file);
+  if (!response.ok) throw new Error("Arquivo indisponível");
   const bytes = await response.arrayBuffer();
   const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
     .map(x => x.toString(16).padStart(2, "0")).join("");
-  if (hash !== file.sha256) throw new Error("Falha de integridade do IFData");
-  const payload = JSON.parse(new TextDecoder().decode(bytes));
+  if (hash !== sha256) throw new Error("Falha de integridade");
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function loadInstitutions(file) {
+  const payload = await loadDataset(file, "ifdata");
   if (payload.schema_version !== 1 || payload.collected_at !== file.collected_at || !payload.rows?.length)
     throw new Error("Dados do IFData inválidos");
   return { ...payload, rows: payload.rows.map(values =>
     Object.fromEntries(payload.columns.map((key, i) => [key, values[i]]))) };
 }
+// O histórico das instituições é independente do SGS.
+let institutions;
 function ifdata() {
   const file = data.ifdata_file;
   if (!file) {
@@ -1873,12 +1929,41 @@ function ibgeSource(page) {
     return "IBGE · SIDRA · Inflação por localidade";
   return "";
 }
+function updateLinks() {
+  const hash = pageHash(currentPage());
+  if (location.hash !== hash) history.replaceState(null, "", hash);
+  for (const [key] of pages) document.querySelector(`nav a[data-page="${key}"]`).href = pageHash(key);
+  const field = document.getElementById("share-url");
+  if (field) field.value = location.href;
+}
+// Abre no menu a seção da página atual. A Visão geral não tem segunda linha.
+function markPage(page) {
+  for (const a of nav.querySelectorAll("a")) {
+    if (a.dataset.page !== page) { a.removeAttribute("aria-current"); continue; }
+    a.setAttribute("aria-current", "page");
+    openSection(a.closest(".nav-group")?.querySelector("button"));
+    const strip = a.closest(".nav-links");
+    if (strip) strip.scrollLeft = a.offsetLeft - 16;
+  }
+}
+// Enquanto a base não chega, só a Visão geral tem conteúdo próprio, vindo do HTML.
+const summaryNodes = [...main.childNodes];
+function showLoading() {
+  const page = currentPage();
+  markPage(page);
+  document.title = titleOf(page) + " · Observatório Econômico do Brasil";
+  main.replaceChildren(...(page === "overview" ? summaryNodes : [
+    el("h2", { id: "page-heading" }, titleOf(page)), message("Carregando dados…")]));
+}
 function render() {
-  if (!data) return;
+  if (!data) {
+    if (!loadFailed) showLoading();
+    return;
+  }
   const page = currentPage();
   const topic = topics[page];
   const extended = topic && state[page + "-view"] === topic.key;
-  const pageTitle = pages.find(([key]) => key === page)[1];
+  const pageTitle = titleOf(page);
   const changedPage = main.dataset.page !== page;
   const contextOpen = !changedPage && main.querySelector(".history-context")?.open;
   const changedData = main.dataset.snapshot !== data.manifest.snapshot_id;
@@ -1893,19 +1978,13 @@ function render() {
   for (const node of main.querySelectorAll(".chart"))
     if (chartsPromise) chartsPromise.then((c) => c.dispose(node));
   main.replaceChildren();
-  for (const a of document.querySelectorAll("nav a")) {
-    if (a.dataset.page === page) {
-      a.setAttribute("aria-current", "page");
-      if (changedPage)
-        a.closest(".nav-group")?.querySelector("button").setAttribute("aria-expanded", "true");
-    } else a.removeAttribute("aria-current");
-  }
+  if (changedPage) markPage(page);
   const isTreasury = page === "fiscal" && state["fiscal-view"] === "tesouro";
   const isFocus = page === "credit" && state["credit-view"] === "focus";
   const isActual = page === "credit" && state["credit-view"] === "focus-actual";
   const t = data.treasury;
   const source = extended ? topic.source : ibgeSource(page);
-  document.getElementById("metadata").textContent = source ? source : page === "overview" ? ""
+  metadata.textContent = source ? source : page === "overview" ? "Dados oficiais do Banco Central, IBGE e Tesouro Nacional · Coleta: " + data.manifest.as_of.split("-").reverse().join("/")
     : page === "comparison" && state["comparison-view"] === "money"
     ? "Banco Central e Tesouro Nacional · Correção pelo IPCA do IBGE"
     : isActual ? "Pesquisa Focus e séries do Banco Central · Coleta do catálogo em " + data.manifest.as_of.split("-").reverse().join("/")
@@ -1921,11 +2000,11 @@ function render() {
       ? `Tesouro Nacional · RTN · Atualização da fonte em ${t.source_updated_at.slice(0, 10).split("-").reverse().join("/")} · Histórico de ${month(t.rows[0].date)} a ${month(t.rows.at(-1).date)}`
       : "Tesouro Nacional · RTN"
     : `${page === "dictionary" ? "Distribuição pelo BCB/SGS" : "Fonte: Banco Central do Brasil"} · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
-  main.append(el("h2", { id: "page-heading" }, pageTitle));
+  main.append(el("h2", { id: "page-heading" }, pageTitle), metadata);
   if (topic && data.extensions?.[topic.id]) {
     main.append(el("div", { class: "panel-views", role: "group", "aria-label": pageTitle },
       ...[[undefined, topic.base], [topic.key, topic.label]].map(([key, label]) => el("a", {
-        href: shareHash(page, { ...state, [page + "-view"]: key }),
+        href: pageHash(page, { [page + "-view"]: key }),
         "aria-current": Boolean(key) === extended ? "page" : null,
       }, label))));
   } else if (["fiscal", "credit", "comparison"].includes(page)) {
@@ -1939,13 +2018,13 @@ function render() {
     const activeView = views.find(([key]) => key === state[page + "-view"])?.[0] || views[0][0];
     main.append(el("div", { class: "panel-views", role: "group", "aria-label": pageTitle },
       ...views.map(([key, label]) => el("a", {
-        href: shareHash(page, { ...state, [page + "-view"]: key }),
+        href: pageHash(page, { [page + "-view"]: key }),
         "aria-current": key === activeView ? "page" : null,
       }, label))));
   } else if (!source && !["overview", "relations", "dictionary", "ifdata"].includes(page)) {
     main.append(note("As referências variam por indicador. A Selic considera apenas meses concluídos."));
   }
-  const exportSettings = details(page === "overview" ? "Exportar" : "Opções de exportação",
+  const exportSettings = details("Exportar",
     select("csv-profile", "Formato dos arquivos CSV", [["excel", "Excel em português"], ["analysis", "CSV para análise"]], "excel"),
     note("Excel em português: ponto e vírgula entre colunas, vírgula decimal e cabeçalhos em português. CSV para análise: vírgula entre colunas, ponto decimal e nomes de campos estáveis. Ambos preservam acentos, datas ISO e a precisão dos valores; células vazias indicam ausência."),
     note("CSV não guarda cores nem larguras de coluna. Para uma planilha formatada e identificadores como texto, baixe Excel no Explorador. Ao importar CSV, defina códigos e identificadores como texto para preservar zeros à esquerda."));
@@ -1983,19 +2062,13 @@ function render() {
     );
     console.error(error);
   }
-  const hash = shareHash(page, state);
-  if (location.hash !== hash) history.replaceState(null, "", hash);
-  for (const [key] of pages) {
-    const anchor = document.querySelector(`nav a[data-page="${key}"]`);
-    if (anchor) anchor.href = shareHash(key, state);
-  }
-  const sharedURL = location.href;
-  const field = el("input", { id: "share-url", type: "text", readonly: true, value: sharedURL, onclick: (e) => e.target.select() });
+  updateLinks();
+  const field = el("input", { id: "share-url", type: "text", readonly: true, value: location.href, onclick: (e) => e.target.select() });
   const status = el("p", { role: "status", id: "share-status" });
   main.append(details("Compartilhar análise",
     el("button", { type: "button", id: "copy-analysis", onclick: async () => {
       try {
-        await navigator.clipboard.writeText(sharedURL);
+        await navigator.clipboard.writeText(field.value);
         status.textContent = "Link copiado.";
       } catch {
         field.focus(); field.select();
@@ -2079,14 +2152,14 @@ async function load() {
   dates = data.rows.map((r) => r.date).sort();
   document.getElementById("nav-edition").replaceChildren(
     `${data.manifest.series} séries · ${number(data.manifest.rows, 0)} observações`,
-    el("br"), "Versão " + data.manifest.snapshot_id.slice(0, 8),
+    " · Versão " + data.manifest.snapshot_id.slice(0, 8),
   );
   document.getElementById("sidebar-meta").replaceChildren(
     el("div", {}, el("strong", {}, "Última atualização"),
       el("time", { datetime: data.manifest.created_at, title: "Coleta do Banco Central · Horário de Brasília" },
         localTime(data.manifest.created_at))),
     el("button", { type: "button", "aria-label": "Atualizar painel", title: "Atualizar painel",
-      onclick: () => location.reload() }, el("span", { "aria-hidden": "true" }, "↻")),
+      onclick: () => location.reload() }, "Atualizar painel"),
   );
   return true;
 }
@@ -2118,7 +2191,7 @@ accountButton.addEventListener("click", async () => {
       account = setupAccount({
         el, note, button: accountButton,
         context: () => ({
-          catalog: data.catalog, series, hash: shareHash(currentPage(), state),
+          catalog: data.catalog, series, hash: pageHash(currentPage()),
           pageTitle: main.querySelector("#page-heading").textContent,
           profile: state["csv-profile"] || "excel", theme: document.documentElement.dataset.theme,
           snapshot: data.manifest.snapshot_id,
@@ -2144,25 +2217,33 @@ accountButton.addEventListener("click", async () => {
   } finally { accountButton.disabled = false; }
 });
 const nav = document.getElementById("nav");
-const navSections = { credit: "Indicadores", comparison: "Análises", revisions: "Sobre os dados" };
-let navLinks = nav;
-for (const [key, label] of pages) {
-  if (navSections[key]) {
-    const heading = el("button", {
-      type: "button", class: "nav-section", id: "nav-heading-" + key,
-      "aria-expanded": String(key !== "revisions"), "aria-controls": "nav-links-" + key,
-      onclick: (event) => {
-        const button = event.currentTarget;
-        button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
-      },
-    }, navSections[key]);
-    navLinks = el("div", { id: "nav-links-" + key, class: "nav-links" });
-    nav.append(el("div", { class: "nav-group", role: "group", "aria-labelledby": heading.id }, heading, navLinks));
-  }
-  const anchor = el("a", { href: "#" + key, "data-page": key }, label);
-  navLinks.append(anchor);
+// Uma seção aberta por vez: a segunda linha do menu mostra só as páginas dela.
+function openSection(active) {
+  for (const button of nav.querySelectorAll(".nav-section"))
+    button.setAttribute("aria-expanded", String(button === active));
 }
-document.getElementById("nav-links-revisions").append(el("small", { id: "nav-edition" }));
+for (const section of sections) {
+  const anchors = section.pages.map(([key, label]) => el("a", { href: "#" + key, "data-page": key }, label));
+  if (!section.id) { nav.append(...anchors); continue; }
+  const heading = el("button", {
+    type: "button", class: "nav-section", id: "nav-heading-" + section.id,
+    "aria-expanded": "false", "aria-controls": "nav-links-" + section.id,
+    onclick: () => openSection(heading.getAttribute("aria-expanded") === "true" ? null : heading),
+  }, section.label);
+  nav.append(el("div", { class: "nav-group", role: "group", "aria-labelledby": heading.id }, heading,
+    el("div", { id: "nav-links-" + section.id, class: "nav-links" }, anchors)));
+}
+document.getElementById("nav-links-about").append(el("small", { id: "nav-edition" }));
+document.documentElement.classList.remove("other-page");
+if (currentPage() === "overview") markPage("overview");
+else showLoading();
+window.addEventListener("beforeprint", () => {
+  for (const svg of document.querySelectorAll(".js-plotly-plot .main-svg"))
+    svg.setAttribute("viewBox", `0 0 ${svg.getAttribute("width")} ${svg.getAttribute("height")}`);
+});
+window.addEventListener("afterprint", () => {
+  for (const svg of document.querySelectorAll(".js-plotly-plot .main-svg")) svg.removeAttribute("viewBox");
+});
 document.querySelector(".skip").addEventListener("click", (event) => {
   // The hash stores the analysis and its filters. Move focus within this page.
   event.preventDefault();
@@ -2171,23 +2252,24 @@ document.querySelector(".skip").addEventListener("click", (event) => {
 });
 window.addEventListener("hashchange", () => {
   const restored = readShare(location.hash);
-  for (const key of pageKeys[restored.page]) delete state[key];
+  for (const key of pageKeys[restored.page]) { delete state[key]; delete defaults[key]; }
   Object.assign(state, restored.state);
   render();
   main.focus();
   main.scrollIntoView({ block: "start" });
 });
 load()
-  .then(() => { render(); nav.before(accountButton); })
-  .catch(() =>
+  .then(() => { render(); themeButton.before(accountButton); })
+  .catch(() => {
+    loadFailed = true;
     main.replaceChildren(
       message(
         "Não foi possível carregar a base validada. Verifique sua conexão e tente novamente.",
         "error",
       ),
       el("button", { onclick: () => location.reload() }, "Tentar novamente"),
-    ),
-  );
+    );
+  });
 setInterval(() => {
   if (data && currentPage() === "quality" && qualityDate !== brDate(new Date())) render();
   else updateHealth();

@@ -89,11 +89,19 @@ test("Cartões únicos exibem valor, referência e direção com defasagem nos d
   await expect(cards).toHaveCount(9);
   await expect(cards.locator("time")).toHaveCount(9);
   await expect(cards.filter({ hasText: "Meta Selic" })).toHaveCount(1);
-  const dates = await cards.locator("time").evaluateAll(nodes => nodes.map(n => Date.parse(n.dateTime)));
-  const newest = new Date(Math.max(...dates));
-  for (const [i, date] of dates.entries()) {
-    const card = cards.nth(i);
+  // A meta Selic vigente traz o dia da pesquisa Focus e fica fora da defasagem mensal.
+  const stamps = await cards.locator("time").evaluateAll(nodes => nodes.map(n => n.dateTime));
+  const newest = new Date(Math.max(...stamps.filter(s => s.length === 7).map(s => Date.parse(s))));
+  for (const [i, stamp] of stamps.entries()) {
+    const card = cards.nth(i), date = Date.parse(stamp);
     await expect(card.locator(".value")).toHaveText(/\d,\d{2}/);
+    if (stamp.length === 10) {
+      await expect(card.locator("#indicator-432")).toHaveCount(1);
+      await expect(card.locator("time")).toHaveText("Vigente em " + stamp.split("-").reverse().join("/"));
+      await expect(card.locator(".monthly-trend")).toHaveCount(0);
+      await expect(page.locator(".indicator-info").nth(i)).not.toContainText("antes que a referência");
+      continue;
+    }
     const ref = new Date(date);
     const lag = (newest.getUTCFullYear()-ref.getUTCFullYear())*12 + newest.getUTCMonth()-ref.getUTCMonth();
     const info = page.locator(".indicator-info").nth(i);
@@ -102,6 +110,7 @@ test("Cartões únicos exibem valor, referência e direção com defasagem nos d
   }
   for (const code of [432, 21084, 29037, 29034]) {
     const trend = page.locator('article[aria-labelledby="indicator-' + code + '"] .monthly-trend');
+    if (code === 432 && stamps.some(s => s.length === 10)) continue;
     await expect(trend).toContainText(/Alta|Queda|Estável/);
     if (code === 432) await expect(trend).toHaveClass(/neutral/);
   }

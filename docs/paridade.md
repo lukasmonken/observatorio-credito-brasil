@@ -10,6 +10,7 @@ O [GitHub Pages](https://lukasmonken.github.io/observatorio-credito-brasil/) é 
 | Correlações e defasagens | Associação das séries por mês no navegador | Cálculo em Python | Mesmos pares para dois pares de indicadores e defasagens de 0, 6, 12 e 24 meses. Erro absoluto na correlação inferior a 10⁻¹². |
 | Comparação em base 100 | Rebase no navegador | Cálculo em Python | Mesmo mês-base, série e referência, erro absoluto inferior a 10⁻¹⁰ ponto do índice. Lacunas e bases inválidas têm testes próprios. |
 | Revisões | Comparação no navegador | Comparação em Python | Igualdade dos registros após ordenação para as versões selecionadas. |
+| Meta Selic na Visão geral | Última pesquisa Focus, quando posterior ao mês da série 432 | Fechamento mensal | Valor e data recalculados em Python a partir do arquivo do Focus e comparados com o cartão. |
 | [Focus](juro-real-focus.md) | Cálculo em Python, visualização e CSV no navegador | Sem painel correspondente | Todas as pesquisas com cálculo decimal independente, [testes do modelo](../web/tests/model.test.mjs) e [testes de navegador](../web/tests/focus.spec.mjs). |
 | Tesouro, instituições, imóveis, comércio por produto e detalhamento de modalidades | Funcionalidades web | Sem obrigação de duplicar novas telas | [Testes específicos do navegador](../web/tests/), com conferência das fontes, unidades ou downloads conforme o módulo. |
 
