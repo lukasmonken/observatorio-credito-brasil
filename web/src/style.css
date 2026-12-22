@@ -66,7 +66,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .muted, small, .note { color: var(--muted); font-size: 14px; }
 .note { max-width: 80ch; margin: 10px 0 18px; overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; word-break: break-word; font-size: 13px; }
-.methodology { max-width: 80ch; line-height: 1.6; white-space: pre-wrap; }
+.methodology { max-width: 80ch; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .indicator-reading { max-width: 80ch; margin-bottom: 16px; }
 .indicator-limits li { max-width: 80ch; }
 .indicator-limits li + li { margin-top: .45rem; }
@@ -421,7 +421,7 @@ dialog.account::backdrop { background: #0b1f3f99; }
   .filters input { width: 100%; min-width: 0; }
   select { width: 100%; }
   input, select { font-size: 16px; }
-  .panel-views { gap: 22px; }
+  .panel-views { flex-wrap: wrap; gap: 0 22px; }
   .kpis:not(.overview-kpis) { gap: 18px 20px; }
   .kpi .value { font-size: 22px; }
   .chart-wrap { margin: 32px 0; }

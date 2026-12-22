@@ -191,3 +191,31 @@ test("O formato dos downloads fica no fim e a nota da Selic só no Explorador", 
     await expect(page.locator("main")).not.toContainText("A Selic considera");
   }
 });
+
+test("Ocultar a maior série na legenda mantém os números do eixo", async ({ page }) => {
+  await page.goto("#composition");
+  const chart = plot(page);
+  await expect(chart.locator(".legendtoggle").first()).toBeVisible();
+  const largest = await chart.evaluate(n => n.data.map((t, i) => [Math.max(...Array.from(t.y, Number).filter(Number.isFinite)), i])
+    .sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, i]) => i));
+  for (const i of largest) {
+    const name = await chart.evaluate((n, index) => n.data[index].name, i);
+    await chart.locator(".legend .traces").filter({ hasText: name }).locator(".legendtoggle").click();
+    await expect.poll(() => chart.evaluate((n, index) => n.data[index].visible, i)).toBe("legendonly");
+  }
+  await expect.poll(() => chart.locator(".ytick text").count()).toBeGreaterThan(2);
+});
+
+test("No celular, todas as abas de Juros e crédito ficam à vista e a metodologia não alarga a página", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("#credit");
+  const tabs = page.locator(".panel-views a");
+  await expect(tabs).toHaveCount(4);
+  for (const box of await tabs.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().right))) expect(box).toBeLessThanOrEqual(390);
+  for (const name of ["quality", "dictionary"]) {
+    await page.goto("#" + name);
+    await page.getByText("Metodologia econômica completa").click();
+    await expect(page.locator(".methodology")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(390);
+  }
+});

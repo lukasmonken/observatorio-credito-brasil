@@ -41,19 +41,21 @@ export const number = (value, digits = 2) =>
 export const amount = (value, unit, digits = 2) =>
   number(value, digits) + (unit.startsWith("%") ? "" : " ") + unit;
 // Leitura na tela: "R$ 4,72 tri", "103,7 milhões de pessoas". Arquivos guardam o valor e a unidade originais.
-const short = (value) => number(value, Math.abs(value) < 10 ? 2 : 1);
+const short = (value) => number(value, Math.abs(value) < 9.995 ? 2 : 1);
 export function readable(value, unit) {
   if (!finite(value)) return "—";
   const size = Math.abs(value);
   const [, currency, rest] = /^(R\$|US\$) milhões(.*)$/.exec(unit) || [];
   if (currency) {
-    const [divisor, name] = size >= 1e6 ? [1e6, "tri"] : size >= 1e3 ? [1e3, "bi"] : [1, "mi"];
+    // O limite considera o arredondamento: 999.960 milhões são "1,00 tri", não "1.000,0 bi".
+    const [divisor, name] = size >= 999950 ? [1e6, "tri"] : size >= 999.95 ? [1e3, "bi"] : [1, "mi"];
     // O mês-base dos valores reais aparece no eixo e na nota do gráfico.
     return `${currency} ${short(value / divisor)} ${name}` + (rest.startsWith(" por ") ? rest : "");
   }
+  if (unit === "R$ bilhões") return `R$ ${short(value)} bi`;
   if (unit === "mil pessoas")
-    return size < 1e3 ? number(value, 0) + " mil pessoas"
-      : short(value / 1e3) + (size < 2e3 ? " milhão de pessoas" : " milhões de pessoas");
+    return size < 999.5 ? number(value, 0) + " mil pessoas"
+      : short(value / 1e3) + (size < 1995 ? " milhão de pessoas" : " milhões de pessoas");
   if (unit === "R$") return "R$ " + number(value, Number.isInteger(value) ? 0 : 2);
   if (unit === "R$/US$") return "R$ " + number(value, 4);
   if (unit === "dias úteis") return number(value, 0) + " dias úteis";

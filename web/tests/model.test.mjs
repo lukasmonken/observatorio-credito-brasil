@@ -652,6 +652,8 @@ test("Leitura na tela abrevia moedas e pessoas, usa o sinal de menos e não alte
     [0, "R$ milhões", "R$ 0,00 mi"], [103700, "mil pessoas", "103,7 milhões de pessoas"], [567, "mil pessoas", "567 mil pessoas"],
     [1200, "mil pessoas", "1,20 milhão de pessoas"], [5.6645, "R$/US$", "R$ 5,6645"], [3698, "R$", "R$ 3.698"],
     [31234, "R$ milhões por dia útil", "R$ 31,2 bi por dia útil"], [31234, "R$ milhões de 2026-11", "R$ 31,2 bi"],
+    [999960, "R$ milhões", "R$ 1,00 tri"], [999.97, "US$ milhões", "US$ 1,00 bi"], [999.6, "mil pessoas", "1,00 milhão de pessoas"],
+    [1996, "mil pessoas", "2,00 milhões de pessoas"], [253.15, "R$ bilhões", "R$ 253,2 bi"],
     [-0.387, "%", "−0,39%"], [-0.001, "%", "0,00%"], [null, "R$ milhões", "—"],
   ]) assert.equal(readable(value, unit), text);
   assert.equal(decimalText("-3965.7"), "−3.965,7");

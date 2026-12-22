@@ -433,7 +433,7 @@ function table(rows, columns, counted = false) {
               ascending = orderKey === key ? !ascending : true;
               orderKey = key;
               // Os valores do histórico são textos decimais.
-              const sortable = value => typeof value === "string" && value.trim() && !Number.isNaN(Number(value)) ? Number(value) : value;
+              const sortable = value => value === "" ? null : typeof value === "string" && value.trim() && !Number.isNaN(Number(value)) ? Number(value) : value;
               ordered.sort((a, b) => {
                 const x = sortable(a[key]),
                   y = sortable(b[key]);
@@ -1104,7 +1104,7 @@ function labor() {
 // Regime de meta contínua. Antes de 01/2025 valiam metas por ano-calendário.
 const inflationTarget = {
   start: "2025-01-01", center: 3, low: 1.5, high: 4.5,
-  label: "Faixa: meta de 3% e intervalo de 1,5% a 4,5% para o IPCA, desde 01/2025",
+  label: "Faixa: meta contínua de 3% para o IPCA, com intervalo de 1,5% a 4,5%, em vigor desde 01/2025",
   source: "https://www.bcb.gov.br/controleinflacao/metainflacao",
 };
 function targetReading(rows, { start, low, high, source }) {
@@ -1115,7 +1115,7 @@ function targetReading(rows, { start, low, high, source }) {
     : value < low ? "abaixo do limite de tolerância" : "dentro do intervalo de tolerância";
   return el("p", { class: "note target-reading" },
     el("strong", {}, `IPCA em 12 meses: ${number(value)}% em ${month(latest.date)}, ${position}.`),
-    " A meta é de 3%, com intervalo de 1,5% a 4,5% (faixa azul), desde 01/2025. ", link("Meta de inflação no Banco Central", source));
+    " A meta contínua, em vigor desde 01/2025, é de 3%, com intervalo de 1,5% a 4,5% (faixa azul). ", link("Meta de inflação no Banco Central", source));
 }
 
 function inflation() {

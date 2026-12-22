@@ -186,14 +186,15 @@ export async function drawLines(node, series, units, meta = {}) {
     },
     plotOptions,
   );
-  // Ao ampliar o gráfico, as marcas acompanham o novo intervalo.
+  // Ao ampliar o gráfico ou ocultar uma série, as marcas acompanham o novo intervalo.
   const scaled = axes.filter(axis => axis.divisor > 1);
-  if (scaled.length) node.on("plotly_relayout", event => {
-    const changed = scaled.filter(({ key }) => Object.keys(event).some(name => new RegExp("^" + key + "\\.(auto)?range").test(name)));
-    if (!changed.length) return;
-    Plotly.relayout(node, Object.fromEntries(changed.flatMap(({ key, divisor }) =>
-      Object.entries(scaledTicks(...node.layout[key].range, divisor)).map(([name, value]) => [key + "." + name, value]))));
-  });
+  const rescale = changed => changed.length && Plotly.relayout(node, Object.fromEntries(changed.flatMap(({ key, divisor }) =>
+    Object.entries(scaledTicks(...node.layout[key].range, divisor)).map(([name, value]) => [key + "." + name, value]))));
+  if (scaled.length) {
+    node.on("plotly_relayout", event => rescale(scaled.filter(({ key }) =>
+      Object.keys(event).some(name => new RegExp("^" + key + "\\.(auto)?range").test(name)))));
+    node.on("plotly_restyle", () => rescale(scaled));
+  }
   attachExport(Plotly, node, node.data, node.layout,
     { ...meta, divisors: Object.fromEntries(scaled.map(axis => [axis.key, axis.divisor])) });
 }
