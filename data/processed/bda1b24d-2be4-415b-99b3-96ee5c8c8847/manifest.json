@@ -1,0 +1,652 @@
+{
+  "snapshot_id": "bda1b24d-2be4-415b-99b3-96ee5c8c8847",
+  "created_at": "2026-12-22T03:26:41.722900+00:00",
+  "as_of": "2026-12-22",
+  "price_base_month": "2026-11-01",
+  "rows": 14021,
+  "series": 78,
+  "summary": {
+    "results": [
+      {
+        "code": 20539,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20540,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20541,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20631,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20632,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20633,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20714,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20715,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20716,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20740,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20741,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20742,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20743,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20783,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20784,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20785,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 21082,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 21083,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 21084,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24364,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24363,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 29034,
+        "status": "success",
+        "rows": 201,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 29037,
+        "status": "success",
+        "rows": 201,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 432,
+        "status": "success",
+        "rows": 6200,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 433,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 188,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 189,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 7478,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 7456,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1635,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1636,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1637,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1638,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1639,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1640,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1641,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1642,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1643,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20579,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20581,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20612,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20609,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20550,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20553,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20544,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24369,
+        "status": "success",
+        "rows": 176,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24379,
+        "status": "success",
+        "rows": 176,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24380,
+        "status": "success",
+        "rows": 176,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24382,
+        "status": "success",
+        "rows": 176,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 3698,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 3546,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22708,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22709,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22707,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22701,
+        "status": "success",
+        "rows": 203,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 21859,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 1455,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 23982,
+        "status": "success",
+        "rows": 190,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22099,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22109,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22083,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22084,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22089,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22100,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22101,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22102,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22103,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 22104,
+        "status": "success",
+        "rows": 67,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 20622,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 25351,
+        "status": "success",
+        "rows": 166,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 13762,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 4513,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 5793,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 5727,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 5760,
+        "status": "success",
+        "rows": 202,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24439,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24440,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      },
+      {
+        "code": 24441,
+        "status": "success",
+        "rows": 188,
+        "revisions": 0,
+        "start": "2010-01-01"
+      }
+    ],
+    "source_replay": null,
+    "start": "2010-01-01",
+    "end": "2026-12-22",
+    "requery_months": 18,
+    "release_calendar": {
+      "credit": {
+        "2027-12": "2027-12-28",
+        "2027-11": "2027-11-29",
+        "2027-10": "2027-10-28",
+        "2027-09": "2027-09-27",
+        "2027-08": "2027-08-30",
+        "2027-07": "2027-07-29",
+        "2027-06": "2027-06-29",
+        "2027-05": "2027-05-28",
+        "2027-04": "2027-04-29",
+        "2027-03": "2027-03-30",
+        "2027-02": "2027-02-25",
+        "2027-01": "2027-01-28",
+        "2026-12": "2026-12-28",
+        "2026-11": "2026-11-27",
+        "2026-10": "2026-10-29",
+        "2026-09": "2026-09-29",
+        "2026-08": "2026-08-28"
+      },
+      "fiscal": {
+        "2027-12": "2027-12-30",
+        "2027-11": "2027-11-30",
+        "2027-10": "2027-10-29",
+        "2027-09": "2027-09-29",
+        "2027-08": "2027-08-31",
+        "2027-07": "2027-07-30",
+        "2027-06": "2027-06-30",
+        "2027-05": "2027-05-31",
+        "2027-04": "2027-04-30",
+        "2027-03": "2027-03-31",
+        "2027-02": "2027-02-26",
+        "2027-01": "2027-01-29",
+        "2026-12": "2026-12-30",
+        "2026-11": "2026-11-30",
+        "2026-10": "2026-10-29",
+        "2026-09": "2026-09-30",
+        "2026-08": "2026-08-31",
+        "2026-07": "2026-07-31",
+        "2026-06": "2026-06-30"
+      },
+      "external": {
+        "2027-12": "2027-12-23",
+        "2027-11": "2027-11-26",
+        "2027-10": "2027-10-25",
+        "2027-09": "2027-09-24",
+        "2027-08": "2027-08-27",
+        "2027-07": "2027-07-27",
+        "2027-06": "2027-06-28",
+        "2027-05": "2027-05-25",
+        "2027-04": "2027-04-26",
+        "2027-03": "2027-03-29",
+        "2027-02": "2027-02-24",
+        "2027-01": "2027-01-25",
+        "2026-12": "2026-12-18",
+        "2026-11": "2026-11-26",
+        "2026-10": "2026-10-26",
+        "2026-09": "2026-09-28",
+        "2026-08": "2026-08-27",
+        "2026-07": "2026-07-28",
+        "2026-06": "2026-06-26"
+      },
+      "ibc": {
+        "2027-02": "2027-02-18",
+        "2027-01": "2027-01-18",
+        "2026-12": "2026-12-11",
+        "2026-11": "2026-11-16",
+        "2026-10": "2026-10-16",
+        "2026-09": "2026-09-16",
+        "2026-08": "2026-08-17",
+        "2026-07": "2026-07-17",
+        "2026-06": "2026-06-17"
+      }
+    },
+    "status": "success",
+    "successes": 78,
+    "failures": 0,
+    "requested_series": 78,
+    "catalog_series": 78
+  },
+  "files": {
+    "analytics.csv": "24486e7564f9dca4799c95daa7d4b0b9961ee6ec41d6659d06c3dc126318b6cc",
+    "latest.csv": "ca7edbd77ba58c15e4a5d5a27983a5e9668ad0ec327d859261b404e184a44662",
+    "quality.csv": "cc081facde16bd098239bc20eca0545cc363f96aa9b073efe508e2714e5a4dfe",
+    "coverage.csv": "9d0249be4b13eb5b5f8d9fe770fad6664cb0265d8e85caaed5fadd1b24fe82a2",
+    "catalog.csv": "18f3cd4c3e5ebcec7f4a79d84e73fc58ee535e4c3ccaa5503062ed33d186cdd6",
+    "catalog.json": "59e4e01079caa8a19b10cfccc639c883b68525502b63a811911be8dd49a19e84",
+    "revision_history.csv": "aa8a9ede7dea157f561a3a6272154e34f8c89f553f0fdc82d296d697bb59dfc0",
+    "revision_history.json": "8b43095b9ca3858b3e8f297039ff0750cd2c1f9aa8273a1edbb89f62a1163d26"
+  },
+  "revision_history_version": 1
+}
