@@ -130,7 +130,7 @@ O aviso “Acima do limite” só aparece no dia seguinte ao limite, após a jan
 
 ## Código e testes
 
-`observatorio/monitoring.py` lê/valida metadados e calcula os estados. `scripts/monitor_update.py` registra início/fim e consulta as execuções. `dashboard/app.py` apresenta os resultados.
+`observatorio/monitoring.py` lê/valida metadados e calcula os estados. `scripts/monitor_update.py` registra início/fim e consulta as execuções. O site apresenta os resultados em **Fontes e qualidade**.
 
 Os testes cobrem o limiar de 36 horas, falhas com base recente, interrupções, execução ausente ou presa, recuperação, preservação do último sucesso, ausência/erro de metadados, omissão de detalhes internos e separação entre defasagem da fonte e falha operacional. A interface é testada mantendo os gráficos disponíveis em caso de falha.
 

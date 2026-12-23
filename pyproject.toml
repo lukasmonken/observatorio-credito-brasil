@@ -20,7 +20,7 @@ ignore_missing_imports = true
 check_untyped_defs = true
 
 [tool.coverage.run]
-source = ["observatorio", "dashboard", "scripts"]
+source = ["observatorio", "scripts"]
 
 [tool.coverage.report]
 show_missing = true

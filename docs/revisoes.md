@@ -54,7 +54,7 @@ A proteção existente contra perda de cobertura continua ativa: retirar um valo
 - `observatorio/revisions.py`: comparação, classificação, persistência e validação do histórico.
 - `scripts/update_data.py`: integração antes da promoção do snapshot diário.
 - `observatorio/snapshot.py`: validação do histórico ao carregar snapshots instrumentados; compatibilidade com snapshots antigos.
-- `dashboard/app.py`: consulta e exportação.
+- `web/src/model.js` e `web/src/app.js`: consulta e exportação no site.
 - `tests/test_revisions.py`: regressões de precisão decimal, zeros, negativos, preenchimentos, séries novas, corrupção, recuperação e publicação atômica.
 
 A CLI local `python -m observatorio collect` mantém seu mecanismo SQL de revisões quando reutiliza o banco. O histórico aqui documentado é o do publicador diário `scripts/update_data.py`; ambos têm escopos distintos.

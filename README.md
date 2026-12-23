@@ -46,18 +46,13 @@ A coleta do catálogo principal usa SQLite temporário e valida todas as séries
 
 Se todas as falhas forem temporárias no SGS, o GitHub Actions pode iniciar até três novas coletas completas. Os intervalos mínimos são de 1, 3 e 6 horas a partir da falha anterior. O processo funciona com o computador desligado. [Regras de recuperação automática](docs/monitoramento.md#recuperação-automática-do-sgs)
 
-O Pages prepara os arquivos públicos a partir da versão validada. O painel local opcional em Streamlit lê os arquivos do snapshot apontado por `data/processed/latest.json`. Em **Fontes e qualidade**, o visitante pode conferir a última tentativa, o último sucesso e as séries com falha. [Hospedagem e testes do site](docs/github-pages.md) · [Monitoramento e recuperação](docs/monitoramento.md) · [Backup do código e dos dados](docs/backup.md) · [Retenção dos snapshots](docs/retencao-snapshots.md)
+O Pages prepara os arquivos públicos a partir da versão validada. Em **Fontes e qualidade**, o visitante pode conferir a última tentativa, o último sucesso e as séries com falha. [Hospedagem e testes do site](docs/github-pages.md) · [Monitoramento e recuperação](docs/monitoramento.md) · [Backup do código e dos dados](docs/backup.md) · [Retenção dos snapshots](docs/retencao-snapshots.md)
 
 ## Executar localmente
 
-Para abrir o painel Streamlit com os dados do repositório, use Python 3.14 na raiz do projeto.
+Para abrir o site no seu computador, siga o [guia de execução local do Pages](docs/github-pages.md#executar-localmente).
 
-```bash
-python -m pip install -r requirements.txt
-streamlit run dashboard/app.py
-```
-
-Para executar a coleta principal em um ambiente preparado para atualização, use os comandos abaixo. Para trabalhar na interface estática, siga o [guia de execução local do Pages](docs/github-pages.md#executar-localmente).
+Para executar a coleta principal, use Python 3.14 na raiz do projeto.
 
 ```bash
 python -m pip install -r requirements-update.txt
@@ -70,7 +65,7 @@ Python, Pandas e NumPy organizam as séries e calculam os indicadores. O pipelin
 
 ```bash
 python -m pip install -r requirements-update.txt -r requirements-dev.txt
-ruff check observatorio dashboard scripts tests
+ruff check observatorio scripts tests
 mypy observatorio scripts/update_data.py scripts/monitor_update.py scripts/monitor_backup.py scripts/monitor_pages.py
 python -m coverage run -m pytest -q
 python -m coverage report

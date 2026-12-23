@@ -1,9 +1,6 @@
 import pandas as pd
-from streamlit.testing.v1 import AppTest
 
-from observatorio.config import ROOT
-from observatorio.revisions import COLUMNS, EVENT_LABELS, latest_changes, read_history
-from observatorio.snapshot import load_snapshot
+from observatorio.revisions import COLUMNS, EVENT_LABELS, latest_changes
 
 
 def history(events):
@@ -49,27 +46,3 @@ def test_latest_unchanged_does_not_reuse_older_changes():
 
 def test_missing_comparison_is_not_reported_as_zero_changes():
     assert latest_changes(history([]), None) is None
-
-
-def test_overview_matches_published_comparison_and_preserves_charts():
-    import json
-
-    _, _, _, manifest = load_snapshot(ROOT)
-    pointer = json.loads((ROOT / "data/processed/latest.json").read_text())
-    events, meta = read_history(ROOT / pointer["path"], manifest)
-    summary = latest_changes(events, meta)
-    app = AppTest.from_file(str(ROOT / "dashboard/app.py"), default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Visão geral").run()
-    assert not app.exception
-    assert any(expander.label == "O que mudou na última atualização" for expander in app.expander)
-    assert len(app.get("plotly_chart")) == 2
-    if summary is not None:
-        metrics = {m.label: m.value for m in app.metric}
-        assert metrics["Valores revisados"] == str(summary["counts"]["revision"])
-        assert metrics["Novas referências"] == str(summary["counts"]["new_observation"])
-        if summary["events"].empty:
-            assert any("Nenhuma mudança nos valores originais" in message.value for message in app.info)
-        else:
-            assert len(app.dataframe[0].value) == summary["series_count"]
-    app.sidebar.radio[0].set_value("Histórico de revisões").run()
-    assert not app.exception

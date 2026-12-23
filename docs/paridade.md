@@ -1,18 +1,18 @@
-# Paridade de cálculos e manutenção das interfaces
+# Paridade de cálculos e manutenção do site
 
-O [GitHub Pages](https://lukasmonken.github.io/observatorio-credito-brasil/) é a interface pública de referência. O [Streamlit local](../dashboard/app.py) é uma opção legada para trabalhar com o snapshot local. Os dois usam o núcleo Python nas análises compartilhadas. As telas, opções de navegação e funcionalidades disponíveis podem diferir.
+O [GitHub Pages](https://lukasmonken.github.io/observatorio-credito-brasil/) é a única interface do projeto. Parte dos cálculos roda no navegador. Os testes refazem esses cálculos em Python e comparam os resultados. O painel local em Streamlit foi aposentado em dezembro de 2026. O código dele continua no histórico do Git e nas cópias de backup anteriores.
 
 ## Cobertura verificada
 
-| Área | Pages | Streamlit local | Verificação |
-| --- | --- | --- | --- |
-| Séries mensais, crédito, inflação, trabalho, atividade e setor externo | Catálogo e arquivos preparados por Python | Leitura local do snapshot | [Testes do painel local](../tests/test_dashboard.py) e [navegação web](../web/tests/navigation.spec.mjs). Cobertura por cenário, sem equivalência visual integral. |
-| Correlações e defasagens | Associação das séries por mês no navegador | Cálculo em Python | Mesmos pares para dois pares de indicadores e defasagens de 0, 6, 12 e 24 meses. Erro absoluto na correlação inferior a 10⁻¹². |
-| Comparação em base 100 | Rebase no navegador | Cálculo em Python | Mesmo mês-base, série e referência, erro absoluto inferior a 10⁻¹⁰ ponto do índice. Lacunas e bases inválidas têm testes próprios. |
-| Revisões | Comparação no navegador | Comparação em Python | Igualdade dos registros após ordenação para as versões selecionadas. |
-| Meta Selic na Visão geral | Última pesquisa Focus, quando posterior ao mês da série 432 | Fechamento mensal | Valor e data recalculados em Python a partir do arquivo do Focus e comparados com o cartão. |
-| [Focus](juro-real-focus.md) | Cálculo em Python, visualização e CSV no navegador | Sem painel correspondente | Todas as pesquisas com cálculo decimal independente, [testes do modelo](../web/tests/model.test.mjs) e [testes de navegador](../web/tests/focus.spec.mjs). |
-| Tesouro, instituições, imóveis, comércio por produto e detalhamento de modalidades | Funcionalidades web | Sem obrigação de duplicar novas telas | [Testes específicos do navegador](../web/tests/), com conferência das fontes, unidades ou downloads conforme o módulo. |
+| Área | No site | Verificação |
+| --- | --- | --- |
+| Séries mensais, crédito, inflação, trabalho, atividade e setor externo | Catálogo e arquivos preparados por Python | [Testes do modelo](../web/tests/model.test.mjs) e [navegação web](../web/tests/navigation.spec.mjs). |
+| Correlações e defasagens | Associação das séries por mês no navegador | Mesmos pares em Python para dois pares de indicadores e defasagens de 0, 6, 12 e 24 meses. Erro absoluto na correlação inferior a 10⁻¹². |
+| Comparação em base 100 | Rebase no navegador | Mesmo mês-base, série e referência em Python, erro absoluto inferior a 10⁻¹⁰ ponto do índice. Lacunas e bases inválidas têm testes próprios. |
+| Revisões | Comparação no navegador | Igualdade com os registros comparados em Python, após ordenação, para as versões selecionadas. |
+| Meta Selic na Visão geral | Última pesquisa Focus, quando posterior ao mês da série 432 | Valor e data recalculados em Python a partir do arquivo do Focus e comparados com o cartão. |
+| [Focus](juro-real-focus.md) | Cálculo em Python, visualização e CSV no navegador | Todas as pesquisas com cálculo decimal independente, [testes do modelo](../web/tests/model.test.mjs) e [testes de navegador](../web/tests/focus.spec.mjs). |
+| Tesouro, instituições, imóveis, comércio por produto e detalhamento de modalidades | Telas e arquivos do site | [Testes específicos do navegador](../web/tests/), com conferência das fontes, unidades ou downloads conforme o módulo. |
 
 ## Referência independente do Focus
 
@@ -29,7 +29,7 @@ Datas, medianas, agenda, estimativas e dias úteis exigem igualdade exata. O CSV
 Com as dependências do [ambiente web](github-pages.md#executar-localmente) instaladas, execute os comandos na raiz do projeto.
 
 ```bash
-python -m pytest tests/test_focus.py tests/test_focus_client.py tests/test_dashboard.py
+python -m pytest tests/test_focus.py tests/test_focus_client.py
 python scripts/build_pages_data.py
 python web/tests/parity.py
 cd web
@@ -40,7 +40,5 @@ npm run test:browser
 
 A geração do pacote precede os testes. Use as mesmas entradas e o mesmo commit para comparar os resultados locais aos do GitHub. O teste de paridade roda nas rotinas de [Pages](../.github/workflows/pages.yml) e [backup](../.github/workflows/backup-data.yml).
 
-1. Desenvolva novos recursos públicos no Pages. Preserve no Streamlit a leitura local, a segurança, os cálculos compartilhados e as correções de regressões.
-2. Ao mudar uma fórmula compartilhada, atualize a documentação e os casos independentes de teste. Confira unidade, mês de referência, lacunas, filtros e CSV antes de publicar. Uma falha pede investigação da entrada, calendário ou fórmula antes de alterar tolerâncias.
-3. Se uma atividade local precisar migrar para o Pages, registre o fluxo usado e valide o mesmo resultado no site com o mesmo snapshot. Inclua casos com dados ausentes, exportação e eventual necessidade de operação sem rede.
-4. Qualquer retirada futura do legado exige inventário de usos locais, substituição validada, procedimento de retorno e decisão explícita. Esta revisão mantém o código e a configuração de hospedagem existentes.
+1. Ao mudar uma fórmula compartilhada, atualize a documentação e os casos independentes de teste. Confira unidade, mês de referência, lacunas, filtros e CSV antes de publicar.
+2. Uma falha pede investigação da entrada, calendário ou fórmula antes de alterar tolerâncias.

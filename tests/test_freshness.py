@@ -5,7 +5,6 @@ import pytest
 
 from observatorio.config import catalog
 from observatorio.freshness import release_window
-from observatorio.monitoring import source_freshness
 from observatorio.quality import validate_monthly
 
 SPECS = {s["code"]: s for s in catalog()}
@@ -31,20 +30,17 @@ AGENDA = {
         (22099, "2026-07-01", 75, "2027-04-08"),
     ],
 )
-def test_collection_and_dashboard_agree(code, ref, age, deadline):
+def test_deadline_age_and_collection_warning_agree(code, ref, age, deadline):
     spec = SPECS[code]
     values = pd.Series([0.0, None], index=pd.date_range(ref, periods=2, freq="MS"))
-    frame = pd.DataFrame(
-        {"code": code, "date": values.index, "original": values.values}
-    )
+    window = release_window(values.index[0], spec, AGENDA)
     limit = date.fromisoformat(deadline)
     for today in (date(2026, 12, 14), limit, limit + timedelta(days=1)):
-        (row,) = source_freshness(frame, [spec], today, AGENDA)
-        assert row["Data limite"] == limit.strftime("%d/%m/%Y")
+        assert window.deadline == limit
         if today == date(2026, 12, 14):
-            assert row["Dias desde o fechamento"] == age
+            assert window.age(today) == age
         late = today > limit
-        assert (row["Situação"] == "Acima do limite") == late
+        assert (window.status(today) == "Acima do limite") == late
         checks = validate_monthly(values, spec, today, AGENDA)
         assert (
             any(name == "freshness" and level == "warning" for name, level, _ in checks)

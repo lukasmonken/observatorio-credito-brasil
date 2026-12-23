@@ -73,7 +73,7 @@ jobs:
           expected=$(cut -d ' ' -f 1 "$RUNNER_TEMP/backup/SHA256SUMS")
           python scripts/restore_backup.py "$RUNNER_TEMP/recovery-download/credito-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.zip" \
             --destination "$RUNNER_TEMP/recovered" --sha256 "$expected" --expected-commit "$(git rev-parse HEAD)" \
-            --check-dashboard --report "$RUNNER_TEMP/recovery-report/result.json"
+            --report "$RUNNER_TEMP/recovery-report/result.json"
       - name: Reconstruir e testar o Pages usando apenas a cópia restaurada
         run: |
           cd "$RUNNER_TEMP/recovered"

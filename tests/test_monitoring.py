@@ -8,10 +8,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from observatorio.freshness import release_window
 from observatorio.monitoring import (
     collection_health,
     read_status,
-    source_freshness,
     write_status,
 )
 
@@ -120,28 +120,12 @@ def test_bad_operational_metadata(tmp_path, content):
 
 
 def test_source_delay_is_separate_from_collection_failure():
-    df = pd.DataFrame(
-        {
-            "code": [1, 2],
-            "date": pd.to_datetime(["2026-06-01", "2026-09-01"]),
-            "original": [1.0, 2.0],
-        }
-    )
-    specs = [
-        {"code": code, "name": str(code), "max_lag_days": 90} for code in (1, 2, 3)
-    ]
-    rows = source_freshness(df, specs, NOW.date())
-    assert [r["Situação"] for r in rows] == [
-        "Acima do limite",
-        "Dentro do limite",
-        "Sem dados",
-    ]
-    assert (
-        collection_health(
-            {"status": "success", "last_success_at": NOW.isoformat()}, {}, NOW
-        )[0]
-        == "ok"
-    )
+    spec = {"code": 1, "name": "1", "max_lag_days": 90}
+    for month, expected in (("2026-06-01", "Acima do limite"), ("2026-09-01", "Dentro do limite")):
+        window = release_window(pd.Timestamp(month), spec, None)
+        assert window.status(NOW.date()) == expected
+    state = {"status": "success", "last_success_at": NOW.isoformat()}
+    assert collection_health(state, {}, NOW)[0] == "ok"
 
 
 @pytest.mark.parametrize(

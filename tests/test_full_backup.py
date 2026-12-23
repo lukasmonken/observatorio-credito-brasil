@@ -8,7 +8,7 @@ from zipfile import ZipFile
 import pytest
 
 from scripts.backup_data import create_backup
-from scripts.backup_format import INDEX, OTHER_SOURCE, POINTER, verify_index
+from scripts.backup_format import INDEX, OTHER_SOURCE, POINTER, RETIRED, verify_index
 from scripts.backup_validation import EXTRA_FILES
 from scripts.restore_backup import restore_backup
 
@@ -79,3 +79,22 @@ def test_no_downgrade_to_snapshot(backup, tmp_path):
     with pytest.raises(ValueError, match="backup completo"):
         restore_backup(legacy, tmp_path / "site", hashlib.sha256(legacy.read_bytes()).hexdigest(),
                        expected_commit=index["commit"])
+
+
+def test_old_copies_with_retired_dashboard_remain_restorable(backup, tmp_path):
+    path, _, index, pointer = backup
+    old = tmp_path / "antigo.zip"
+    retired = {name: b"antigo" for name in RETIRED}
+    hashes = {**index["sha256"], **{n: hashlib.sha256(c).hexdigest() for n, c in retired.items()}}
+    with ZipFile(path) as original, ZipFile(old, "w") as output:
+        for name in original.namelist():
+            if name != INDEX:
+                output.writestr(name, original.read(name))
+        for name, content in retired.items():
+            output.writestr(name, content)
+        output.writestr(INDEX, json.dumps({**index, "sha256": hashes}))
+    assert not RETIRED & set(index["sha256"])
+    result = restore_backup(old, tmp_path / "site", hashlib.sha256(old.read_bytes()).hexdigest(),
+                            expected_commit=index["commit"])
+    assert result["snapshot_id"] == pointer["snapshot_id"]
+    assert (tmp_path / "site/dashboard/app.py").read_bytes() == b"antigo"
