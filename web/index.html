@@ -2,6 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="{{CSP}}" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230b1f3f' d='M0 0h32v32H0z'/%3E%3Ccircle cx='16' cy='13.5' r='7' fill='none' stroke='%23fff' stroke-width='3.6'/%3E%3Cpath fill='%23fff' d='M7 24.5h18v2.6H7z'/%3E%3C/svg%3E" />
     <meta name="theme-color" content="#0b1f3f" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -27,7 +28,8 @@
     <title>Observatório Econômico do Brasil</title>
     <script>if (/^#(?!overview|panorama|content)[a-z]/.test(location.hash)) document.documentElement.classList.add("other-page");</script>
     <link rel="stylesheet" href="{{CSS}}" />
-    <script type="module" src="{{JS}}" onerror="document.documentElement.classList.remove('other-page')"></script>
+    <script type="module" src="{{JS}}"></script>
+    <script>document.currentScript.previousElementSibling.onerror = () => document.documentElement.classList.remove("other-page");</script>
   </head>
   <body>
     <a class="skip" href="#content">Ir para os dados</a>

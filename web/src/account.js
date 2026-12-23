@@ -1,12 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import { accountServer } from "./account-server.js";
 import { readShare, shareHash } from "./share.js";
 import { favoriteName, favoriteReading } from "./favorites.js";
 import "./favorites.css";
 
-const url = "https://xwrvehswojckzcjlccjc.supabase.co";
 // Apenas a chave publicável. O servidor verifica a sessão e a propriedade de cada linha.
 const publishable = "sb_publishable_Loga4euKkgipFX1VmDsSOg_m3N4h0kU";
-const client = createClient(url, publishable, {
+const client = createClient(accountServer, publishable, {
   auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: true },
 });
 const empty = () => ({ version: 0, theme: "auto", csv_profile: "excel", favorites: [], analyses: [] });
