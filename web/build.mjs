@@ -1,5 +1,6 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
+import { accountServer } from "./src/account-server.js";
 import { overviewRows, panoramaValue } from "./src/panorama.js";
 import { readFile, writeFile, mkdir, rm, copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -113,7 +114,22 @@ const html = (await readFile(path.join(root, "index.html"), "utf8"))
   .replace("{{DATE}}", escapeHtml(date))
   .replace("{{CARDS}}", () => cards)
   .replace("{{DETAILS}}", () => details);
-await writeFile(path.join(dist, "index.html"), html);
+// O navegador só executa os scripts do próprio site e os trechos do index.html identificados pelo hash.
+// Plotly e gráficos aplicam estilos na página, por isso style-src aceita estilos embutidos.
+const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  .map(([, code]) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`);
+if (/\son[a-z]+=/i.test(html)) throw new Error("O index.html não pode usar eventos embutidos. A política de segurança os bloqueia.");
+const policy = [
+  "default-src 'none'",
+  `script-src 'self' ${inline.join(" ")}`,
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data: blob:",
+  `connect-src 'self' ${accountServer}`,
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+await writeFile(path.join(dist, "index.html"), html.replace("{{CSP}}", () => policy));
 await copyFile(path.join(root, "panorama.png"), path.join(dist, "panorama.png"));
 await writeFile(path.join(dist, config.data), source);
 await writeFile(path.join(dist, institutions.file), ifdata);
