@@ -2,6 +2,8 @@ import "./ifdata.css";
 import { colors, finite, monthDate, monthNumber } from "./model.js";
 
 const kinds = { group: "Conglomerados prudenciais", independent: "Instituições independentes" };
+// O filtro usa o nome curto para caber no celular. As notas do gráfico trazem o nome completo.
+const kindOptions = { group: "Conglomerados", independent: "Independentes" };
 const rates = {
   basel: "Índice de Basileia",
   cet1: "Índice de Capital Principal",
@@ -23,8 +25,14 @@ const methodology = "https://www.bcb.gov.br/conteudo/dadosabertos/BCBDesig/IFDat
 const quarter = date => Number(date.slice(5, 7)) / 3 + "º tri/" + date.slice(0, 4);
 const unit = key => Object.hasOwn(rates, key) ? "%" : "R$ milhões";
 const scaled = (key, value) => !finite(value) ? null : unit(key) === "%" ? value : value / 1e6;
-const identity = row => row.name + " · " + row.code;
+// O tipo de consolidação já aparece no filtro. Repetir o sufixo quebra as linhas no celular.
+// O CSV e o histórico em tabela mantêm o nome oficial completo.
+const shortName = row => row.kind === "group" ? row.name.replace(/ - PRUDENCIAL$/, "") : row.name;
+const titles = rows => new Set(rows.map(shortName)).size === rows.length
+  ? rows.map(shortName) : rows.map(row => shortName(row) + " · " + row.code);
 const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+const narrow = matchMedia("(max-width: 700px)");
 
 // Digitar filtra a lista localmente. Só uma opção confirmada altera a análise e o link.
 function entitySearch({ el, state, render }, key, label, choices, selected) {
@@ -32,13 +40,13 @@ function entitySearch({ el, state, render }, key, label, choices, selected) {
   const input = el("input", {
     id: key, type: "search", role: "combobox", autocomplete: "off", spellcheck: "false",
     "aria-expanded": "false", "aria-autocomplete": "list", "aria-controls": list.id,
-    "data-code": selected?.code || "", value: selected ? identity(selected) : "",
+    "data-code": selected?.code || "", value: selected ? shortName(selected) + " · " + selected.code : "",
     placeholder: "Buscar por nome ou código",
   });
   const status = el("div", { class: "visually-hidden", role: "status" });
   const aliases = { C0080329: "Banco do Brasil", C0080738: "CEF" };
-  const entries = choices.map(row => ({ code: row.code, text: identity(row),
-    search: normalize(identity(row) + " " + (aliases[row.code] || "")) }));
+  const entries = choices.map(row => ({ code: row.code, text: shortName(row) + " · " + row.code,
+    search: normalize(row.name + " · " + row.code + " " + (aliases[row.code] || "")) }));
   if (key === "ifdata-compare") entries.unshift({ code: "", text: "Sem comparação", search: "sem comparacao" });
   let matches = [], active = -1;
   function close() {
@@ -75,6 +83,8 @@ function entitySearch({ el, state, render }, key, label, choices, selected) {
     status.textContent = matches.length ? matches.length + " opções" : "Nenhuma instituição encontrada.";
     input.setAttribute("aria-expanded", "true");
     list.hidden = false;
+    // No celular o teclado cobre metade da tela. O campo sobe para a lista caber.
+    if (narrow.matches) input.parentElement.scrollIntoView({ block: "start" });
     highlight(matches.length && term ? 0 : matches.findIndex(item => item.code === input.dataset.code));
   }
   input.addEventListener("focus", () => input.select());
@@ -136,18 +146,19 @@ function csvButton(data, histories, { download }) {
 function figures(selected, ui) {
   const { el, number } = ui;
   const [first, other] = selected;
+  const names = titles(selected);
   const percent = value => finite(value) ? number(value) + "%" : "Indisponível";
   const cards = el("div", { class: "kpis overview-kpis ifdata-cards" });
   for (const [key, label] of Object.entries(rates)) {
     cards.append(el("article", { class: "kpi" }, el("h3", { class: "label" }, label),
       el("div", { class: "value" }, percent(first[key])),
-      other ? el("small", {}, other.name + " · " + percent(other[key])) : null));
+      other ? el("small", {}, names[1] + " · " + percent(other[key])) : null));
   }
   const items = first.date < "2025-03-01" ? capital :
     { ...capital, ...balances, profit: "Lucro líquido · " + profitPeriod(first.date) };
   const table = el("table", {},
     el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "R$ milhões"),
-      selected.map(row => el("th", { scope: "col", class: "numeric" }, identity(row))))),
+      names.map(name => el("th", { scope: "col", class: "numeric" }, name)))),
     el("tbody", {}, Object.entries(items).map(([key, label]) =>
       el("tr", {}, el("th", { scope: "row" }, label), selected.map(row =>
         el("td", { class: "numeric" }, number(scaled(key, row[key]))))))));
@@ -160,7 +171,7 @@ function figures(selected, ui) {
 
 function timeline(main, data, selected, ui) {
   const { el, state, select, number, note, message, charts, details, table } = ui;
-  const first = selected[0];
+  const first = selected[0], names = titles(selected);
   const options = first.date < "2025-03-01" ? { ...rates, ...capital } : metrics;
   const toolbar = el("div", { class: "history-toolbar" }, el("h3", {}, "Histórico trimestral"),
     select("ifdata-metric", "Indicador do histórico", Object.entries(options), "basel").querySelector("select"));
@@ -170,7 +181,7 @@ function timeline(main, data, selected, ui) {
   const chartRows = histories.map(history => Object.hasOwn(balances, key)
     ? history.filter(row => row.date >= "2025-03-01") : history);
   const series = chartRows.map((history, i) => ({
-    name: identity(selected[i]), color: colors[i], unit: unit(key), metric: key,
+    name: names[i], color: colors[i], unit: unit(key), metric: key,
     rows: history.map(r => ({ date: r.date, reference_period: quarter(r.date), [key]: scaled(key, r[key]) })),
   }));
   const start = chartRows.map(h => h[0].date).sort()[0];
@@ -221,7 +232,7 @@ export function renderIfdata(main, data, ui) {
   const filters = el("div", { class: "ifdata-filters" },
     select("ifdata-date", "Data-base", dates.map(d => [d, quarter(d)]), latest));
   const current = data.rows.filter(r => r.date === state["ifdata-date"]);
-  const types = Object.entries(kinds).filter(([kind]) => current.some(r => r.kind === kind));
+  const types = Object.entries(kindOptions).filter(([kind]) => current.some(r => r.kind === kind));
   filters.append(select("ifdata-kind", "Tipo de consolidação", types, "group"));
   const kind = state["ifdata-kind"];
   const choices = current.filter(row => row.kind === kind).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
@@ -243,7 +254,7 @@ export function renderIfdata(main, data, ui) {
   if (today > deadline.toISOString().slice(0, 10))
     main.append(message("O prazo de divulgação do próximo trimestre já passou. Última data-base disponível no painel: " + quarter(latest) + ".", "alert"));
   main.append(el("div", { class: "summary-range ifdata-summary" },
-    el("strong", {}, first.name),
+    el("strong", {}, titles(selected)[0]),
     el("small", {}, source + " · " + quarter(first.date))),
     ...figures(selected, ui));
   timeline(main, data, selected, ui);

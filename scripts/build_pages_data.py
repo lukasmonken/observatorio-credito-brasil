@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import hashlib
+from itertools import groupby
 import json
 from pathlib import Path
 import sys
@@ -64,6 +65,19 @@ def split_last_comparison(events, meta):
     comparisons = meta["comparisons"] if meta else []
     last = comparisons[-1]["snapshot_id"] if comparisons else None
     return [event for event in events if event["snapshot_id"] == last]
+
+
+def pack_ifdata(dataset):
+    """Publica uma lista por coluna, com cada entidade em sequência. Nenhum valor é arredondado."""
+    columns = dataset["columns"]
+    keys = [columns.index(name) for name in ("code", "kind", "date")]
+    rows = sorted(dataset["rows"], key=lambda row: [row[i] for i in keys])
+    values = [[row[i] for row in rows] for i in range(len(columns))]
+    for name in ("code", "name", "kind", "caveat"):
+        i = columns.index(name)
+        values[i] = [[value, len(list(group))] for value, group in groupby(values[i])]
+    header = {key: dataset[key] for key in ("source_url", "collected_at", "rows_sha256")}
+    return {"schema_version": 2, **header, "columns": columns, "count": len(rows), "values": values}
 
 
 def partition_inflation(output, dataset):
@@ -138,7 +152,7 @@ def build_data(root, output):
     })
     if (root / IFDATA_FILE).exists():
         institutions = load_ifdata(root)
-        payload["ifdata_file"] = dict(write_dataset(output, "ifdata", institutions), collected_at=institutions["collected_at"])
+        payload["ifdata_file"] = dict(write_dataset(output, "ifdata", pack_ifdata(institutions)), collected_at=institutions["collected_at"])
     payload["extensions"] = {}
     if (root / "data/extensions").exists():
         for key, loader in LOADERS.items():

@@ -10,7 +10,7 @@ O GitHub Pages abre o painel na **Visão geral**. Python continua responsável p
 4. `web/build.mjs` confere o SHA-256 do JSON e grava no HTML os cartões da Visão geral, suas referências, fontes e a data da coleta. O resumo usa as mesmas funções de cálculo e formatação do painel interativo. Sem JavaScript, é possível ler os cartões, abrir **Detalhes técnicos** e baixar o JSON. Gráficos e Excel são carregados sob demanda. Não há consulta ao Bacen quando alguém abre ou filtra a página.
 5. O deploy depende de testes de cálculo e navegador. Uma falha no build mantém a publicação anterior.
 
-O navegador baixa a base trimestral do [IFData](ifdata.md) apenas ao abrir **Instituições financeiras** (`#ifdata`) e verifica seu SHA-256. O arquivo tem data de coleta própria e fica fora das contagens de séries e observações do catálogo principal.
+O navegador baixa a base trimestral do [IFData](ifdata.md) apenas ao abrir **Instituições financeiras** (`#ifdata`) e verifica seu SHA-256. `scripts/build_pages_data.py` publica esse arquivo por colunas, com cerca de 2 MB transferidos, e `web/src/ifdata-format.js` o converte de volta em linhas. Os valores são idênticos aos de `data/ifdata/ifdata.json`. O arquivo tem data de coleta própria e fica fora das contagens de séries e observações do catálogo principal.
 
 Os links com filtros usam o fragmento da URL (`#`). Os links antigos para `#panorama` abrem a Visão geral (`#overview`) e preservam o indicador selecionado. Todos os links usam a prévia pública do Observatório, com a data da coleta na descrição e uma imagem institucional sem valores. A imagem publicada em `web/panorama.png` é uma captura de `web/share-card.html` em 1200 × 630 pixels.
 

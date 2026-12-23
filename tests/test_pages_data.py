@@ -80,7 +80,19 @@ def test_ifdata_is_checked_and_loaded_separately(source):
     assert "rows" not in config["ifdata"]
     raw = (output / config["ifdata"]["file"]).read_bytes()
     assert hashlib.sha256(raw).hexdigest() == config["ifdata"]["sha256"]
-    assert json.loads(raw) == json.loads((source / TARGET).read_bytes())
+    published, original = json.loads(raw), json.loads((source / TARGET).read_bytes())
+    assert len(raw) < (source / TARGET).stat().st_size * .6
+    lists = []
+    for name, values in zip(published["columns"], published["values"], strict=True):
+        if name in ("code", "name", "kind", "caveat"):
+            values = [value for value, times in values for _ in range(times)]
+        lists.append(values)
+    # Mesmas linhas e mesmos valores da base validada, sem arredondamento.
+    rows = [list(row) for row in zip(*lists, strict=True)]
+    assert published["count"] == len(rows) and published["columns"] == original["columns"]
+    assert sorted(rows, key=lambda r: r[:2]) == sorted(original["rows"], key=lambda r: r[:2])
+    for key in ("source_url", "collected_at", "rows_sha256"):
+        assert published[key] == original[key]
 
 
 def test_public_parquet_matches_json(source):
