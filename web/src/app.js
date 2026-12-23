@@ -6,6 +6,7 @@ import { renderConcessions } from "./concessions.js";
 import { renderRelations } from "./relations.js";
 import { renderFocus, renderFocusActual, focusSource } from "./focus.js";
 import { renderPeriods } from "./periods.js";
+import { nextReleases } from "./releases.js";
 import { renderMoney, supportsMoney } from "./money.js";
 import { historyPanel } from "./history-context.js";
 import { accountingChange, coversAccountingChange, cycleSource, recessions } from "./credit-context.js";
@@ -100,7 +101,7 @@ function pageHash(page, changes = {}) {
   return shareHash(page, Object.fromEntries(Object.entries({ ...state, ...changes })
     .filter(([key, value]) => defaults[key] === undefined || value !== defaults[key])));
 }
-let loadFailed = false, data, byCode, series, dates, signature, chartsPromise, qualityDate;
+let loadFailed = false, data, byCode, series, dates, signature, chartsPromise, qualityDate, releasesDate;
 const month = (value) =>
   value ? value.slice(5, 7) + "/" + value.slice(0, 4) : "—";
 const localTime = (value) =>
@@ -734,6 +735,23 @@ function overviewChart(parent, code, metricName, title, column) {
   box.dataset.series = code;
 }
 
+function upcomingReleases() {
+  const today = brDate(new Date());
+  releasesDate = today;
+  const items = nextReleases(data, today);
+  if (!items.length) return null;
+  const day = date => date === today ? "hoje" : date.slice(8) + "/" + date.slice(5, 7);
+  const panel = details("Próximas divulgações",
+    el("ul", { class: "release-list" }, items.map(item => el("li", {},
+      el("time", { datetime: item.date }, item.date === today ? "Hoje" : item.date.split("-").reverse().join("/")),
+      el("div", {},
+        el("a", { href: shareHash(item.page, {}) }, item.name),
+        el("p", {}, item.text + (item.reference ? " · dados de " + month(item.reference) : "")))))),
+    note("Agenda do Banco Central, sujeita a mudanças. O mês do dado segue o intervalo usual entre a referência e a divulgação. O site incorpora os números na coleta diária, prevista para as 19h17 de Brasília."));
+  panel.className = "overview-releases";
+  panel.querySelector("summary").append(" ", el("span", { class: "change-count" }, items[0].name + " · " + day(items[0].date)));
+  return panel;
+}
 function overview() {
   const rows = overviewRows(data.rows, data.catalog, data.focus);
   main.append(el("div", { class: "kpis overview-kpis" }, rows.map(row => indicatorCard(row))));
@@ -779,7 +797,7 @@ function overview() {
     );
   }
   const updates = el("section", { class: "overview-updates", "aria-label": "Última atualização" }, box);
-  updates.append(technicalDetails(rows));
+  updates.append(...[upcomingReleases(), technicalDetails(rows)].filter(Boolean));
   main.append(updates);
   indicatorHistory(rows);
   const grid = el("div", { class: "grid2" });
@@ -2339,7 +2357,8 @@ load()
     );
   });
 setInterval(() => {
-  if (data && currentPage() === "quality" && qualityDate !== brDate(new Date())) render();
+  const shown = { quality: qualityDate, overview: releasesDate }[currentPage()];
+  if (data && shown && shown !== brDate(new Date())) render();
   else updateHealth();
 }, 60000);
 setInterval(async () => {

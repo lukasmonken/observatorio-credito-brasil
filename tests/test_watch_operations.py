@@ -195,7 +195,8 @@ def test_each_workflow_limit(name):
 def test_limits_are_the_agreed_ones():
     hours = {name: item.hours for name, item in watch.WORKFLOWS.items()}
     assert hours.pop("monitor-pages.yml") == 36
-    assert {hours.pop(n) for n in ("update-focus.yml", "update-treasury.yml", "update-extensions.yml")} == {120}
+    assert {hours.pop(n) for n in ("update-focus.yml", "update-treasury.yml", "update-extensions.yml",
+                                     "update-dependencies.yml")} == {120}
     assert hours.pop("update-ifdata.yml") == 240
     assert set(hours.values()) == {72} and len(hours) == 8
 

@@ -9,6 +9,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 ## Onde encontrar as novas análises
 
 - Nas páginas com escolha de período, os atalhos **1 ano**, **5 anos**, **10 anos** e **Tudo** ajustam o início e o fim de uma vez. [Como os atalhos contam os meses](docs/github-pages.md#atalhos-de-período)
+- **Próximas divulgações**, na Visão geral, mostra a próxima data de crédito, contas públicas, setor externo, IBC-Br e Copom. [De onde vêm as datas](docs/github-pages.md#próximas-divulgações)
 - [Contexto histórico](docs/analises.md) aparece junto ao gráfico da Visão geral e no Explorador. Abra o resumo para comparar o valor final com a média, os extremos e o percentil da janela escolhida.
 - **Comparações** reúne [Base 100](https://lukasmonken.github.io/observatorio-credito-brasil/#comparison), [Nominal e real](docs/analises.md#nominal-e-real) para crédito e Governo Central e [Governos e períodos](docs/periodos.md) para comparar 12 indicadores.
 - **Juros e crédito → [Focus × realizado](https://lukasmonken.github.io/observatorio-credito-brasil/#credit?v=1&credit-view=focus-actual)** compara projeções e resultados de IPCA e Selic com horizontes de 1, 3, 6 e 12 meses. [Cálculos e limites](docs/juro-real-focus.md)
@@ -46,6 +47,8 @@ O GitHub Actions agenda **Atualizar dados do Bacen** para 19h17 e **Atualizar in
 A coleta do catálogo principal usa SQLite temporário e valida todas as séries esperadas e sua cobertura antes de promover uma nova versão. As tabelas detalhadas de inflação do IBGE e os fluxos do Tesouro Nacional têm coletas próprias. O GitHub Actions agenda **Atualizar contas do Governo Central** de segunda a sexta às 17h37 de Brasília. O aplicativo do Observatório abre uma proposta de atualização e a integra à `main` após os testes obrigatórios. Uma falha na coleta principal preserva a última base válida e gera um diagnóstico.
 
 Se todas as falhas forem temporárias no SGS, o GitHub Actions pode iniciar até três novas coletas completas. Os intervalos mínimos são de 1, 3 e 6 horas a partir da falha anterior. O processo funciona com o computador desligado. [Regras de recuperação automática](docs/monitoramento.md#recuperação-automática-do-sgs)
+
+As atualizações menores das bibliotecas também entram sozinhas depois de passar em todos os testes. [Critérios](docs/monitoramento.md#atualizações-de-dependências)
 
 O Pages prepara os arquivos públicos a partir da versão validada. Em **Fontes e qualidade**, o visitante pode conferir a última tentativa, o último sucesso e as séries com falha. [Hospedagem e testes do site](docs/github-pages.md) · [Monitoramento e recuperação](docs/monitoramento.md) · [Backup do código e dos dados](docs/backup.md) · [Retenção dos snapshots](docs/retencao-snapshots.md)
 

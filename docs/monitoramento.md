@@ -17,6 +17,20 @@ O site se atualiza sozinho. O fluxo **Vigiar e recuperar a operação** confere 
 
 Durante uma falha, o site continua no ar com os últimos dados válidos.
 
+### Atualizações de dependências
+
+De segunda a sexta, às 6h43 de Brasília, o fluxo **Integrar atualizações de dependências** procura propostas do Dependabot e integra no máximo uma por execução. A proposta precisa cumprir todas as condições:
+
+- foi criada pelo Dependabot, com assinatura válida e sem alterações de outra autoria;
+- passou nos testes da aplicação e do site;
+- muda só números de versão nos arquivos de requisitos do Python ou em `package.json` e `package-lock.json`;
+- mantém o primeiro número da versão. De 1.2 para 1.3 entra; de 1.9 para 2.0, não. Pacotes na série 0.x também entram quando muda o segundo número, porque os testes cobrem essas ferramentas;
+- no npm, vem do registro oficial, com código de integridade, e não traz um novo script de instalação.
+
+A rotina aplica a mudança sobre a `main` atual, abre outra proposta, repete todos os testes e só então integra. Se um teste falhar, nada muda no site. O Dependabot só propõe versões publicadas há pelo menos sete dias.
+
+Continuam manuais as versões que mudam o primeiro número e as atualizações do GitHub Actions, que alteram rotinas com acesso a credenciais. Para suspender a integração automática, abra o fluxo em Actions e use **Disable workflow**. O vigia avisará que a rotina está desativada.
+
 ### Quando chega aviso
 
 O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e atribuída ao dono do repositório. Ela diz o que parou, desde quando, o que o visitante vê e se é preciso agir. O texto só muda quando a lista de problemas muda, e um problema novo gera também um comentário, para que o GitHub notifique. Quando tudo volta ao normal, o vigia comenta e fecha a issue.
@@ -25,7 +39,7 @@ O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e 
 | --- | --- |
 | Conferência do site publicado sem sucesso | 36 horas |
 | Banco Central, inflação, desocupação regional, publicação, backup ou demais conferências sem sucesso | 72 horas |
-| Focus, Tesouro, crédito livre, imóveis e comércio exterior sem sucesso | 120 horas |
+| Focus, Tesouro, crédito livre, imóveis, comércio exterior ou integração de dependências sem sucesso | 120 horas |
 | IFData sem sucesso | 240 horas |
 | Rotina desativada ou removida | Imediato |
 | Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |

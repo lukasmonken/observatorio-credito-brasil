@@ -125,7 +125,7 @@ A documentação distingue suporte técnico, testes e uso em produção. Power B
 
 ## Dependências das automações
 
-As referências diretas a GitHub Actions nos workflows apontam para commits completos dos repositórios oficiais. O comentário ao lado identifica a versão usada na revisão. O Dependabot verifica semanalmente GitHub Actions, os requisitos Python da raiz e o npm de `web/`. As propostas passam pelas verificações da branch principal.
+As referências diretas a GitHub Actions nos workflows apontam para commits completos dos repositórios oficiais. O comentário ao lado identifica a versão usada na revisão. O Dependabot verifica todo mês GitHub Actions, os requisitos Python da raiz e o npm de `web/`. As propostas passam pelas verificações da branch principal. As versões menores do Python e do npm são [integradas automaticamente](monitoramento.md#atualizações-de-dependências).
 
 As rotinas de inflação e de monitoramento do site instalam `requirements-http.txt` com `--require-hashes --only-binary=:all:`. O arquivo cobre Requests e suas dependências transitivas com wheels universais. O teste de CI baixa e verifica o conjunto numa pasta temporária. Ao atualizar uma versão, confira a lista de dependências e o SHA-256 do wheel publicado no PyPI.
 

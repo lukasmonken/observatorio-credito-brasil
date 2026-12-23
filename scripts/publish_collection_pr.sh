@@ -1,19 +1,32 @@
 #!/usr/bin/env bash
 # Called on main after staging the output of one collector.
 set -euo pipefail
+origin='Coleta automática'
+closing='A publicação desta coleta não foi concluída. Uma nova coleta abrirá outra proposta.'
 case "$1" in
-  bacen) scope='data/processed/'; title='Atualizar dados do Banco Central' ;;
-  ibge) scope='data/inflation/'; title='Atualizar inflação do IBGE' ;;
-  regional) scope='data/regional/'; title='Atualizar desocupação regional do IBGE' ;;
-  treasury) scope='data/treasury/'; title='Atualizar contas do Governo Central pelo Tesouro Nacional' ;;
-  focus) scope='data/focus/'; title='Atualizar expectativas do Focus para juro real ex-ante' ;;
-  extensions) scope='data/extensions/'; title='Atualizar crédito, imóveis e comércio exterior' ;;
-  ifdata) scope='data/ifdata/'; title='Atualizar indicadores de capital das instituições financeiras pelo IFData' ;;
+  bacen) scope=('data/processed/'); title='Atualizar dados do Banco Central' ;;
+  ibge) scope=('data/inflation/'); title='Atualizar inflação do IBGE' ;;
+  regional) scope=('data/regional/'); title='Atualizar desocupação regional do IBGE' ;;
+  treasury) scope=('data/treasury/'); title='Atualizar contas do Governo Central pelo Tesouro Nacional' ;;
+  focus) scope=('data/focus/'); title='Atualizar expectativas do Focus para juro real ex-ante' ;;
+  extensions) scope=('data/extensions/'); title='Atualizar crédito, imóveis e comércio exterior' ;;
+  ifdata) scope=('data/ifdata/'); title='Atualizar indicadores de capital das instituições financeiras pelo IFData' ;;
+  # O conteúdo foi conferido por merge_dependencies.py. O título vem do segundo argumento.
+  dependencies)
+    scope=(requirements{,-dev,-http,-treasury,-update}.txt web/package.json web/package-lock.json)
+    title=$2
+    origin="Atualização automática de dependências, a partir da proposta $3 do Dependabot."
+    closing='A atualização não foi concluída. A próxima execução tentará de novo.' ;;
   *) exit 2 ;;
 esac
 git diff --cached --quiet && exit 0
 while IFS= read -r -d '' path; do
-  [[ "$path" == "$scope"* ]] || { echo "Arquivo fora da coleta" >&2; exit 1; }
+  allowed=false
+  for item in "${scope[@]}"; do
+    # Pastas terminam em barra e aceitam qualquer arquivo. Os demais são nomes exatos.
+    if [[ "$path" == "$item" || ( "$item" == */ && "$path" == "$item"* ) ]]; then allowed=true; fi
+  done
+  [[ "$allowed" == true ]] || { echo "Arquivo fora da coleta" >&2; exit 1; }
 done < <(git diff --cached --no-renames --name-only -z)
 branch="coletas/$1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 pr=""
@@ -34,7 +47,7 @@ cleanup() {
     if [[ -n "$pr" ]]; then
       state=$(gh pr view "$pr" --json state --jq .state)
       if [[ "$state" != MERGED && "$state" != CLOSED ]]; then
-        gh pr close "$pr" --comment 'A publicação desta coleta não foi concluída. Uma nova coleta abrirá outra proposta.' ||
+        gh pr close "$pr" --comment "$closing" ||
           echo "Não foi possível fechar a proposta: $pr" >&2
       fi
     fi
@@ -48,7 +61,7 @@ git commit -m "$title"
 gh auth setup-git
 trap cleanup EXIT
 git push origin "HEAD:refs/heads/$branch"
-pr=$(gh pr create --base main --head "$branch" --title "$title" --body "Coleta automática $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.")
+pr=$(gh pr create --base main --head "$branch" --title "$title" --body "$origin $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.")
 head=$(git rev-parse HEAD)
 previous_head=""
 # Use the PR checks on this candidate, including before branch protection is enabled.
@@ -76,7 +89,7 @@ for ((attempt=0; attempt<75; attempt++)); do
       git fetch origin main
       # If the source code or this collector's output changed, a fresh collection is needed.
       if ! git diff --quiet HEAD...origin/main -- . ':(exclude)data/processed/**' ':(exclude)data/inflation/**' ':(exclude)data/regional/**' ':(exclude)data/treasury/**' ':(exclude)data/focus/**' ':(exclude)data/ifdata/**' ':(exclude)data/extensions/**' ||
-         ! git diff --quiet HEAD...origin/main -- "$scope"; then
+         ! git diff --quiet HEAD...origin/main -- "${scope[@]}"; then
         echo 'A base da coleta mudou; execute uma nova coleta.' >&2; exit 1
       fi
       git merge --no-edit origin/main
