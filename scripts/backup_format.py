@@ -45,7 +45,7 @@ OTHER_SOURCE = re.compile(
     r"|docs/evidencias/[0-9-]+/[a-z0-9_-]+\.csv"
     r"|web/src/[a-z0-9_-]+\.(js|css)|web/(tests|live)/[a-z0-9_-]+(\.spec|\.test)?\.mjs"
     r"|web/playwright(\.live)?\.config\.mjs|web/share-card\.html"
-    r"|\.github/(dependabot|workflows/[a-z0-9_-]+)\.yml|\.gitignore"
+    r"|\.github/(dependabot|workflows/[a-z0-9_-]+)\.yml|\.gitignore|data/archive/index\.json"
 )
 # Painel local aposentado. Só cópias antigas ainda trazem estes arquivos.
 RETIRED = {"dashboard/app.py", "dashboard/styles.css", ".streamlit/config.toml"}

@@ -67,6 +67,7 @@ WORKFLOWS = {
     "update-treasury.yml": Workflow("Coleta das contas do Tesouro", 120, OLD_DATA),
     "update-extensions.yml": Workflow("Coleta de crédito livre, imóveis e comércio exterior", 120, OLD_DATA),
     "update-dependencies.yml": Workflow("Integração das atualizações de dependências", 120, NOTHING, False),
+    "update-archive.yml": Workflow("Arquivamento mensal das coletas antigas", 960, NOTHING),
     "update-ifdata.yml": Workflow("Coleta das instituições financeiras (IFData)", 240, OLD_DATA),
 }
 # O Banco Central tem regra própria: aqui só entra a falha ao publicar.

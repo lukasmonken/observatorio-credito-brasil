@@ -87,7 +87,7 @@ def test_failed_workflow_is_repeated_once(name):
 def test_retry_list_is_the_agreed_one():
     assert watch.RETRYABLE == {"update-focus.yml", "update-treasury.yml", "update-ifdata.yml",
                                "update-extensions.yml", "update-inflation.yml", "update-regional.yml",
-                               "pages.yml", "backup-data.yml"}
+                               "pages.yml", "backup-data.yml", "update-archive.yml"}
 
 
 @pytest.mark.parametrize("hours,expected", [(0.9, []), (1, []), (1.1, ["update-treasury.yml"])])
@@ -198,6 +198,7 @@ def test_limits_are_the_agreed_ones():
     assert {hours.pop(n) for n in ("update-focus.yml", "update-treasury.yml", "update-extensions.yml",
                                      "update-dependencies.yml")} == {120}
     assert hours.pop("update-ifdata.yml") == 240
+    assert hours.pop("update-archive.yml") == 960
     assert set(hours.values()) == {72} and len(hours) == 8
 
 

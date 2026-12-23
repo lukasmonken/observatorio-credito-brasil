@@ -121,3 +121,12 @@ def test_dependencies_accept_only_the_exact_files(publish):
     for path in ("web/package.json.bak", "web/build.mjs", "requirements-novo.txt", ".github/workflows/ci.yml"):
         result, calls = publish("ok", *args, STAGED=path)
         assert result.returncode == 1 and calls == log
+
+
+def test_archive_touches_only_snapshots_and_its_index(publish):
+    result, calls = publish("ok", "archive", STAGED="data/archive/index.json,data/processed/antiga/manifest.json")
+    assert result.returncode == 0, result.stderr
+    assert any("--title Arquivar coletas antigas no Google Drive" in c for c in calls)
+    log = calls[:]
+    result, calls = publish("ok", "archive", STAGED="data/focus/latest.json")
+    assert result.returncode == 1 and calls == log
