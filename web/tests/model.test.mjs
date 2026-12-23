@@ -8,6 +8,9 @@ import { concessionRows, concessionExport } from "../src/concessions.js";
 import {
   rebase,
   number,
+  monthDate,
+  monthNumber,
+  periodPresets,
   periodRows,
   lagPairs,
   pearson,
@@ -718,4 +721,22 @@ test("A meta Selic usa a pesquisa Focus só quando é posterior ao mês da séri
     assert.equal(old.change, "0,25 p.p.");
     assert.equal(old.asOf, undefined);
   }
+});
+
+test("Atalhos de período contam meses inteiros e só aparecem quando o histórico cobre a janela", () => {
+  const dates = Array.from({ length: 61 }, (_, i) => monthDate(monthNumber("2021-11-01") + i));
+  const presets = periodPresets(dates);
+  assert.deepEqual(presets.map(p => [p.label, p.start, p.end]), [
+    ["1 ano", "2025-12-01", "2026-11-01"],
+    ["5 anos", "2021-12-01", "2026-11-01"],
+    ["Tudo", "2021-11-01", "2026-11-01"],
+  ]);
+  assert.equal(periodRows(dates.map(date => ({ date })), presets[0].start, presets[0].end).length, 12);
+  // Trimestres: quatro referências por ano. Ordem e repetições na entrada não importam.
+  const quarters = ["2026-07-01", "2025-07-01", "2025-10-01", "2026-01-01", "2026-04-01", "2026-04-01"];
+  assert.deepEqual(periodPresets(quarters)[0], { key: "1", label: "1 ano", start: "2025-10-01", end: "2026-07-01" });
+  // Uma lacuna no começo da janela avança para o próximo mês com dado.
+  assert.equal(periodPresets(dates.filter(d => d !== "2025-12-01"))[0].start, "2026-01-01");
+  assert.deepEqual(periodPresets(["2026-11-01"]).map(p => p.key), ["all"]);
+  assert.deepEqual(periodPresets([]), []);
 });

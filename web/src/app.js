@@ -25,6 +25,7 @@ import {
   amount,
   readable,
   decimalText,
+  periodPresets,
   periodRows,
   rebase,
   compareBase100,
@@ -229,6 +230,19 @@ function textInput(key, label, initial = "", type = "search") {
     }),
   );
 }
+function periodShortcuts(prefix, available) {
+  return el("div", { class: "period-shortcuts", role: "group", "aria-label": "Atalhos de período" },
+    periodPresets(available).map(({ key, label, start, end }) => el("button", {
+      type: "button", id: prefix + "-range-" + key,
+      "aria-pressed": String(state[prefix + "start"] === start && state[prefix + "end"] === end),
+      onclick: () => {
+        state[prefix + "start"] = start;
+        state[prefix + "end"] = end;
+        render();
+        announce("Período: " + month(start) + " a " + month(end));
+      },
+    }, label)));
+}
 function period(key, rows = data.rows) {
   const months = [...new Set(rows.map((r) => r.date))].sort();
   const box = el("div", { class: "filters" });
@@ -244,6 +258,7 @@ function period(key, rows = data.rows) {
     const options = [...new Set([...months, state[id]])].sort().reverse();
     box.append(select(id, label, options.map((date) => [date, month(date)]), initial));
   }
+  box.append(periodShortcuts(key, months));
   return box;
 }
 function filtered(key, rows) {
@@ -791,17 +806,17 @@ function overview() {
 function credit() {
   if (state["credit-view"] === "focus-actual")
     return renderFocusActual(main, data, {
-      el, state, select, note, message, month, number, details, charts, table, download, link,
+      el, state, select, periodShortcuts, note, message, month, number, details, charts, table, download, link,
     });
   if (state["credit-view"] === "focus") {
     renderFocus(main, data.focus, {
-      pageHash, el, state, select, note, message, month, number, details, charts, table, download, link,
+      pageHash, el, state, select, periodShortcuts, note, message, month, number, details, charts, table, download, link,
     });
     return;
   }
   if (state["credit-view"] === "concessions") {
     renderConcessions(main, data, {
-      pageHash, el, state, select, note, message, month, number, details, charts, table, download, link,
+      pageHash, el, state, select, periodShortcuts, note, message, month, number, details, charts, table, download, link,
     });
     return;
   }
@@ -958,7 +973,7 @@ function activity() {
 function fiscal() {
   if (state["fiscal-view"] === "tesouro") {
     renderTreasury(main, data.treasury, {
-      pageHash, el, state, select, note, message, number, month, link, charts, table, download, details,
+      pageHash, el, state, select, periodShortcuts, note, message, number, month, link, charts, table, download, details,
     });
     return;
   }
@@ -1174,7 +1189,7 @@ function comparison() {
   if (state["comparison-view"] === "periods")
     return renderPeriods(main, data, { el, state, select, note, message, month, details, charts, table, download, link });
   if (state["comparison-view"] === "money")
-    return renderMoney(main, data, { el, state, series, select, note, message, month, details, charts, table, download, link });
+    return renderMoney(main, data, { el, state, series, select, periodShortcuts, note, message, month, details, charts, table, download, link });
   const available = data.catalog.filter((s) => s.measure_type !== "variation");
   main.append(
     checks(

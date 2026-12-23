@@ -48,7 +48,7 @@ export function concessionExport(rows, raw, seasonal, manifest) {
 }
 
 export function renderConcessions(main, data, ui) {
-  const { el, state, select, note, message, month, number, details, charts, table, download, link, pageHash } = ui;
+  const { el, state, select, periodShortcuts, note, message, month, number, details, charts, table, download, link, pageHash } = ui;
   const filters = el("div", { class: "filters concessions-filters" },
     select("segment", "Segmento", Object.entries(segments), "Total"));
   main.append(el("h3", {}, "Novas operações de crédito"),
@@ -68,7 +68,8 @@ export function renderConcessions(main, data, ui) {
   const options = rows => [...rows].reverse().map(r => [r.date, month(r.date)]);
   filters.append(
     select("concessionsstart", "Início do histórico", options(all), (all.at(-36) || all[0]).date),
-    select("concessionsend", "Fim do histórico", options(all), all.at(-1).date));
+    select("concessionsend", "Fim do histórico", options(all), all.at(-1).date),
+    periodShortcuts("concessions", all.map(r => r.date)));
   if (state.concessionsstart > state.concessionsend) {
     main.append(message("O início do histórico deve ser anterior ou igual ao fim.", "alert"));
     return;

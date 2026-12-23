@@ -120,6 +120,12 @@ O valor 120 representa aumento de 20% em relação à base. Para taxas, isso é 
 
 O CSV inclui valor original, unidade original, índice normalizado, mês-base e identificador da coleta. Essa normalização não muda as transformações permitidas no explorador nem os dados do snapshot. Testes verificam equivalência entre Python e JavaScript.
 
+## Atalhos de período
+
+Os atalhos **1 ano**, **5 anos** e **10 anos** terminam na última referência disponível na página e contam 12, 60 ou 120 meses, incluindo o último. **Tudo** mostra o histórico completo. O site só oferece as janelas que o histórico cobre por inteiro. Séries com defasagem maior podem ter menos pontos na mesma janela, e as trimestrais têm um ponto por trimestre.
+
+O botão fica marcado enquanto as datas escolhidas coincidem com a janela. O link guarda as datas do início e do fim, não o nome do atalho.
+
 ## Links com filtros
 
 Os filtros da página ativa são mantidos no fragmento do endereço (`#pagina?v=1&...`). Abra **Compartilhar análise** e use **Copiar link da análise**, ou copie o endereço do navegador. Se a área de transferência estiver indisponível, o campo do link permite cópia manual.
