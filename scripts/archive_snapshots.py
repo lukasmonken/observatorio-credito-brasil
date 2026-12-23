@@ -1,6 +1,6 @@
 """Guarda coletas antigas fora do repositório e só depois as retira da versão atual.
 
-`pack` gera um ZIP por coleta com mais de 30 dias. `finish` recebe os arquivos baixados de volta
+`pack` gera um ZIP por coleta com mais de 30 dias e reúne todos em um pacote. `finish` recebe os arquivos baixados de volta
 do Drive, compara cada byte com o original e valida a coleta restaurada. Só com --apply as pastas
 conferidas saem de data/processed. Qualquer divergência interrompe tudo antes da primeira remoção.
 """
@@ -8,6 +8,7 @@ conferidas saem de data/processed. Qualquer divergência interrompe tudo antes d
 import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -16,7 +17,7 @@ import shutil
 import sys
 from tempfile import TemporaryDirectory
 import time
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -26,6 +27,8 @@ from scripts.merge_dependencies import collecting, get
 
 DAYS = 30
 INDEX = Path("data/archive/index.json")
+# Um só arquivo por execução: o Drive limita a quantidade de pedidos, não o tamanho.
+BUNDLE = "coletas.zip"
 WORKFLOW = "Arquivar coletas antigas"
 IDENTIFIER = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
@@ -69,30 +72,41 @@ def pack(root, output, folder, commit, now):
         raise ValueError("Identificação da execução inválida")
     output.mkdir(parents=True)
     entries = []
-    for name, created in candidates(root, now):
-        target = output / f"{name}.zip"
-        with ZipFile(target, "w") as archive:
-            for file, content in contents(root / "data/processed" / name).items():
-                archive.writestr(ZipInfo(file, created.astimezone(timezone.utc).timetuple()[:6]), content, ZIP_DEFLATED, 9)
-        raw = target.read_bytes()
-        entries.append({"snapshot_id": name, "created_at": created.isoformat(), "commit": commit, "folder": folder,
-                        "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
-    if entries:
-        (output / "index.json").write_text(json.dumps({"version": 1, "snapshots": entries}, indent=1) + "\n")
+    old = candidates(root, now)
+    if not old:
+        return entries
+    with ZipFile(output / BUNDLE, "w") as bundle:
+        for name, created in old:
+            date = created.astimezone(timezone.utc).timetuple()[:6]
+            buffer = BytesIO()
+            with ZipFile(buffer, "w") as archive:
+                for file, content in contents(root / "data/processed" / name).items():
+                    archive.writestr(ZipInfo(file, date), content, ZIP_DEFLATED, 9)
+            raw = buffer.getvalue()
+            bundle.writestr(ZipInfo(f"{name}.zip", date), raw, ZIP_STORED)
+            entries.append({"snapshot_id": name, "created_at": created.isoformat(), "commit": commit, "folder": folder,
+                            "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
+    (output / "index.json").write_text(json.dumps({"version": 1, "snapshots": entries}, indent=1) + "\n")
     return entries
 
 
 def verify(root, downloaded, entries):
     """Confere o que voltou do Drive contra o original e restaura cada coleta em pasta nova."""
-    expected = {f"{e['snapshot_id']}.zip" for e in entries} | {"index.json"}
-    if {p.name for p in downloaded.iterdir()} != expected:
+    if {p.name for p in downloaded.iterdir()} != {BUNDLE, "index.json"}:
         raise ValueError("Arquivos baixados não correspondem ao pacote")
+    try:
+        with ZipFile(downloaded / BUNDLE) as bundle:
+            packed = {item: bundle.read(item) for item in validate_entries(bundle.infolist())}
+    except BadZipFile as error:
+        raise ValueError("Pacote corrompido no Drive") from error
+    if set(packed) != {f"{e['snapshot_id']}.zip" for e in entries}:
+        raise ValueError("Coletas do pacote não correspondem ao índice")
     for entry in entries:
         name = entry["snapshot_id"]
-        raw = (downloaded / f"{name}.zip").read_bytes()
+        raw = packed[f"{name}.zip"]
         if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
             raise ValueError(f"Conteúdo divergente no Drive: {name}")
-        with ZipFile(downloaded / f"{name}.zip") as archive, TemporaryDirectory() as temporary:
+        with ZipFile(BytesIO(raw)) as archive, TemporaryDirectory() as temporary:
             restored = {item: archive.read(item) for item in validate_entries(archive.infolist())}
             if restored != contents(root / "data/processed" / name):
                 raise ValueError(f"Coleta restaurada difere do original: {name}")

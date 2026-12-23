@@ -22,7 +22,7 @@ O fluxo **Arquivar coletas antigas** (`.github/workflows/update-archive.yml`) ro
 
 1. Espera as coletas em andamento e usa a `main` mais recente.
 2. Compacta cada coleta com mais de 30 dias em um ZIP próprio. A idade usa a data de criação registrada no manifesto. A coleta publicada, as duas mais novas e a pasta `current`, anterior aos identificadores atuais, sempre ficam.
-3. Envia os ZIPs a `Observatorio-Credito-Brasil-Historico/<execução>/` no Drive. Essa pasta fica fora do alcance da limpeza dos backups e a rotina nunca apaga nada nela.
+3. Reúne os ZIPs em um só arquivo, `coletas.zip`, porque o Drive limita a quantidade de pedidos, e o envia a `Observatorio-Credito-Brasil-Historico/<execução>/` no Drive. Essa pasta fica fora do alcance da limpeza dos backups e a rotina nunca apaga nada nela.
 4. Baixa tudo de volta, confere o SHA-256, compara cada byte com o original e restaura cada coleta em pasta nova, com a validação usada pelo site.
 5. Retira as pastas conferidas por uma proposta que passa pelos mesmos testes e proteções das coletas.
 
@@ -36,7 +36,7 @@ Para interromper as retiradas, desative o fluxo em Actions. As coletas continuam
 
 ## Recuperação e continuidade das revisões
 
-Para reproduzir uma coleta, localize o ID em `data/archive/index.json`, baixe `<ID>.zip` da pasta da execução no Drive, confira o SHA-256 e extraia os arquivos em `data/processed/<ID>/` de uma cópia isolada do projeto. O commit do índice também contém os mesmos arquivos. Use o commit registrado para interpretar versões antigas de esquema. Compare o ID recuperado, a contagem de observações e os metadados com o índice. Para reativar uma versão em produção, prepare uma proposta separada e passe pelas verificações da `main`.
+Para reproduzir uma coleta, localize o ID em `data/archive/index.json`, baixe `coletas.zip` da pasta da execução no Drive, retire dele o `<ID>.zip`, confira o SHA-256 e extraia os arquivos em `data/processed/<ID>/` de uma cópia isolada do projeto. O commit do índice também contém os mesmos arquivos. Use o commit registrado para interpretar versões antigas de esquema. Compare o ID recuperado, a contagem de observações e os metadados com o índice. Para reativar uma versão em produção, prepare uma proposta separada e passe pelas verificações da `main`.
 
 O snapshot ativo conserva os arquivos cumulativos `revision_history.csv` e `revision_history.json` quando previstos pelo esquema. A conferência deve preservar os IDs das comparações, sua ordem, os eventos, seus valores e as comparações sem eventos. A ausência desses arquivos em uma publicação anterior ao recurso é registrada como histórica. Consulte as [regras das revisões](revisoes.md).
 
