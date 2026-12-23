@@ -15,7 +15,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Juros e crédito → [Focus × realizado](https://lukasmonken.github.io/observatorio-credito-brasil/#credit?v=1&credit-view=focus-actual)** compara projeções e resultados de IPCA e Selic com horizontes de 1, 3, 6 e 12 meses. [Cálculos e limites](docs/juro-real-focus.md)
 - **Minha área → [Indicadores favoritos](docs/contas.md#indicadores-favoritos)** exibe o valor, a referência e a variação das séries salvas.
 
-- **Composição do crédito → [Mais modalidades e prazos](docs/aberturas-credito.md)** permite comparar modalidades com recursos livres por segmento.
+- **Composição do crédito → [Juros e prazos por modalidade](docs/aberturas-credito.md)** permite comparar modalidades com recursos livres por segmento.
 - **Crescimento e atividade → [Imóveis e construção](docs/habitacao.md)** reúne preços de venda e aluguel, construção e crédito habitacional.
 - **Setor externo e câmbio → [Comércio por parceiro e produto](docs/comex.md)** cruza países e capítulos SH2 do MDIC.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.

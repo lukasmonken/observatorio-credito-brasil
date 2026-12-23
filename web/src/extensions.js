@@ -1,6 +1,6 @@
 // Os dados e gráficos das abas adicionais só são baixados após uma escolha.
 export const topics = {
-  composition: { id: "credit_detail", key: "detail", label: "Mais modalidades e prazos",
+  composition: { id: "credit_detail", key: "detail", label: "Juros e prazos por modalidade",
     base: "Saldos por segmento", source: "BCB · Crédito com recursos livres",
     load: () => import("./credit_detail.js").then(m => m.renderCreditDetail) },
   activity: { id: "housing", key: "housing", label: "Imóveis e construção",

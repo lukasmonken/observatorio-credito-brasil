@@ -11,27 +11,27 @@ START = date(2011, 3, 1)
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 FILE = Path("data/extensions/credit_detail.json")
 TOTALS = {"PF": 20570, "PJ": 20543}
-# Segmento, modalidade, saldo, inadimplência, prazo de novas concessões.
+# Segmento, modalidade, saldo, inadimplência, prazo e juros de novas concessões.
 # Nenhum subtotal entra junto com seus componentes. None indica prazo não coberto.
 MODALITIES = [
-    dict(segment=segment, name=name, balance=balance, default=arrears, term=term)
-    for segment, name, balance, arrears, term in (
-        ("PF", "Consignado", 20579, 21119, 20884),
-        ("PF", "Crédito pessoal não consignado", 20574, 21114, 20879),
-        ("PF", "Veículos", 20581, 21121, 20886),
-        ("PF", "Aquisição de outros bens", 20582, 21122, 20887),
-        ("PF", "Cartão rotativo", 20587, 21127, None),
-        ("PF", "Cartão parcelado", 20588, 21128, 20892),
-        ("PF", "Cheque especial", 20573, 21113, None),
-        ("PJ", "Capital de giro", 20550, 21093, 20863),
-        ("PJ", "Duplicatas e recebíveis", 20544, 21087, 20857),
-        ("PJ", "Antecipação de faturas de cartão", 20546, 21089, 20859),
-        ("PJ", "Veículos", 20553, 21096, 20864),
-        ("PJ", "Aquisição de outros bens", 20554, 21097, 20865),
-        ("PJ", "Conta garantida", 20551, 21094, None),
-        ("PJ", "Cartão rotativo", 20561, 21104, None),
-        ("PJ", "Cartão parcelado", 20562, 21105, 20872),
-        ("PJ", "Financiamento a exportações", 20567, 21109, 20875),
+    dict(segment=segment, name=name, balance=balance, default=arrears, term=term, rate=rate)
+    for segment, name, balance, arrears, term, rate in (
+        ("PF", "Consignado", 20579, 21119, 20884, 20747),
+        ("PF", "Crédito pessoal não consignado", 20574, 21114, 20879, 20742),
+        ("PF", "Veículos", 20581, 21121, 20886, 20749),
+        ("PF", "Aquisição de outros bens", 20582, 21122, 20887, 20750),
+        ("PF", "Cartão rotativo", 20587, 21127, None, 22022),
+        ("PF", "Cartão parcelado", 20588, 21128, 20892, 22023),
+        ("PF", "Cheque especial", 20573, 21113, None, 20741),
+        ("PJ", "Capital de giro", 20550, 21093, 20863, 20725),
+        ("PJ", "Duplicatas e recebíveis", 20544, 21087, 20857, 20719),
+        ("PJ", "Antecipação de faturas de cartão", 20546, 21089, 20859, 20721),
+        ("PJ", "Veículos", 20553, 21096, 20864, 20728),
+        ("PJ", "Aquisição de outros bens", 20554, 21097, 20865, 20729),
+        ("PJ", "Conta garantida", 20551, 21094, None, 20726),
+        ("PJ", "Cartão rotativo", 20561, 21104, None, 22019),
+        ("PJ", "Cartão parcelado", 20562, 21105, 20872, 22020),
+        ("PJ", "Financiamento a exportações", 20567, 21109, 20875, 20738),
     )
 ]
 CODES = sorted(
@@ -40,11 +40,14 @@ CODES = sorted(
         *(
             code
             for row in MODALITIES
-            for code in (row["balance"], row["default"], row["term"])
+            for code in (row["balance"], row["default"], row["term"], row["rate"])
             if isinstance(code, int)
         ),
     }
 )
+# Cópias de segurança anteriores aos juros continuam válidas e recuperáveis.
+SCHEMA = 2
+WITHOUT_RATES = [{k: v for k, v in item.items() if k != "rate"} for item in MODALITIES]
 
 
 def _months(first: date, last: date) -> list[str]:
@@ -58,8 +61,9 @@ def _months(first: date, last: date) -> list[str]:
 def validate(payload: dict) -> dict:
     if (
         not isinstance(payload, dict)
-        or payload.get("schema_version") != 1
-        or payload.get("modalities") != MODALITIES
+        or payload.get("schema_version") not in (1, SCHEMA)
+        or payload.get("modalities")
+        != (MODALITIES if payload["schema_version"] == SCHEMA else WITHOUT_RATES)
         or payload.get("totals") != TOTALS
     ):
         raise ValueError("Catálogo de crédito livre inválido")
@@ -73,10 +77,12 @@ def validate(payload: dict) -> dict:
     ):
         raise ValueError("Competências de crédito incompletas ou fora do período")
     series = payload.get("series")
-    if not isinstance(series, dict) or set(series) != set(map(str, CODES)):
+    interest = {item["rate"] for item in MODALITIES}
+    codes = [code for code in CODES if payload["schema_version"] == SCHEMA or code not in interest]
+    if not isinstance(series, dict) or set(series) != set(map(str, codes)):
         raise ValueError("Cobertura SGS do crédito livre incompleta")
     rates = {item["default"] for item in MODALITIES}
-    for code in CODES:
+    for code in codes:
         values = series[str(code)]
         if not isinstance(values, list) or len(values) != len(dates):
             raise ValueError(f"Histórico incompleto na SGS {code}")
@@ -86,6 +92,8 @@ def validate(payload: dict) -> dict:
                 or not math.isfinite(value)
                 or value < 0
                 or (code in rates and value > 100)
+                # Juros anuais passam de 100%. O teto só barra erro de unidade.
+                or (code in interest and not 0 < value < 2000)
             ):
                 raise ValueError(f"Valor inválido na SGS {code}")
     for segment, code in TOTALS.items():
@@ -128,7 +136,7 @@ def collect(client, collected_at: datetime) -> dict:
         series[str(code)] = [monthly[day] for day in ordered]
     return validate(
         dict(
-            schema_version=1,
+            schema_version=SCHEMA,
             collected_at=collected_at.isoformat(),
             dates=dates,
             totals=TOTALS,

@@ -1,4 +1,4 @@
-"""Atualização independente das séries de modalidades e prazos do BCB."""
+"""Atualização independente das séries de modalidades, juros e prazos do BCB."""
 
 import argparse
 import sys
@@ -11,11 +11,13 @@ from filelock import FileLock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from observatorio.client import APIError, SGSClient, TransientAPIError
-from observatorio.credit_detail import BRASILIA, CODES, FILE, TOTALS, collect, load_credit_detail, publish
+from observatorio.credit_detail import BRASILIA, CODES, FILE, SCHEMA, TOTALS, collect, load_credit_detail, publish
 
 
 def unchanged(client, previous, now):
     """Entre varreduras integrais, verificar a última referência dos dois segmentos."""
+    if previous["schema_version"] != SCHEMA:
+        return False
     start = date.fromisoformat(previous["dates"][-1])
     end = now.astimezone(BRASILIA).date().replace(day=1) - timedelta(days=1)
     for code in TOTALS.values():
@@ -57,5 +59,5 @@ def main(*, quick=False) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--quick", action="store_true", help="Consultar totais antes de baixar as 46 séries")
+    parser.add_argument("--quick", action="store_true", help="Consultar totais antes de baixar as 62 séries")
     sys.exit(main(quick=parser.parse_args().quick))

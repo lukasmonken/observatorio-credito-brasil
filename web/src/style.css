@@ -535,3 +535,10 @@ dialog.account::backdrop { background: #0b1f3f99; }
   :is(.swatch, .cycle-swatch) { print-color-adjust: exact; }
   .main-svg .gridlayer path { stroke: #d9e0ea !important; }
 }
+
+/* Juros por modalidade: nome e taxa em texto, barra a partir de zero. */
+.rate-ranking { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 14px; max-width: 760px; font-variant-numeric: tabular-nums; }
+.rate-ranking li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+.rate-ranking small, .rate-bar { grid-column: 1 / -1; }
+.rate-bar { height: 8px; }
+.rate-bar::before { content: ""; display: block; height: 100%; width: var(--size); min-width: 2px; border-radius: 0 2px 2px 0; background: var(--accent); }
