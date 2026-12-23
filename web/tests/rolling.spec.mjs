@@ -91,9 +91,9 @@ test("Defasagem e indicadores são identificados na imagem da correlação móve
   await page.locator("#lag").press("ArrowRight");
   await expect(page.locator("#lag")).toHaveValue("7");
   const panel = page.locator("#rolling-correlation .chart-export");
-  await panel.locator("summary").click();
+  await panel.getByRole("button", { name: "Baixar gráfico" }).click();
   await panel.locator('[data-export-field="format"]').selectOption("svg");
-  await panel.getByRole("button", { name: "Atualizar prévia" }).click();
+  await expect(panel.locator(".export-dialog")).toHaveAttribute("aria-busy", "false", { timeout: 30000 });
   const image = panel.locator(".export-preview");
   await expect(image).toBeVisible();
   const svg = await image.evaluate(img =>

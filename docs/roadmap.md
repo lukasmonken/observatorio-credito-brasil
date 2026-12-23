@@ -61,7 +61,7 @@ Relato do usuário: o CSV foi baixado e os dados aparentavam estar corretos, mas
 
 ## 13. Gráficos personalizáveis para download
 
-Implementado em 09/11/2026. Abra **Baixar gráfico**, ajuste a composição e gere a prévia. No site, o link baixa exatamente a imagem da prévia (PNG ou SVG); alterar um controle invalida o download até gerar uma nova prévia. Fonte, coleta, período, unidades e eixos integram a composição. Linhas, barras e pontos estão disponíveis nas séries temporais; dispersão mantém seu tipo. Rótulos podem ser ocultos, no último valor ou em todos os pontos até o limite de 60. A exportação usa todas as séries e o intervalo escolhidos nos filtros, preservando lacunas e sem aplicar ocultações/zoom temporários do gráfico principal.
+Implementado em 09/11/2026 e revisto em 23/12/2026. **Baixar gráfico** abre uma janela com a prévia em destaque e as opções ao lado. Cada alteração refaz a prévia, e o link baixa exatamente essa imagem (PNG ou SVG). As margens seguem o conteúdo, sem espaço reservado para legendas ausentes. Fonte, coleta, período, unidades e eixos integram a composição. Linhas, barras e pontos estão disponíveis nas séries temporais; dispersão mantém seu tipo. Rótulos podem ser ocultos, no último valor ou em todos os pontos até o limite de 60. A exportação usa todas as séries e o intervalo escolhidos nos filtros, preservando lacunas e sem aplicar ocultações/zoom temporários do gráfico principal.
 
 Requisitos de origem:
 
