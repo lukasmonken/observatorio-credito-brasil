@@ -10,7 +10,7 @@ export const pageKeys = {
   activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
   external: ["external-view", "comex-country", "comex-product", "comex-reference", "comex-rank", "external-code", "external-metric", "external-reference", ...periods("external")],
   labor: ["labor-view", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
-  composition: ["composition-view", "detail-segment", "detail-metric", "detail-date", "detail-modality", "composition-segment", "composition-month", "composition-metric", "composition-PF", "composition-PJ", ...periods("composition")],
+  composition: ["composition-view", "detail-segment", "detail-metric", "detail-date", "detail-modality", "states-segment", "states-date", "states-place", "states-metric", "composition-segment", "composition-month", "composition-metric", "composition-PF", "composition-PJ", ...periods("composition")],
   inflation: ["inflation-view", "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
   credit: ["segment", "credit-view", "credit-Total", "credit-PF", "credit-PJ", ...periods("credit"),
     "concessions-reference", "concessions-chart", ...periods("concessions"),

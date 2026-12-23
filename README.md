@@ -17,6 +17,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 
 - **Composição do crédito → [Juros e prazos por modalidade](docs/aberturas-credito.md)** permite comparar modalidades com recursos livres por segmento.
 - **Crescimento e atividade → [Imóveis e construção](docs/habitacao.md)** reúne preços de venda e aluguel, construção e crédito habitacional.
+- **Composição do crédito → [Crédito por estado](docs/credito-por-estado.md)** mostra o saldo e a inadimplência das 27 unidades da Federação desde 2012.
 - **Instituições financeiras → [Juros por banco](docs/juros-por-banco.md)** compara a taxa média de cada instituição em 17 tipos de empréstimo.
 - **Setor externo e câmbio → [Comércio por parceiro e produto](docs/comex.md)** cruza países e capítulos SH2 do MDIC.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.

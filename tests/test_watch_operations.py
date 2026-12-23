@@ -232,6 +232,7 @@ def write_sources(root, month="2026-11-01", quarter="202603", survey="2026-12-18
         "data/extensions/bank_rates.json": {"week": ["2026-11-24", "2026-11-30"], "month": month},
         "data/extensions/comex.json": {"months": [month]},
         "data/extensions/credit_detail.json": {"dates": [month]},
+        "data/extensions/credit_states.json": {"dates": [month]},
         "data/extensions/housing.json": {"prices": {"sale": {"Índice FipeZAP": [[month]]}},
                                          "costs": {"Brasil": [[month]]}, "loans": [[month]]},
         "data/treasury/central.json": {"rows": [{"date": month}]},
@@ -247,7 +248,7 @@ LIMITS = {
     "data/focus/expectations.json": 15, "data/inflation/7060.json": 60, "data/inflation/7062.json": 60,
     "data/inflation/7063.json": 60, "data/extensions/comex.json": 60,
     "data/extensions/bank_rates.json": 45,
-    "data/extensions/credit_detail.json": 75, "data/extensions/housing.json": 75,
+    "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/housing.json": 75,
     "data/treasury/central.json": 90, "data/regional/desocupacao.json": 180, "data/ifdata/ifdata.json": 215,
 }
 

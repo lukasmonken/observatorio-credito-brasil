@@ -1,4 +1,4 @@
-"""A varredura integral do crédito livre depende do cron de origem, não do dia em que o runner começou."""
+"""A varredura integral do crédito livre e por estado depende do cron de origem, não do dia em que o runner começou."""
 
 from pathlib import Path
 import re
@@ -19,7 +19,8 @@ def test_quick_condition_matches_a_declared_cron():
 
 @pytest.mark.parametrize("schedule,key,quick", [
     (QUICK, "credit_detail", True), (FULL, "credit_detail", False), ("", "credit_detail", False),
-    (QUICK, "comex", False),
+    (QUICK, "credit_states", True), (FULL, "credit_states", False), ("", "credit_states", False),
+    (QUICK, "comex", False), (QUICK, "bank_rates", False),
 ])
 def test_condition_in_bash(schedule, key, quick):
     condition = re.search(r"if (\[\[ \"\$SCHEDULE\".+?\]\]); then", WORKFLOW).group(1)
