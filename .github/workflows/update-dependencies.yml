@@ -1,0 +1,68 @@
+name: Integrar atualizações de dependências
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 9 * * 1-5' # 6h43 de Brasília, longe das coletas
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+concurrency:
+  group: dependencies
+  cancel-in-progress: false
+jobs:
+  merge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Escolher uma proposta pequena já aprovada nos testes
+        id: select
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/merge_dependencies.py select
+      - name: Aplicar sobre a main e conferir o conteúdo
+        if: steps.select.outputs.number != ''
+        id: prepare
+        env:
+          NUMBER: ${{ steps.select.outputs.number }}
+          SHA: ${{ steps.select.outputs.sha }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags origin "refs/pull/$NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$SHA"
+          if ! git merge --squash "$SHA"; then
+            # O próprio Dependabot refaz a proposta quando há conflito.
+            echo "A proposta $NUMBER está em conflito com a main." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git diff --cached --quiet; then
+            echo "As versões da proposta $NUMBER já estão na main." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 scripts/merge_dependencies.py check
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Autorizar publicação
+        if: steps.prepare.outputs.ready == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.COLLECTOR_APP_ID }}
+          private-key: ${{ secrets.COLLECTOR_APP_PRIVATE_KEY }}
+      - name: Submeter aos testes e integrar
+        if: steps.prepare.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          NUMBER: ${{ steps.select.outputs.number }}
+          TITLE: ${{ steps.select.outputs.title }}
+        run: |
+          bash scripts/publish_collection_pr.sh dependencies "$TITLE" "#$NUMBER"
+          # O Dependabot costuma fechar a proposta sozinho ao ver a versão nova na main.
+          if [[ "$(gh pr view "$NUMBER" --json state --jq .state)" == OPEN ]]; then
+            gh pr close "$NUMBER" --comment 'Versões já integradas à main pela rotina automática.'
+          fi

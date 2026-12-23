@@ -16,7 +16,7 @@ GIT = r"""
 import os, sys
 a = sys.argv[1:]
 if a[:3] == ["diff", "--cached", "--quiet"]: sys.exit(1)
-if a[:2] == ["diff", "--cached"]: sys.stdout.write(os.environ.get("STAGED", "data/focus/expectations.json") + "\0")
+if a[:2] == ["diff", "--cached"]: sys.stdout.write(os.environ.get("STAGED", "data/focus/expectations.json").replace(",", "\0") + "\0")
 if a[0] == "push" and os.environ["SCENARIO"] == "push": sys.exit(4)
 if a[0] == "rev-parse": print("abc")
 """
@@ -59,17 +59,17 @@ def publish(tmp_path):
         command.write_text(f"#!{sys.executable} -S\n{body}")
         command.chmod(0o700)
 
-    def run(scenario, **extra):
+    def run(scenario, *args, **extra):
         log = tmp_path / "log"
         env = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "SCENARIO": scenario, "FAKE_LOG": str(log), "PR": PR,
                "GITHUB_RUN_ID": "77", "GITHUB_RUN_ATTEMPT": "2", "GITHUB_REPOSITORY": "dono/repo",
                "GITHUB_SERVER_URL": "https://github.com", "PYTHONUTF8": "1", **extra}
-        result = subprocess.run(["bash", str(SCRIPT), "focus"], env=env, cwd=tmp_path,  # noqa: S603, S607
+        result = subprocess.run(["bash", str(SCRIPT), *(args or ("focus",))], env=env, cwd=tmp_path,  # noqa: S603, S607
                                 capture_output=True, text=True, timeout=60)
         calls = log.read_text().splitlines() if log.exists() else []
         # Em nenhum cenário outra proposta ou branch é tocada.
         assert all(c.startswith(f"pr close {PR} ") for c in calls if c.startswith("pr close"))
-        assert all(c == DELETE for c in calls if c.startswith("api"))
+        assert all(c == DELETE.replace("focus", args[0] if args else "focus") for c in calls if c.startswith("api"))
         return result, calls
 
     return run
@@ -109,3 +109,15 @@ def test_out_of_scope_file_stops_before_any_remote_call(publish):
     assert result.returncode == 1 and calls == []
 
 
+
+
+def test_dependencies_accept_only_the_exact_files(publish):
+    args = ("dependencies", "Atualizar bibliotecas do site", "#216")
+    result, calls = publish("ok", *args, STAGED="web/package.json,web/package-lock.json")
+    assert result.returncode == 0, result.stderr
+    created = next(c for c in calls if c.startswith("pr create"))
+    assert "--title Atualizar bibliotecas do site" in created and "#216" in created
+    log = calls[:]
+    for path in ("web/package.json.bak", "web/build.mjs", "requirements-novo.txt", ".github/workflows/ci.yml"):
+        result, calls = publish("ok", *args, STAGED=path)
+        assert result.returncode == 1 and calls == log

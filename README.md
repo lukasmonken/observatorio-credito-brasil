@@ -48,6 +48,8 @@ A coleta do catálogo principal usa SQLite temporário e valida todas as séries
 
 Se todas as falhas forem temporárias no SGS, o GitHub Actions pode iniciar até três novas coletas completas. Os intervalos mínimos são de 1, 3 e 6 horas a partir da falha anterior. O processo funciona com o computador desligado. [Regras de recuperação automática](docs/monitoramento.md#recuperação-automática-do-sgs)
 
+As atualizações menores das bibliotecas também entram sozinhas depois de passar em todos os testes. [Critérios](docs/monitoramento.md#atualizações-de-dependências)
+
 O Pages prepara os arquivos públicos a partir da versão validada. Em **Fontes e qualidade**, o visitante pode conferir a última tentativa, o último sucesso e as séries com falha. [Hospedagem e testes do site](docs/github-pages.md) · [Monitoramento e recuperação](docs/monitoramento.md) · [Backup do código e dos dados](docs/backup.md) · [Retenção dos snapshots](docs/retencao-snapshots.md)
 
 ## Executar localmente
