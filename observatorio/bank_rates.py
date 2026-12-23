@@ -104,7 +104,8 @@ def collect(session, now=None):
     monthly = _query(session, "TaxasJurosMensalPorMes", f"anoMes eq '{month[:7]}'")
     if any((r["InicioPeriodo"], r["FimPeriodo"]) != week for r in weekly) or any(r["anoMes"] != month[:7] for r in monthly):
         raise ValueError("A fonte devolveu outro período")
-    banks, products = {}, []
+    banks: dict[str, str] = {}
+    products = []
     for item in PRODUCTS:
         source = [r for r in weekly if r["Segmento"] == SEGMENTS[item["segment"]]] if item["frequency"] == "W" else monthly
         rows = []
