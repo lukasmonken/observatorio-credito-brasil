@@ -41,7 +41,7 @@ As próximas ideias estão no [projeto do Todoist](https://app.todoist.com/app/p
 
 A [área pessoal](contas.md) permite cadastrar um usuário, recuperar o acesso com chave de uso único e guardar favoritos, preferências e filtros. O resumo econômico permanece público. O [plano de paridade](paridade.md) define o papel do site e do painel local.
 
-A rotina `update-extensions.yml` verifica as quatro bases de crédito livre, habitação, comércio e [juros por banco](juros-por-banco.md) às 13h51 de Brasília, nas segundas, quartas e sextas. Cada coletor valida sua própria base. Em caso de indisponibilidade, o painel mantém os valores anteriores daquela fonte e o Actions indica a falha. Só diferenças de conteúdo seguem para publicação com testes e revisão automática.
+A rotina `update-extensions.yml` verifica as cinco bases de crédito livre, [crédito por estado](credito-por-estado.md), habitação, comércio e [juros por banco](juros-por-banco.md) às 13h51 de Brasília, nas segundas, quartas e sextas. Cada coletor valida sua própria base. Em caso de indisponibilidade, o painel mantém os valores anteriores daquela fonte e o Actions indica a falha. Só diferenças de conteúdo seguem para publicação com testes e revisão automática.
 
 As propostas abaixo registram a evolução do projeto. A tabela acima e o Todoist indicam o estado atual.
 

@@ -8,7 +8,7 @@ O site se atualiza sozinho. O fluxo **Vigiar e recuperar a operação** confere 
 
 | Situação | O que o sistema faz |
 | --- | --- |
-| Falha na coleta do Focus, Tesouro, IFData, inflação, desocupação regional, crédito livre, imóveis ou comércio exterior | Repete depois de uma hora, até três disparos em 24 horas |
+| Falha na coleta do Focus, Tesouro, IFData, inflação, desocupação regional, crédito livre, crédito por estado, juros por banco, imóveis ou comércio exterior | Repete depois de uma hora, até três disparos em 24 horas |
 | Falha no backup, na publicação do site ou no arquivamento mensal | Repete com a mesma regra |
 | Falha temporária na coleta do Banco Central | Repete após 1, 3 e 6 horas, conforme a [regra própria](#recuperação-automática-do-sgs) |
 | Coleta do Banco Central que falhou sem registrar o resultado na `main` | Refaz a coleta após seis horas, dentro do mesmo teto diário |
@@ -43,7 +43,7 @@ O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e 
 | IFData sem sucesso | 240 horas |
 | Arquivamento mensal das coletas antigas sem sucesso | 960 horas |
 | Rotina desativada ou removida | Imediato |
-| Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; juros por banco 45; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |
+| Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; juros por banco 45; crédito por estado 75; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |
 | Arquivo de dados ausente ou ilegível | Imediato |
 
 Fechar a issue à mão não desliga o aviso: se o problema continuar, a próxima conferência abre outra. Se o próprio vigia falhar, a execução fica vermelha no Actions.

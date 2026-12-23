@@ -1,4 +1,4 @@
-import { topics, renderTopic } from "./extensions.js";
+import { activeTopic, pageTopics, renderTopic } from "./extensions.js";
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderIfdata } from "./ifdata.js";
 import { unpackIfdata } from "./ifdata-format.js";
@@ -848,6 +848,9 @@ function credit() {
     ...(data.extensions?.bank_rates ? [el("p", { class: "note" }, el("a", {
       href: shareHash("ifdata", { "ifdata-view": "rates" }),
     }, "Juros por banco"), ": quem cobra mais e quem cobra menos em cada tipo de empréstimo.")] : []),
+    ...(data.extensions?.credit_states ? [el("p", { class: "note" }, el("a", {
+      href: shareHash("composition", { "composition-view": "states" }),
+    }, "Crédito por estado"), ": quanto cada estado deve e qual a inadimplência.")] : []),
     el(
       "div",
       { class: "filters" },
@@ -2054,8 +2057,8 @@ function render() {
     return;
   }
   const page = currentPage();
-  const topic = topics[page];
-  const extended = topic && state[page + "-view"] === topic.key;
+  const topics = pageTopics(page).filter(topic => data.extensions?.[topic.id]);
+  const extended = activeTopic(page, state);
   const pageTitle = titleOf(page);
   const changedPage = main.dataset.page !== page;
   const contextOpen = !changedPage && main.querySelector(".history-context")?.open;
@@ -2076,7 +2079,7 @@ function render() {
   const isFocus = page === "credit" && state["credit-view"] === "focus";
   const isActual = page === "credit" && state["credit-view"] === "focus-actual";
   const t = data.treasury;
-  const source = extended ? topic.source : ibgeSource(page);
+  const source = extended ? extended.source : ibgeSource(page);
   metadata.textContent = source ? source : page === "overview" ? "Dados oficiais do Banco Central, IBGE e Tesouro Nacional · Coleta: " + data.manifest.as_of.split("-").reverse().join("/")
     : page === "comparison" && state["comparison-view"] === "money"
     ? "Banco Central e Tesouro Nacional · Correção pelo IPCA do IBGE"
@@ -2094,11 +2097,11 @@ function render() {
       : "Tesouro Nacional · RTN"
     : `${page === "dictionary" ? "Distribuição pelo BCB/SGS" : "Fonte: Banco Central do Brasil"} · Coleta: ${data.manifest.as_of.split("-").reverse().join("/")} · Histórico: ${month(dates[0])}–${month(dates.at(-1))}`;
   main.append(el("h2", { id: "page-heading" }, pageTitle), metadata);
-  if (topic && data.extensions?.[topic.id]) {
+  if (topics.length) {
     main.append(el("div", { class: "panel-views", role: "group", "aria-label": pageTitle },
-      ...[[undefined, topic.base], [topic.key, topic.label]].map(([key, label]) => el("a", {
+      ...[[undefined, pageTopics(page)[0].base], ...topics.map(topic => [topic.key, topic.label])].map(([key, label]) => el("a", {
         href: pageHash(page, { [page + "-view"]: key }),
-        "aria-current": Boolean(key) === extended ? "page" : null,
+        "aria-current": key === extended?.key ? "page" : null,
       }, label))));
   } else if (["fiscal", "credit", "comparison"].includes(page)) {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
@@ -2121,7 +2124,7 @@ function render() {
     note("CSV não guarda cores nem larguras de coluna. Para uma planilha formatada e identificadores como texto, baixe Excel no Explorador. Ao importar CSV, defina códigos e identificadores como texto para preservar zeros à esquerda."));
   exportSettings.className = "export-settings";
   try {
-    if (extended) renderTopic(topic, {main, el, note, select, state, metric, table, details,
+    if (extended) renderTopic(extended, {main, el, note, select, state, metric, table, details,
       number, month, download, message, charts, chart, colors, data, render});
     else ({
       overview,
@@ -2190,8 +2193,7 @@ function updateHealth() {
   const [status, text] = health(data.monitoring, data.manifest),
     box = document.getElementById("health");
   box.replaceChildren();
-  const topic = topics[currentPage()];
-  if (ibgeSource(currentPage()) || (topic && state[currentPage() + "-view"] === topic.key)) return;
+  if (ibgeSource(currentPage()) || activeTopic(currentPage(), state)) return;
   if (currentPage() === "ifdata" || (currentPage() === "fiscal" && state["fiscal-view"] === "tesouro")) return;
   if (currentPage() === "credit" && state["credit-view"] === "focus") {
     const latest = data.focus?.rows?.at(-1)?.survey_date;

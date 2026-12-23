@@ -241,6 +241,8 @@ SOURCES = (
      lambda d: min(date.fromisoformat(d["week"][1]), month_end(d["month"])), "update-extensions.yml"),
     ("data/extensions/credit_detail.json", "Crédito livre", 75,
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
+    ("data/extensions/credit_states.json", "Crédito por estado", 75,
+     lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/housing.json", "Imóveis", 75, housing_end, "update-extensions.yml"),
     ("data/treasury/central.json", "Contas do Tesouro", 90,
      lambda d: month_end(max(r["date"] for r in d["rows"])), "update-treasury.yml"),

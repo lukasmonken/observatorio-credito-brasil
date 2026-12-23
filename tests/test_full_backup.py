@@ -100,9 +100,10 @@ def test_old_copies_with_retired_dashboard_remain_restorable(backup, tmp_path):
     assert (tmp_path / "site/dashboard/app.py").read_bytes() == b"antigo"
 
 
-def test_copy_made_before_a_new_base_stays_recoverable(backup, tmp_path):
+@pytest.mark.parametrize("bases", [["credit_states"], ["credit_states", "bank_rates"]])
+def test_copy_made_before_a_new_base_stays_recoverable(backup, tmp_path, bases):
     path, _, index, _ = backup
-    removed = {"data/extensions/bank_rates.json", "observatorio/bank_rates.py"}
+    removed = {name for base in bases for name in (f"data/extensions/{base}.json", f"observatorio/{base}.py")}
     hashes = {name: sha for name, sha in index["sha256"].items() if name not in removed}
     old = tmp_path / "antigo.zip"
     with ZipFile(path) as original, ZipFile(old, "w") as output:

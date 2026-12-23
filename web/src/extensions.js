@@ -1,8 +1,11 @@
 // Os dados e gráficos das abas adicionais só são baixados após uma escolha.
-export const topics = {
-  composition: { id: "credit_detail", key: "detail", label: "Juros e prazos por modalidade",
+const topics = {
+  composition: [{ id: "credit_detail", key: "detail", label: "Juros e prazos por modalidade",
     base: "Saldos por segmento", source: "BCB · Crédito com recursos livres",
     load: () => import("./credit_detail.js").then(m => m.renderCreditDetail) },
+  { id: "credit_states", key: "states", label: "Crédito por estado",
+    source: "Banco Central · Crédito e inadimplência por estado",
+    load: () => import("./credit-states.js").then(m => m.renderCreditStates) }],
   ifdata: { id: "bank_rates", key: "rates", label: "Juros por banco",
     base: "Capital e balanço", source: "Banco Central · Taxas de juros por instituição financeira",
     load: () => import("./bank-rates.js").then(m => m.renderBankRates) },
@@ -13,6 +16,9 @@ export const topics = {
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
     load: () => import("./comex.js").then(m => m.renderComex) },
 };
+
+export const pageTopics = page => [].concat(topics[page] ?? []);
+export const activeTopic = (page, state) => pageTopics(page).find(topic => topic.key === state[page + "-view"]);
 
 async function fetchDataset({ file, sha256 }) {
   if (!/^[a-f0-9]{64}$/.test(sha256) || file !== "extension-" + sha256.slice(0, 16) + ".json")
