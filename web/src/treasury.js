@@ -42,7 +42,7 @@ export function treasuryExport(rows, mode, data) {
 }
 
 export function renderTreasury(main, data, ui) {
-  const { el, state, select, note, message, number, month, link, charts, table, download, details, pageHash } = ui;
+  const { el, state, select, periodShortcuts, note, message, number, month, link, charts, table, download, details, pageHash } = ui;
   if (!data?.rows?.length) {
     main.append(message("Série do Tesouro indisponível nesta versão. As séries do Banco Central permanecem disponíveis."));
     return;
@@ -56,7 +56,8 @@ export function renderTreasury(main, data, ui) {
   const controls = el("div", { class: "filters treasury-filters" },
     select("treasury-period", "Apuração", Object.entries(periods), "month"),
     select("treasurystart", "Início do histórico", options(raw), raw.at(-60)?.date || raw[0].date),
-    select("treasuryend", "Fim do histórico", options(raw), raw.at(-1).date));
+    select("treasuryend", "Fim do histórico", options(raw), raw.at(-1).date),
+    periodShortcuts("treasury", raw.map(r => r.date)));
   main.append(el("h3", {}, "Governo Central · Receitas e despesas primárias"),
     note("Tesouro Nacional, Previdência Social e Banco Central. Valores correntes, sem correção pela inflação. Aqui, resultado positivo indica superávit."),
     controls);

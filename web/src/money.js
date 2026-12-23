@@ -57,7 +57,7 @@ const modes = [["level", "Valores mensais"], ["growth", "Variação em 12 meses 
   ["difference", "Diferença em 12 meses (R$)"]];
 
 export function renderMoney(main, data, ui) {
-  const { el, state, series, select, month, note, message, charts, details, table, download, link } = ui;
+  const { el, state, series, select, periodShortcuts, month, note, message, charts, details, table, download, link } = ui;
   const base = data.manifest.price_base_month;
   const ipca = data.catalog.find(s => s.code === 433);
   const factors = priceFactors(series.get(433) || [], base);
@@ -84,7 +84,8 @@ export function renderMoney(main, data, ui) {
   controls.append(
     select("money-metric", "Medida", choices, "level"),
     select("moneystart", "Início", dates, (all.at(-60) || all[0]).date),
-    select("moneyend", "Fim", dates, all.at(-1).date));
+    select("moneyend", "Fim", dates, all.at(-1).date),
+    periodShortcuts("money", all.map(r => r.date)));
   if (state.moneystart > state.moneyend) {
     main.append(message("Escolha o início antes do fim ou no mesmo mês.", "alert"));
     return;

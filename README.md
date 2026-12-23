@@ -8,6 +8,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 
 ## Onde encontrar as novas análises
 
+- Nas páginas com escolha de período, os atalhos **1 ano**, **5 anos**, **10 anos** e **Tudo** ajustam o início e o fim de uma vez. [Como os atalhos contam os meses](docs/github-pages.md#atalhos-de-período)
 - [Contexto histórico](docs/analises.md) aparece junto ao gráfico da Visão geral e no Explorador. Abra o resumo para comparar o valor final com a média, os extremos e o percentil da janela escolhida.
 - **Comparações** reúne [Base 100](https://lukasmonken.github.io/observatorio-credito-brasil/#comparison), [Nominal e real](docs/analises.md#nominal-e-real) para crédito e Governo Central e [Governos e períodos](docs/periodos.md) para comparar 12 indicadores.
 - **Juros e crédito → [Focus × realizado](https://lukasmonken.github.io/observatorio-credito-brasil/#credit?v=1&credit-view=focus-actual)** compara projeções e resultados de IPCA e Selic com horizontes de 1, 3, 6 e 12 meses. [Cálculos e limites](docs/juro-real-focus.md)

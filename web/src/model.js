@@ -116,6 +116,20 @@ export function seriesFreshness(spec, reference, today, window) {
     status: today > deadline ? "Acima do limite" : "Dentro do limite",
   };
 }
+// Janelas que terminam na última referência. Só entram as que o histórico cobre.
+export function periodPresets(dates) {
+  const months = [...new Set(dates)].sort();
+  if (!months.length) return [];
+  const end = months.at(-1);
+  const presets = [];
+  for (const years of [1, 5, 10]) {
+    const first = monthNumber(end) - 12 * years + 1;
+    if (monthNumber(months[0]) > first) continue;
+    presets.push({ key: String(years), label: years === 1 ? "1 ano" : years + " anos",
+      start: months.find(date => monthNumber(date) >= first), end });
+  }
+  return [...presets, { key: "all", label: "Tudo", start: months[0], end }];
+}
 export function periodRows(rows, start, end) {
   if (!start || !end || start > end)
     throw new Error("Selecione um período válido.");

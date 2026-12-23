@@ -55,7 +55,7 @@ function inputs(row, ui) {
 }
 
 export function renderFocus(main, data, ui) {
-  const {el, state, select, note, month, number, message, table, charts, details, download, pageHash} = ui;
+  const {el, state, select, periodShortcuts, note, month, number, message, table, charts, details, download, pageHash} = ui;
   if (!data?.rows?.length) {
     main.append(message("Estimativas do Focus indisponíveis nesta coleta."));
     return;
@@ -97,7 +97,8 @@ export function renderFocus(main, data, ui) {
     el("div", {class: "filters focus-filters"},
       select("focus-chart", "Indicadores do gráfico", [["real","Juro real ex-ante"],["all","Juro real, nominal e IPCA"]], "real"),
       select("focusstart", "Início do histórico", dates, (all.at(-60) || all[0]).date),
-      select("focusend", "Fim do histórico", dates, all.at(-1).date)));
+      select("focusend", "Fim do histórico", dates, all.at(-1).date),
+      periodShortcuts("focus", all.map(r => r.date))));
   main.append(panel);
   if (state.focusstart > state.focusend) {
     panel.append(message("O início do histórico deve ser anterior ou igual ao fim.", "alert"));
@@ -138,7 +139,7 @@ const comparisonHeaders = {
 };
 
 export function renderFocusActual(main, data, ui) {
-  const { el, state, select, note, message, month, number, details, charts, table, download, link } = ui;
+  const { el, state, select, periodShortcuts, note, message, month, number, details, charts, table, download, link } = ui;
   const duration = n => n === 1 ? "1 mês" : n + " meses";
   const filters = el("div", { class: "filters focus-filters" },
     select("actual-indicator", "Indicador", Object.entries(measures).map(([key, m]) => [key, m.title]), "ipca"),
@@ -157,7 +158,8 @@ export function renderFocusActual(main, data, ui) {
   const options = [...all].reverse().map(r => [r.date, month(r.date)]);
   filters.append(
     select("actualstart", "Primeiro resultado", options, (all.at(-60) || all[0]).date),
-    select("actualend", "Último resultado", options, all.at(-1).date));
+    select("actualend", "Último resultado", options, all.at(-1).date),
+    periodShortcuts("actual", all.map(r => r.date)));
   if (state.actualstart > state.actualend) {
     main.append(message("O primeiro resultado deve ser anterior ou igual ao último.", "alert"));
     return;
