@@ -24,9 +24,10 @@ O ponto de entrada estável é o [manifesto público site.json](https://lukasmon
 | `snapshot_id` | Identificador da coleta validada do catálogo principal. |
 | `data`, `sha256` | Nome do JSON principal e SHA-256 dos bytes desse arquivo. |
 | `parquet.file`, `parquet.sha256` | Nome e SHA-256 do Parquet de observações. |
+| `history.file`, `history.sha256` | Histórico completo de revisões entre coletas, com `snapshot_id` e `events`. O JSON principal traz em `history` somente os eventos da última comparação. |
 | `inflation[]` | Arquivos de inflação detalhada disponíveis, com nome, descrição e SHA-256 próprios. As referências dessas tabelas podem divergir das do catálogo principal. |
 
-O JSON principal contém `manifest` (coleta, data-base, contagens e mês-base dos valores reais), `catalog` (fichas das séries), `rows` (observações), `labels` e `formulas` (transformações). Inclui também metodologia, boletim, qualidade, revisões e monitoramento. `built_at` indica a geração do pacote. Consulte `manifest.as_of` para a data-base da coleta e a referência de cada linha para o período econômico.
+O JSON principal contém `manifest` (coleta, data-base, contagens e mês-base dos valores reais), `catalog` (fichas das séries), `rows` (observações), `labels` e `formulas` (transformações). Inclui também metodologia, boletim, qualidade, resumo das revisões e monitoramento. `built_at` indica a geração do pacote. Consulte `manifest.as_of` para a data-base da coleta e a referência de cada linha para o período econômico.
 
 ## Dicionário das observações
 

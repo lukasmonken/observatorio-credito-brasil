@@ -45,7 +45,7 @@ test("Explorador retira a quebra quando todo o período segue a mesma regra", as
     node.layout.shapes.filter(s => s.type === "line").map(s => s.x0));
   await expect(page.locator("main .chart-export")).toBeAttached();
   expect(await markerDates()).toEqual(["2025-01-01"]);
-  await page.locator("#explorerstart").fill("2025-02-01");
+  await page.locator("#explorerstart").selectOption("2025-02-01");
   await expect(page.locator("main .chart-export")).toBeAttached();
   expect(await markerDates()).toEqual([]);
   await expect(page.locator("main .methodology-break")).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { openPage } from "./menu.mjs";
 import { test, expect } from "@playwright/test";
 import ExcelJS from "exceljs";
 const pages = [
@@ -130,7 +131,7 @@ test("Média adicional identifica a série oficial na tabela, no CSV e no Excel"
   expect(book.getWorksheet("Metodologia").getCell("B2").value).toBe(extra);
   const mean = ["D2", "D3", "D4"].reduce((sum, key) => sum + sheet.getCell(key).value, 0) / 3;
   expect(sheet.getCell("F4").value).toBeCloseTo(mean, 8);
-  await page.getByText("Opções de exportação", { exact: true }).click();
+  await page.getByText("Formato dos downloads", { exact: true }).click();
   await page.locator("#csv-profile").selectOption("analysis");
   expect(await readFile(await download("CSV"), "utf8")).toContain('"original","ma3"');
 });
@@ -139,8 +140,8 @@ test("Excel exporta recorte com base 100 e quatro abas", async ({ page }) => {
   await page.goto("#explorer");
   await page.locator("#explorer-code").selectOption("20539");
   await page.locator("#explorer-metric").selectOption("base100");
-  await page.locator("#explorerstart").fill("2020-01-01");
-  await page.locator("#explorerend").fill("2020-06-01");
+  await page.locator("#explorerstart").selectOption("2020-01-01");
+  await page.locator("#explorerend").selectOption("2020-06-01");
   const download = page.waitForEvent("download");
   await page.locator("#download-excel").click();
   const file = await download,
@@ -228,8 +229,8 @@ test("Comparação normalizada compartilha base e exporta recorte", async ({
   page,
 }) => {
   await page.goto("#comparison");
-  await page.locator("#comparisonstart").fill("2020-01-01");
-  await page.locator("#comparisonend").fill("2022-01-01");
+  await page.locator("#comparisonstart").selectOption("2020-01-01");
+  await page.locator("#comparisonend").selectOption("2022-01-01");
   await expect(page.locator("main")).toContainText(
     "Mês-base comum: 01/2020 = 100",
   );
@@ -257,8 +258,8 @@ test("Link restaura explorador em nova página e após recarregar", async ({ pag
   await page.goto("#explorer");
   await page.locator("#explorer-code").selectOption("20539");
   await page.locator("#explorer-metric").selectOption("base100");
-  await page.locator("#explorerstart").fill("2020-01-01");
-  await page.locator("#explorerend").fill("2021-01-01");
+  await page.locator("#explorerstart").selectOption("2020-01-01");
+  await page.locator("#explorerend").selectOption("2021-01-01");
   await page.getByText("Compartilhar análise", { exact: true }).click();
   const url = await page.locator("#share-url").inputValue();
   const other = await context.newPage();
@@ -275,11 +276,11 @@ test("Link restaura explorador em nova página e após recarregar", async ({ pag
 });
 test("Link restaura comparação, navegação voltar e fallback de cópia", async ({ page }) => {
   await page.goto("#comparison");
-  await page.locator("#comparisonstart").fill("2020-01-01");
+  await page.locator("#comparisonstart").selectOption("2020-01-01");
   await page.locator("#comparison-codes-toggle").click();
   await page.locator("#comparison-codes-20714").uncheck();
   const url = page.url();
-  await page.getByRole("link", { name: "Explorador de indicadores", exact: true }).click();
+  await openPage(page, "Explorador de indicadores");
   await expect(page.locator("#explorer-code")).toBeVisible();
   await page.goBack();
   await expect(page.locator("#comparisonstart")).toHaveValue("2020-01-01");
@@ -341,21 +342,21 @@ for (const width of [1440, 390]) test("Menu de indicadores compacto " + width, a
 for (const width of [1440, 390]) test("Tema escuro preserva filtros e preferência " + width, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.goto("#comparison");
-  await page.locator("#comparisonstart").fill("2020-01-01");
+  await page.locator("#comparisonstart").selectOption("2020-01-01");
   const url = page.url();
   await page.getByRole("button", { name: "Ativar modo escuro" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#comparisonstart")).toHaveValue("2020-01-01");
   expect(page.url()).toBe(url);
-  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#202220");
+  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#0e1a2b");
   await page.locator("#comparison-codes-toggle").click();
   await page.screenshot({ path: `test-results/dark-picker-${width}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("link", {name: "Relações e defasagens", exact: true}).click();
-  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#202220");
+  await openPage(page, "Relações e defasagens");
+  await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#0e1a2b");
   await page.getByRole("button", { name: "Ativar modo claro" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect.poll(() => page.locator(".js-plotly-plot").evaluateAll(nodes => nodes[0]?.layout?.paper_bgcolor)).toBe("#ffffff");
@@ -448,6 +449,8 @@ test("Inflação: catálogo ampliado, acumulados, grupos, exportação e tema", 
   await page.goto("#inflation");
   await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
   await expect(page.locator(".inflation-kpis .kpi")).toHaveCount(5);
+  await expect(page.locator("#inflation-metric")).toHaveValue("inflation12");
+  await expect.poll(()=>page.locator(".js-plotly-plot").first().evaluate(n=>n.data.map(t=>t.name))).toEqual(["IPCA","IGP-M"]);
   await page.locator("#inflation-metric").selectOption("inflation_ytd");
   await expect(page.locator(".inflation-kpis")).toContainText("12,68");
   await page.locator("#inflation-group-month").selectOption("2025-01-01");
@@ -468,10 +471,10 @@ test("Inflação: catálogo ampliado, acumulados, grupos, exportação e tema", 
   await page.locator("#inflation-codes-toggle").click();
   await page.locator("#inflation-codes-search").fill("INCC");
   await expect(page.locator("#inflation-codes-7456")).toBeVisible();
-  await page.locator("#inflation-codes-7456").uncheck();
-  await expect.poll(()=>page.locator(".js-plotly-plot").first().evaluate(n=>n.data.length)).toBe(4);
-  await page.locator("#inflationstart").fill("2025-03-01");
-  await page.locator("#inflationend").fill("2025-01-01");
+  await page.locator("#inflation-codes-7456").check();
+  await expect.poll(()=>page.locator(".js-plotly-plot").first().evaluate(n=>n.data.length)).toBe(3);
+  await page.locator("#inflationstart").selectOption("2025-03-01");
+  await page.locator("#inflationend").selectOption("2025-01-01");
   await expect(page.locator("main")).toContainText("Selecione um período válido.");
 });
 
@@ -532,7 +535,7 @@ test("Trabalho e renda: trimestres, referência comum, gráfico, CSV e modo escu
   await expect(page.locator(".labor-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#labor-reference").selectOption("2026-01-01");
   await expect(page.locator(".labor-kpis")).toContainText("11/2025–01/2026");
-  await expect(page.locator(".labor-kpis .kpi").last()).toContainText("112,00 R$");
+  await expect(page.locator(".labor-kpis .kpi").last()).toContainText("R$ 112");
   await page.locator("#labor-code").selectOption("24382");
   await page.locator("#labor-metric").selectOption("yoy_pct");
   await expect(page.locator(".js-plotly-plot")).toBeVisible();
@@ -553,8 +556,8 @@ test("Trabalho e renda: trimestres, referência comum, gráfico, CSV e modo escu
   await expect(page.locator(".labor-kpis")).toBeVisible();
   await page.screenshot({path:"test-results/labor-mobile-dark.png",fullPage:true});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-  await page.locator("#laborstart").fill("2026-02-01");
-  await page.locator("#laborend").fill("2025-01-01");
+  await page.locator("#laborstart").selectOption("2026-02-01");
+  await page.locator("#laborend").selectOption("2025-01-01");
   await expect(page.getByRole("alert")).toContainText("Selecione um período válido");
 });
 
@@ -579,7 +582,7 @@ test("Setor externo: déficit, acumulados, referência, CSV e celular", async ({
   await expect(page.locator(".external-kpis .kpi")).toHaveCount(6);
   await expect(page.locator(".external-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#external-reference").selectOption("2026-01-01");
-  await expect(page.locator(".external-kpis .kpi").last()).toContainText("-10,00 US$ milhões");
+  await expect(page.locator(".external-kpis .kpi").last()).toContainText("US$ −10,0 mi");
   await page.locator("#external-code").selectOption("22701");
   await page.locator("#external-metric").selectOption("sum12");
   await expect.poll(()=>page.locator(".js-plotly-plot").evaluate(n=>n.layout.yaxis.title.text)).toBe("US$ milhões");
@@ -597,8 +600,8 @@ test("Setor externo: déficit, acumulados, referência, CSV e celular", async ({
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await page.screenshot({path:"test-results/external-mobile-dark.png",fullPage:true});
-  await page.locator("#externalstart").fill("2026-02-01");
-  await page.locator("#externalend").fill("2025-01-01");
+  await page.locator("#externalstart").selectOption("2026-02-01");
+  await page.locator("#externalend").selectOption("2025-01-01");
   await expect(page.getByRole("alert")).toContainText("Selecione um período válido");
 });
 
@@ -631,8 +634,8 @@ test("Atividade: distingue série ausente da base e período sem referência", a
   await expect(annual.locator("small")).toHaveText("Série indisponível na base publicada");
   await expect(page.locator("#activity-code option[value='24363']")).toHaveCount(0);
   await expect(cards.filter({hasText:"IBC-Br · mês anterior"}).locator(".value")).toHaveText("1,00%");
-  await page.locator("#activitystart").fill("2025-02-01");
-  await page.locator("#activityend").fill("2025-02-01");
+  await page.locator("#activitystart").selectOption("2025-02-01");
+  await page.locator("#activityend").selectOption("2025-02-01");
   await expect(cards.filter({hasText:"PIB · trimestre anterior"}).locator("small")).toHaveText("Sem referência no período");
   await expect(annual.locator("small")).toHaveText("Série indisponível na base publicada");
 });
@@ -674,8 +677,8 @@ test("Atividade: frequências, componentes, gráficos e CSV", async ({ page }) =
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await page.screenshot({path:"test-results/activity-mobile.png",fullPage:true});
-  await page.locator("#activitystart").fill("2026-04-01");
-  await page.locator("#activityend").fill("2025-01-01");
+  await page.locator("#activitystart").selectOption("2026-04-01");
+  await page.locator("#activityend").selectOption("2025-01-01");
   await expect(page.getByRole("alert")).toContainText("Selecione um período válido");
 });
 
@@ -683,8 +686,8 @@ test("Perfis CSV: Excel português e análise preservam o recorte", async ({page
   const { readFile } = await import("node:fs/promises");
   await page.goto("#explorer");
   await page.locator("#explorer-code").selectOption("20539");
-  await page.locator("#explorerstart").fill("2020-01-01");
-  await page.locator("#explorerend").fill("2020-06-01");
+  await page.locator("#explorerstart").selectOption("2020-01-01");
+  await page.locator("#explorerend").selectOption("2020-06-01");
   let pending = page.waitForEvent("download");
   await page.getByRole("button", {name:"Baixar dados filtrados · CSV",exact:true}).click();
   const localized = await readFile(await (await pending).path(), "utf8");
@@ -695,7 +698,7 @@ test("Perfis CSV: Excel português e análise preservam o recorte", async ({page
   expect(localized).toContain('"2020-06-01"');
   expect(localized).not.toContain('"2020-07-01"');
   expect(localized.split("\r\n")).toHaveLength(7);
-  await page.getByText("Opções de exportação", {exact:true}).click();
+  await page.getByText("Formato dos downloads", {exact:true}).click();
   await page.locator("#csv-profile").selectOption("analysis");
   pending = page.waitForEvent("download");
   await page.getByRole("button", {name:"Baixar dados filtrados · CSV",exact:true}).click();
@@ -836,15 +839,15 @@ test('Inflação ampliada: índices, subitens, localidades e CSV oficial', async
   expect(errors).toEqual([]);
 });
 
-for (const [route, filter, value] of [
-  ["labor", "#labor-view", "regional"],
-  ["inflation", "#inflation-metric", "inflation12"],
+for (const [route, name, filter, value] of [
+  ["labor", "Trabalho e renda", "#labor-view", "regional"],
+  ["inflation", "Inflação", "#inflation-metric", "inflation12"],
 ]) {
   test("Ir para os dados preserva foco, análise e histórico em " + route, async ({ page }) => {
     await page.goto("#panorama");
     await expect(page.locator('main[data-page="overview"] > h2')).toHaveText("Visão geral");
     const previous = page.url();
-    await page.locator('nav a[data-page="' + route + '"]').click();
+    await openPage(page, name);
     await page.locator(filter).selectOption(value);
     const selected = page.url();
     const skip = page.getByRole("link", { name: "Ir para os dados" });
@@ -923,8 +926,8 @@ for (const width of [390, 1440]) for (const theme of ["light", "dark"])
     await expect(page.locator(".overview-kpis .label a")).toHaveCount(9);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({path:"test-results/visao-geral-"+width+"-"+theme+".png",fullPage:true});
-    await page.getByRole("link", {name:"Inflação detalhada", exact:true}).click();
-    await expect(page.locator("main h2")).toHaveText("Inflação detalhada");
+    await openPage(page, "Inflação");
+    await expect(page.locator("main h2")).toHaveText("Inflação");
     await expect(page.locator("main .error")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({path:"test-results/inflacao-"+width+"-"+theme+".png",fullPage:true});
@@ -955,7 +958,7 @@ test("Contas públicas: sinais, referências, unidades e exportação", async ({
   await expect(primary).toContainText("Déficit");
   await expect(page.locator(".fiscal-kpis .kpi").last()).toContainText("Indisponível nesta referência");
   await page.locator("#fiscal-reference").selectOption("2025-01-01");
-  await expect(primary).toContainText("-2,00% do PIB");
+  await expect(primary).toContainText("−2,00% do PIB");
   await expect(primary).toContainText("Superávit");
   await page.locator("#fiscal-code").selectOption("5793");
   await expect(page.locator("#fiscal-metric option")).toHaveCount(3);
@@ -981,7 +984,7 @@ test("Contas públicas: sinais, referências, unidades e exportação", async ({
   await page.locator("#theme-toggle").click();
   await expect(page.locator("main .error")).toHaveCount(0);
   await page.screenshot({path:"test-results/contas-publicas-dark.png",fullPage:true});
-  await page.locator("#fiscalstart").fill("2025-02-01");
-  await page.locator("#fiscalend").fill("2025-01-01");
+  await page.locator("#fiscalstart").selectOption("2025-02-01");
+  await page.locator("#fiscalend").selectOption("2025-01-01");
   await expect(page.getByRole("alert")).toContainText("Selecione um período válido");
 });

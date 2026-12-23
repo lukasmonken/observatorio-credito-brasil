@@ -16,9 +16,37 @@ while IFS= read -r -d '' path; do
   [[ "$path" == "$scope"* ]] || { echo "Arquivo fora da coleta" >&2; exit 1; }
 done < <(git diff --cached --no-renames --name-only -z)
 branch="coletas/$1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+pr=""
+merged=false
+# Não deixa proposta nem branch sem dono. Só alcança o que esta execução criou:
+# o nome da branch traz o número e a tentativa da execução.
+# shellcheck disable=SC2329 # chamada pelo trap
+cleanup() {
+  local code=$? state
+  trap - EXIT
+  set +e
+  if [[ "$merged" != true ]]; then
+    if [[ -z "$pr" ]]; then
+      # A criação pode ter falhado só na resposta.
+      pr=$(gh pr list --head "$branch" --state open --json url,isCrossRepository \
+        --jq 'map(select(.isCrossRepository | not))[0].url // empty')
+    fi
+    if [[ -n "$pr" ]]; then
+      state=$(gh pr view "$pr" --json state --jq .state)
+      if [[ "$state" != MERGED && "$state" != CLOSED ]]; then
+        gh pr close "$pr" --comment 'A publicação desta coleta não foi concluída. Uma nova coleta abrirá outra proposta.' ||
+          echo "Não foi possível fechar a proposta: $pr" >&2
+      fi
+    fi
+  fi
+  gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch" >/dev/null ||
+    echo "Não foi possível apagar a branch $branch." >&2
+  exit "$code"
+}
 git switch -c "$branch"
 git commit -m "$title"
 gh auth setup-git
+trap cleanup EXIT
 git push origin "HEAD:refs/heads/$branch"
 pr=$(gh pr create --base main --head "$branch" --title "$title" --body "Coleta automática $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.")
 head=$(git rev-parse HEAD)
@@ -41,7 +69,7 @@ for ((attempt=0; attempt<75; attempt++)); do
     exit 1
   fi
   previous_head=""
-  case $(jq -r .state <<<"$info") in MERGED) exit 0 ;; CLOSED) exit 1 ;; esac
+  case $(jq -r .state <<<"$info") in MERGED) merged=true; exit 0 ;; CLOSED) exit 1 ;; esac
   case $(jq -r .mergeStateStatus <<<"$info") in
     DIRTY) echo 'Conflito na coleta' >&2; exit 1 ;;
     BEHIND)

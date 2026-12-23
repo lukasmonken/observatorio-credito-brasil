@@ -84,7 +84,7 @@ test("Concessões preservam filtros inválidos para correção e usam unidades n
   await page.goto("#explorer?v=1&explorer-code=20631&explorer-metric=daily_average");
   await expect(page.locator("#explorer-metric")).toHaveValue("daily_average");
   await expect(page.locator(".chart-export")).toBeVisible();
-  expect(await page.locator(".js-plotly-plot").evaluate(n=>n.layout.yaxis.title.text)).toBe("R$ milhões por dia útil");
+  expect(await page.locator(".js-plotly-plot").evaluate(n=>n.layout.yaxis.title.text)).toBe("R$ bilhões por dia útil");
   await page.locator("#explorer-code").selectOption("24439");
   await expect(page.locator("#explorer-metric option[value=daily_average]")).toHaveCount(0);
 });

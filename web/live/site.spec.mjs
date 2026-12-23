@@ -1,4 +1,10 @@
 import {test,expect} from '@playwright/test';
+// O monitor pode rodar antes do deploy. No menu novo, a página fica dentro de uma seção fechada.
+async function openPage(menu, section, name) {
+  const link = menu.getByRole('link',{name,exact:true});
+  if (!(await link.isVisible())) await menu.getByRole('button',{name:section,exact:true}).click();
+  await link.click();
+}
 test('Publicação carrega dados e renderiza gráficos no navegador',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('',{waitUntil:'domcontentloaded'});
@@ -19,13 +25,13 @@ test('Publicação carrega dados e renderiza gráficos no navegador',async({page
   await expect(page.locator('.overview-chart .scatterlayer .trace').first()).toBeVisible();
   await expect(page.locator('main .error')).toHaveCount(0);
   if (process.env.GITHUB_EVENT_NAME !== 'push') {
-    await menu.getByRole('link',{name:'Instituições financeiras',exact:true}).click();
+    await openPage(menu,'Crédito','Instituições financeiras');
     await expect(page.locator('.ifdata-cards .value')).toHaveCount(3,{timeout:30000});
     await expect(page.locator('#ifdata-date')).toBeVisible();
     await expect(page.locator('.ifdata-chart .scatterlayer .trace').first()).toBeVisible();
     await expect(page.locator('main .error')).toHaveCount(0);
   }
-  await menu.getByRole('link',{name:'Juros e crédito',exact:true}).click();
+  await openPage(menu,'Crédito','Juros e crédito');
   await page.locator('#credit-view').selectOption('combined');
   await expect.poll(()=>page.locator('.js-plotly-plot').evaluateAll(nodes=>nodes[0]?.data?.length||0)).toBe(3);
   await expect(page.locator('main .error')).toHaveCount(0);

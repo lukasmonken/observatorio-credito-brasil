@@ -1,15 +1,21 @@
-import { amount, colors, columnLabel, finite, monthDate, monthNumber, number } from "./model.js";
+import { amount, colors, columnLabel, finite, monthDate, monthNumber, number, readable } from "./model.js";
 import { accountingChange, coversAccountingChange } from "./credit-context.js";
 import { laborPeriod } from "./labor.js";
 
 // Meses civis inteiros em exercício. Maio de 2016 é um mês de transição.
+// Um mandato sem fim aparece quando a base chega ao primeiro mês dele.
 export const governments = [
+  { id: "mandato-2027", name: "Mandato iniciado em 2027", start: "2027-01-01" },
   { id: "lula-3", name: "Lula III", start: "2023-01-01", end: "2026-12-01" },
   { id: "bolsonaro", name: "Bolsonaro", start: "2019-01-01", end: "2022-12-01" },
   { id: "temer", name: "Temer", start: "2016-06-01", end: "2018-12-01" },
   { id: "dilma-2", name: "Dilma II", start: "2015-01-01", end: "2016-04-01" },
   { id: "dilma-1", name: "Dilma I", start: "2011-01-01", end: "2014-12-01" },
 ];
+export function availableGovernments(rows) {
+  const last = rows.reduce((max, r) => r.date > max ? r.date : max, "");
+  return governments.filter(g => g.start <= last).map(g => g.end ? g : { ...g, end: last, open: true });
+}
 const measures = [
   { code: 433, name: "IPCA acumulado", method: "compound" },
   { code: 432, name: "Selic média", method: "mean", line: "Meta Selic no fim de cada mês" },
@@ -121,7 +127,8 @@ export function periodExport(result, manifest) {
 export function renderPeriods(main, data, ui) {
   const { el, state, select, note, message, month, details, charts, table, download, link } = ui;
   const span = p => month(p.start) + "–" + month(p.end);
-  const choices = governments.map(g => [g.id, g.name + " · " + span(g)]);
+  const terms = availableGovernments(data.rows);
+  const choices = terms.map(g => [g.id, g.name + " · " + (g.open ? "desde " + month(g.start) : span(g))]);
   choices.push(["custom", "Escolher meses"]);
   const controls = el("div", { class: "filters period-filters" },
     select("period-code", "Indicador", measures.map(m => [m.code, m.name]), 433),
@@ -133,13 +140,13 @@ export function renderPeriods(main, data, ui) {
   const months = [...new Set(data.rows.map(r => r.date))].sort().reverse().map(d => [d, month(d)]);
   const ranges = slots.map((slot, i) => {
     const key = "period-" + slot.toLowerCase();
-    const preset = governments.find(g => g.id === state[key]);
+    const preset = terms.find(g => g.id === state[key]);
     if (preset) {
       delete state[key + "-start"];
       delete state[key + "-end"];
       return preset;
     }
-    const initial = governments[i === 0 ? 1 : 0];
+    const initial = governments.find(g => g.id === ["bolsonaro", "lula-3"][i]);
     dates.append(select(key + "-start", "Início de " + slot, months, initial.start),
       select(key + "-end", "Fim de " + slot, months, initial.end));
     return { name: "Personalizado", start: state[key + "-start"], end: state[key + "-end"] };
@@ -158,11 +165,12 @@ export function renderPeriods(main, data, ui) {
   const card = (label, value, extra) => el("article", { class: "kpi" },
     el("h4", { class: "label" }, label), el("div", { class: "value" }, value), el("small", {}, extra));
   const digits = spec.code === 3698 ? 4 : 2;
+  const shown = (value, unit) => unit === "R$/US$" ? readable(value, unit) : amount(value, unit, digits);
   const halfStep = 0.5 * 10 ** -digits;
   const difference = !finite(delta) ? "—" : (delta >= halfStep ? "+" : "")
-    + amount(Math.abs(delta) < halfStep ? 0 : delta, unit.startsWith("%") ? "p.p." : unit, digits);
+    + shown(Math.abs(delta) < halfStep ? 0 : delta, unit.startsWith("%") ? "p.p." : unit);
   main.append(el("div", { class: "kpis summary-cards period-cards" },
-    periods.map(p => card(p.slot + " · " + p.name, amount(p.summary, unit, digits), rangeNote(p))),
+    periods.map(p => card(p.slot + " · " + p.name, shown(p.summary, unit), rangeNote(p))),
     card("Diferença · B menos A", difference, reason || measure.name)));
   const partial = periods.filter(p => p.partial).map(p => p.slot);
   const shortened = periods.find(p => p.shortened);

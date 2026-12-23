@@ -42,7 +42,7 @@ export function treasuryExport(rows, mode, data) {
 }
 
 export function renderTreasury(main, data, ui) {
-  const { el, state, select, note, message, number, month, link, charts, table, download, details } = ui;
+  const { el, state, select, note, message, number, month, link, charts, table, download, details, pageHash } = ui;
   if (!data?.rows?.length) {
     main.append(message("Série do Tesouro indisponível nesta versão. As séries do Banco Central permanecem disponíveis."));
     return;
@@ -74,11 +74,11 @@ export function renderTreasury(main, data, ui) {
   controls.append(select("treasury-reference", "Referência do resumo", options(rows), rows.at(-1).date));
   const ref = rows.find(row => row.date === state["treasury-reference"]);
   const previous = series.find(row => monthNumber(row.date) === monthNumber(ref.date) - 12);
-  const all = { ...state, treasurystart: raw[0].date, treasuryend: raw.at(-1).date };
+  const all = pageHash("fiscal", { treasurystart: raw[0].date, treasuryend: raw.at(-1).date });
   const full = rows.length === raw.length;
   main.append(el("div", { class: "summary-range" },
     el("span", {}, `Resumo de ${periodLabel(ref)} · R$ bilhões`),
-    full ? null : el("a", { href: shareHash("fiscal", all) }, "Ver histórico desde " + month(raw[0].date))));
+    full ? null : el("a", { href: all }, "Ver histórico desde " + month(raw[0].date))));
 
   const cards = el("div", { class: "kpis summary-cards treasury-cards" });
   for (const key of ["net", "expense", "primary"]) {

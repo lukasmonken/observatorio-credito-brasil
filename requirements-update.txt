@@ -1,10 +1,10 @@
 -r requirements.txt
 requests==2.34.2
-SQLAlchemy==2.1.6
+SQLAlchemy==2.1.10
 pytest==9.1.1
 filelock==4.7.0
 psycopg[binary]==3.3.6
-pyarrow==26.0.0
+pyarrow==26.0.1
 openpyxl==3.1.5
 et-xmlfile==2.0.0
 defusedxml==0.7.1

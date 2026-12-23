@@ -1,3 +1,4 @@
+import { openPage } from "./menu.mjs";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
@@ -51,7 +52,7 @@ test("IFData é carregado ao abrir o módulo e a busca aceita acentos, teclado e
   await page.goto("./");
   await expect(page.locator("#panorama-code")).toBeVisible();
   expect(files).toHaveLength(0);
-  await page.locator('nav a[data-page="ifdata"]').click();
+  await openPage(page, "Instituições financeiras");
   await page.locator("#ifdata-date").selectOption(quarter);
   await expect(page.locator("#metadata")).toContainText("IFData");
   const primary = page.locator("#ifdata-code");
@@ -74,7 +75,7 @@ test("IFData é carregado ao abrir o módulo e a busca aceita acentos, teclado e
   await expect(page.locator(".technical-details")).toContainText("mesmo tipo e trimestre");
   await page.locator('nav a[data-page="overview"]').click();
   await expect(page.locator("#panorama-code")).toBeVisible();
-  await page.locator('nav a[data-page="ifdata"]').click();
+  await openPage(page, "Instituições financeiras");
   await expect(primary).toHaveAttribute("data-code", itau.code);
   expect(files).toHaveLength(1);
 });

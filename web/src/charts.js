@@ -1,6 +1,6 @@
 import { attachExport, breakColor, lineMode } from "./chart-export.js";
 import Plotly from "plotly.js-basic-dist-min";
-import { finite, monthDate, monthNumber } from "./model.js";
+import { axisScale, colors, finite, monthDate, monthNumber, number, readable, themeColor } from "./model.js";
 const plotOptions = {
   responsive: true,
   displaylogo: false,
@@ -37,31 +37,43 @@ const plotOptions = {
 function chartLayout() {
   const dark = document.documentElement.dataset.theme === "dark";
   return {
-  font: { family: "-apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif", size: 14, color: dark ? "#e8e8e8" : "#24292e" },
-  paper_bgcolor: dark ? "#202220" : "#ffffff",
-  plot_bgcolor: dark ? "#202220" : "#ffffff",
-  margin: { l: 55, r: 30, t: 15, b: 65 },
-  height: 350,
+  font: { family: "'Libre Franklin Variable', Arial, sans-serif", size: 13, color: dark ? "#a3b1c6" : "#54627a" },
+  paper_bgcolor: dark ? "#0e1a2b" : "#ffffff",
+  plot_bgcolor: dark ? "#0e1a2b" : "#ffffff",
+  margin: { l: 4, r: 12, t: 12, b: 30 },
+  height: 340,
   separators: ",.",
   hovermode: "x unified",
-  legend: { orientation: "h", y: -0.22, font: { size: 12 } },
+  legend: { orientation: "h", x: 0, xanchor: "left", y: 1.05, yanchor: "bottom", font: { size: 13, color: dark ? "#e6ecf5" : "#10233f" } },
   xaxis: {
     showgrid: false,
-    linecolor: dark ? "#444" : "#dfe3e6",
+    linecolor: dark ? "#61738f" : "#8291a8",
     tickformat: "%m/%Y",
+    tickformatstops: [{ dtickrange: ["M12", null], value: "%Y" }],
+    hoverformat: "%m/%Y",
     automargin: true,
   },
-  yaxis: { gridcolor: dark ? "#303030" : "#edf0f2", zerolinecolor: dark ? "#444" : "#dfe3e6", automargin: true },
-  hoverlabel: { bgcolor: dark ? "#242424" : "#fff", bordercolor: dark ? "#555" : "#ddd", font: { color: dark ? "#eee" : "#24292e" } },
+  yaxis: { exponentformat: "none", separatethousands: true, gridcolor: dark ? "#223349" : "#e6ebf2", zerolinecolor: dark ? "#61738f" : "#8291a8", automargin: true },
+  hoverlabel: { bgcolor: dark ? "#15253b" : "#fff", bordercolor: dark ? "#61738f" : "#8291a8", font: { color: dark ? "#e6ecf5" : "#10233f" } },
 };
 }
-function themeColor(color) {
-  if (document.documentElement.dataset.theme !== "dark" || !/^#[0-9a-f]{6}$/i.test(color)) return color;
-  return "#" + color.slice(1).match(/../g).map((v) => Math.round(parseInt(v, 16) * .6 + 255 * .4).toString(16).padStart(2, "0")).join("");
+
+const hiddenTitle = text => ({ text, standoff: 0, font: { size: 1, color: "rgba(0,0,0,0)" } });
+
+// Marcas do eixo na escala da legenda, com uma de folga de cada lado.
+function scaledTicks(min, max, divisor) {
+  const span = (max - min || Math.abs(max)) / divisor;
+  const power = 10 ** Math.floor(Math.log10(span / 5));
+  const step = [1, 2, 5, 10].map(n => n * power).find(n => span / n <= 8);
+  const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  const values = [];
+  for (let i = Math.floor(min / divisor / step) - 1; i <= Math.ceil(max / divisor / step) + 1; i++)
+    values.push(i * step);
+  return { tickvals: values.map(v => v * divisor), ticktext: values.map(v => number(v, digits)) };
 }
 
 function contextShapes(series, meta) {
-  if (!meta.recessions?.length && !meta.methodologyBreak) return [];
+  if (!meta.recessions?.length && !meta.methodologyBreak && !meta.target) return [];
   const dates = series.flatMap(s => s.rows.filter(r => finite(r[s.metric])).map(r => r.date)).sort();
   const first = dates[0], last = dates.at(-1);
   const shapes = [];
@@ -73,6 +85,13 @@ function contextShapes(series, meta) {
       layer: "below", line: { width: 0 }, fillcolor: "rgba(125,133,144,0.18)",
     });
   }
+  // A faixa da meta só vale a partir do início da vigência.
+  const target = meta.target, from = target?.start < first ? first : target?.start;
+  if (target && from < last) shapes.push(
+    { type: "rect", xref: "x", x0: from, x1: last, yref: "y", y0: target.low, y1: target.high,
+      layer: "below", line: { width: 0 }, fillcolor: "rgba(47,111,206,0.2)" },
+    { type: "line", xref: "x", x0: from, x1: last, yref: "y", y0: target.center, y1: target.center,
+      layer: "below", line: { color: themeColor(colors[0]), width: 1, dash: "dot" } });
   const date = meta.methodologyBreak?.date;
   if (date >= first && date <= last) shapes.push({
     type: "line", xref: "x", x0: date, x1: date, yref: "paper", y0: 0, y1: 1,
@@ -84,10 +103,6 @@ function contextShapes(series, meta) {
 export async function drawLines(node, series, units, meta = {}) {
   if (!node.isConnected) return;
   const layout = chartLayout();
-  if (units.length === 1 && units[0] === "R$ milhões") {
-    layout.yaxis.exponentformat = "none";
-    layout.yaxis.separatethousands = true;
-  }
   if (!series.some((s) => s.rows.some((r) => finite(r[s.metric])))) {
     node.textContent =
       "Sem valores disponíveis para essa transformação no período.";
@@ -96,7 +111,7 @@ export async function drawLines(node, series, units, meta = {}) {
   const overview = node.closest(".overview-chart")?.dataset.series;
   if (overview === "20539" || overview === "21084") {
     layout.height = Math.min(310, Math.max(202, Math.round(window.innerHeight * 0.265)));
-    layout.margin = { l: 48, r: 14, t: 16, b: 40 };
+    layout.margin = { l: 4, r: 14, t: 10, b: 34 };
     layout.xaxis = {
       ...layout.xaxis, type: "date", showticklabels: true, ticks: "outside",
       ticklen: 5, tickcolor: layout.xaxis.linecolor, tickangle: 0,
@@ -113,6 +128,13 @@ export async function drawLines(node, series, units, meta = {}) {
       dtick: Math.max(1, Math.ceil(count / 10)), title: { text: meta.elapsedUnit + " do período" } };
   }
   layout.shapes = meta.elapsedUnit ? [] : contextShapes(series, meta);
+  const axes = units.map((unit, i) => {
+    const values = series.filter(s => s.unit === unit).flatMap(s => s.rows.map(r => r[s.metric])).filter(finite);
+    const largest = values.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+    const scale = axisScale(unit, largest);
+    return { ...scale, key: i ? "yaxis2" : "yaxis", ticks: scale.divisor > 1
+      ? { tickmode: "array", ...scaledTicks(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)), scale.divisor) } : {} };
+  });
   const traces = series.map((s) => ({
     type: "scatter",
     mode: lineMode(s.rows.map(r => r[s.metric])),
@@ -129,21 +151,31 @@ export async function drawLines(node, series, units, meta = {}) {
     line: { color: themeColor(s.color), width: 2 },
     marker: { color: themeColor(s.color), size: 8 },
     yaxis: s.unit !== units[0] ? "y2" : "y",
-    hovertemplate:
-      "%{customdata}<br>%{y:,.3f}" + (s.unit.startsWith("%") ? "" : " ") + s.unit + "<extra>%{fullData.name}</extra>",
+    text: s.rows.map(r => readable(r[s.metric], s.unit)),
+    hovertemplate: "%{customdata}<br>" + (s.unit.startsWith("%") ? "%{y:,.2f}" + s.unit : "%{text}") + "<extra>%{fullData.name}</extra>",
   }));
   node.replaceChildren();
+  // A unidade fica na horizontal, acima do eixo. O título do eixo continua no
+  // layout para a imagem exportada, mas não ocupa espaço na tela.
+  const caption = document.createElement("div");
+  caption.className = "chart-units";
+  caption.append(...axes.map(({ unit: text }) => Object.assign(document.createElement("span"), { textContent: text })));
+  node.before(caption);
   await Plotly.newPlot(
     node,
     traces,
     {
       ...layout,
-      height: units.length > 1 ? 430 : layout.height,
-      yaxis: { ...layout.yaxis, title: { text: units[0] } },
+      height: units.length > 1 ? 400 : layout.height,
+      margin: { ...layout.margin, t: series.length > 1 ? 40 : layout.margin.t },
+      yaxis: { ...layout.yaxis, title: hiddenTitle(axes[0].unit), ...axes[0].ticks },
       ...(units.length > 1
         ? {
             yaxis2: {
-              title: { text: units[1] },
+              title: hiddenTitle(axes[1].unit),
+              ...axes[1].ticks,
+              exponentformat: "none",
+              separatethousands: true,
               overlaying: "y",
               side: "right",
               showgrid: false,
@@ -154,7 +186,17 @@ export async function drawLines(node, series, units, meta = {}) {
     },
     plotOptions,
   );
-  attachExport(Plotly, node, node.data, node.layout, meta);
+  // Ao ampliar o gráfico ou ocultar uma série, as marcas acompanham o novo intervalo.
+  const scaled = axes.filter(axis => axis.divisor > 1);
+  const rescale = changed => changed.length && Plotly.relayout(node, Object.fromEntries(changed.flatMap(({ key, divisor }) =>
+    Object.entries(scaledTicks(...node.layout[key].range, divisor)).map(([name, value]) => [key + "." + name, value]))));
+  if (scaled.length) {
+    node.on("plotly_relayout", event => rescale(scaled.filter(({ key }) =>
+      Object.keys(event).some(name => new RegExp("^" + key + "\\.(auto)?range").test(name)))));
+    node.on("plotly_restyle", () => rescale(scaled));
+  }
+  attachExport(Plotly, node, node.data, node.layout,
+    { ...meta, divisors: Object.fromEntries(scaled.map(axis => [axis.key, axis.divisor])) });
 }
 
 export async function drawRollingCorrelation(node, rows, meta) {
@@ -170,7 +212,7 @@ export async function drawRollingCorrelation(node, rows, meta) {
   const prior = date => month(monthDate(monthNumber(date) - meta.lag));
   // A escala automática pode sugerir duas marcas por mês nos recortes curtos.
   const ticks = x.length <= 4 ? x : Array.from({ length: 4 }, (_, i) => x[Math.round(i * (x.length - 1) / 3)]);
-  const color = themeColor("#216f65");
+  const color = themeColor(colors[0]);
   const trace = {
     type: "scatter", name: "Pearson · " + meta.months + " meses",
     x, y, mode: lineMode(y) === "markers" ? "markers" : "lines+markers",
@@ -196,7 +238,7 @@ export async function drawRollingCorrelation(node, rows, meta) {
     yaxis: {
       ...layout.yaxis, title: { text: "r de Pearson" }, fixedrange: true,
       range: [-1, 1], autorange: false, dtick: 0.5, tickformat: ".1f",
-      zeroline: true, zerolinewidth: 1.5, zerolinecolor: "#788680",
+      zeroline: true, zerolinewidth: 1.5, zerolinecolor: layout.yaxis.zerolinecolor,
     },
   }, plotOptions);
   attachExport(Plotly, node, node.data, node.layout, { ...meta, rollingCorrelation: true });
@@ -215,7 +257,7 @@ export async function drawScatter(node, pairs, xunit, yunit, meta = {}) {
         x: pairs.map((p) => p.x),
         y: pairs.map((p) => p.y),
         text: pairs.map((p) => p.date.slice(0, 7)),
-        marker: { color: themeColor("#285c50"), size: 6, opacity: 0.75 },
+        marker: { color: themeColor(colors[0]), size: 6, opacity: 0.75 },
         hovertemplate: "%{text}<br>X: %{x:,.3f}<br>Y: %{y:,.3f}<extra></extra>",
       },
     ],
@@ -227,6 +269,8 @@ export async function drawScatter(node, pairs, xunit, yunit, meta = {}) {
         ...layout.xaxis,
         type: "linear",
         tickformat: undefined,
+        exponentformat: "none",
+        separatethousands: true,
         title: { text: "X · " + xunit },
       },
       yaxis: { ...layout.yaxis, title: { text: "Y · " + yunit } },

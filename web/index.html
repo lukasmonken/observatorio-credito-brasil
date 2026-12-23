@@ -2,7 +2,8 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230b1f3f' d='M0 0h32v32H0z'/%3E%3Ccircle cx='16' cy='13.5' r='7' fill='none' stroke='%23fff' stroke-width='3.6'/%3E%3Cpath fill='%23fff' d='M7 24.5h18v2.6H7z'/%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#0b1f3f" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content="{{DESCRIPTION}}" />
     <link rel="canonical" href="{{SITE}}" />
@@ -24,36 +25,36 @@
     <meta name="twitter:image:alt" content="Observatório Econômico do Brasil · Visão geral" />
     <script>try { document.documentElement.dataset.theme = localStorage.getItem("observatorio-theme") === "dark" ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "light"; }</script>
     <title>Observatório Econômico do Brasil</title>
+    <script>if (/^#(?!overview|panorama|content)[a-z]/.test(location.hash)) document.documentElement.classList.add("other-page");</script>
     <link rel="stylesheet" href="{{CSS}}" />
-    <script type="module" src="{{JS}}"></script>
+    <script type="module" src="{{JS}}" onerror="document.documentElement.classList.remove('other-page')"></script>
   </head>
   <body>
     <a class="skip" href="#content">Ir para os dados</a>
-    <button id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro" aria-pressed="false">
-      <svg class="moon" aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M20.8 14.4A9 9 0 0 1 9.6 3.2a9 9 0 1 0 11.2 11.2Z"/>
-      </svg>
-      <svg class="sun" aria-hidden="true" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="4"/>
-        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
-      </svg>
-    </button>
-    <aside>
-      <a class="brand" href="#overview">OBSERVATÓRIO / BRASIL</a>
-      <nav aria-label="Navegação principal" id="nav"></nav>
-      <div id="sidebar-meta"></div>
-    </aside>
+    <header class="masthead">
+      <div class="masthead-bar">
+        <h1><a class="brand" href="#overview">Observatório Econômico <span>do Brasil</span></a></h1>
+        <nav aria-label="Navegação principal" id="nav"></nav>
+        <div class="tools">
+          <button id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro" aria-pressed="false">
+            <svg class="moon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M20.8 14.4A9 9 0 0 1 9.6 3.2a9 9 0 1 0 11.2 11.2Z"/>
+            </svg>
+            <svg class="sun" aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
     <div class="workspace">
-      <header>
-        <h1>Observatório Econômico do Brasil</h1>
-        <p>Dados oficiais para acompanhar a economia brasileira</p>
-        <div id="metadata" class="muted"></div>
-      </header>
       <div id="health" role="status"></div>
       <div id="page-status" class="visually-hidden" role="status" aria-atomic="true"></div>
       <main id="content" tabindex="-1" aria-labelledby="page-heading">
         <section id="public-summary">
           <h2 id="page-heading">Visão geral</h2>
+          <div id="metadata"></div>
           <div class="kpis overview-kpis">{{CARDS}}</div>
           <details class="technical-details">
             <summary>Detalhes técnicos</summary>
@@ -66,9 +67,29 @@
             <a href="{{DATA}}" download>baixe a base de dados em JSON</a>.</p>
         </noscript>
       </main>
-      <footer>
-        Fontes e metodologia disponíveis em cada painel · Análise descritiva, sem inferência causal.
-      </footer>
     </div>
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-about">
+          <strong>Observatório Econômico do Brasil</strong>
+          <p>Dados oficiais para acompanhar a economia brasileira. Análise descritiva, sem inferência causal. Projeto independente, sem vínculo com os órgãos citados. Não é recomendação de investimento.</p>
+        </div>
+        <div>
+          <strong>Fontes</strong>
+          <ul>
+            <li><a href="https://www.bcb.gov.br/">Banco Central do Brasil</a></li>
+            <li><a href="https://www.ibge.gov.br/">IBGE</a></li>
+            <li><a href="https://www.gov.br/tesouronacional/">Tesouro Nacional</a></li>
+          </ul>
+        </div>
+        <div>
+          <strong>Projeto</strong>
+          <ul>
+            <li><a href="https://github.com/LukasMonken/observatorio-credito-brasil">Código no GitHub</a></li>
+          </ul>
+          <div id="sidebar-meta"></div>
+        </div>
+      </div>
+    </footer>
   </body>
 </html>

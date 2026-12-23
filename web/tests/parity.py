@@ -1,5 +1,6 @@
 """Gera referências Python para testar os cálculos executados no navegador."""
 from bisect import bisect_left
+from calendar import monthrange
 from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP, localcontext
@@ -82,12 +83,23 @@ for xc, yc, metric in [(432, 21084, "diff_pp"), (20539, 20631, "yoy_pct")]:
         cases.append(dict(xc=xc, yc=yc, metric=metric, lag=lag, start="2015-01-01", end="2025-06-01", pairs=records.to_dict("records"), r=r))
 comparisons = []
 meta = data["history_meta"]
+history = json.loads((ROOT / "web/generated" / config["history"]["file"]).read_text())["events"]
 if meta:
     ids = [meta["baseline_snapshot_id"], *[c["snapshot_id"] for c in meta["comparisons"]]]
     for earlier, later in [(ids[0], ids[-1]), (ids[-2], ids[-1])]:
-        result = compare_collections(pd.DataFrame(data["history"]), meta, earlier, later)
+        result = compare_collections(pd.DataFrame(history), meta, earlier, later)
         comparisons.append(dict(earlier=earlier, later=later, expected=result.to_dict("records")))
-(ROOT / "web/generated/parity.json").write_text(json.dumps(dict(correlations=cases, comparisons=comparisons, focus=focus), allow_nan=False))
+# A meta da última pesquisa Focus vale no cartão quando é posterior ao mês da série mensal.
+monthly = frame.loc[(frame.code == 432) & frame.original.notna()].sort_values("date").iloc[-1]
+survey = raw_focus["rows"][-1]
+closing = monthly.date.date().replace(day=monthrange(monthly.date.year, monthly.date.month)[1])
+current = date.fromisoformat(survey["survey_date"]) > closing
+overview_selic = {
+    "value": float(survey["initial_target"]) if current else float(monthly.original),
+    "reference": survey["survey_date"] if current else monthly.date.strftime("%Y-%m-%d"),
+    "current": current,
+}
+(ROOT / "web/generated/parity.json").write_text(json.dumps(dict(correlations=cases, comparisons=comparisons, focus=focus, overview_selic=overview_selic), allow_nan=False))
 
 comparison, base = compare_base100(frame.loc[frame.date.between('2018-01-01', '2025-06-01')], [20539, 20631, 20714])
 comparison['date'] = comparison.date.dt.strftime('%Y-%m-%d')

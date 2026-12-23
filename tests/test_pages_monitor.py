@@ -175,3 +175,44 @@ def test_omitted_inflation_descriptor_alerts(site):
     root, session, config, _ = site
     session.responses['site.json'].body = json.dumps({**config, 'inflation': []}).encode()
     assert 'inflação' in monitor.check(root, session, NOW)['errors'][0]
+
+
+def with_history(session, config, in_site=True, in_data=True):
+    """Republica a base simulada com o descritor do histórico em um ou nos dois arquivos."""
+    body = b'{"schema_version":1,"events":[]}'
+    digest = hashlib.sha256(body).hexdigest()
+    descriptor = {'file': f'history-{digest[:16]}.json', 'sha256': digest}
+    payload = json.loads(session.responses[config['data']].body)
+    if in_data:
+        payload['history_file'] = descriptor
+    raw = json.dumps(payload).encode()
+    sha = hashlib.sha256(raw).hexdigest()
+    config = {**config, 'data': f'data-{sha[:16]}.json', 'sha256': sha}
+    if in_site:
+        config['history'] = descriptor
+    session.responses.update({config['data']: Response(raw), descriptor['file']: Response(body)})
+    session.responses['site.json'].body = json.dumps(config).encode()
+    return descriptor['file']
+
+
+def test_separate_history_is_verified(site):
+    root, session, config, _ = site
+    filename = with_history(session, config)
+    assert monitor.check(root, session, NOW)['status'] == 'ok'
+    assert monitor.SITE + filename in session.urls
+    session.responses[filename].body = b'{}'
+    assert filename in monitor.check(root, session, NOW)['errors'][0]
+
+
+@pytest.mark.parametrize('present', ['in_site', 'in_data'])
+def test_history_in_only_one_file_alerts(site, present):
+    root, session, config, _ = site
+    with_history(session, config, **{'in_site': False, 'in_data': False, present: True})
+    assert 'histórico' in monitor.check(root, session, NOW)['errors'][0]
+
+
+@pytest.mark.parametrize('hours,warned', [(35.9, False), (36, False), (36.1, True)])
+def test_old_collection_warns_after_36_hours(site, hours, warned):
+    _, session, _, manifest = site
+    now = datetime.fromisoformat(manifest['created_at']) + timedelta(hours=hours)
+    assert bool(monitor.inspect_site(session, manifest, now)['warnings']) is warned

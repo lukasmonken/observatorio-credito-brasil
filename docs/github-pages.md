@@ -24,7 +24,7 @@ O site verifica novas versões a cada cinco minutos e verifica a idade da coleta
 | Juros e crédito | Segmentos, seleção de séries, cores estáveis, comparação com dois eixos e gráficos separados |
 | Composição do crédito | Saldos e participação das modalidades por segmento |
 | Instituições financeiras | Busca por nome ou código IFData, comparação no mesmo trimestre e tipo de consolidação, histórico de capital e CSV |
-| Inflação detalhada | Índices, grupos, itens e recortes regionais disponíveis |
+| Inflação | Índices, grupos, itens e recortes regionais disponíveis |
 | Trabalho e renda | Ocupação, desocupação e rendimento da PNAD Contínua |
 | Setor externo e câmbio | Dólar, reservas, comércio de bens e transações correntes |
 | Crescimento e atividade | PIB trimestral e indicadores mensais de atividade |
@@ -100,9 +100,9 @@ A verificação HTTP consulta o endereço real, o JavaScript/CSS inicial, `site.
 - `pending`: a base do repositório mudou há no máximo uma hora; a publicação pode estar em andamento. Este estado é aviso, não uma confirmação de atualização.
 - `alert`: indisponibilidade, resposta inválida, corrupção, arquivos ausentes ou divergência após a tolerância. O job termina com falha.
 
-Se a própria base do repositório tiver mais de 30 horas, o relatório avisa sobre a coleta; isso é separado da saúde da hospedagem. O monitor existente de coleta continua responsável por essa falha. Uma publicação nova que coincida com a leitura pode exigir repetir a checagem, pois a referência é o checkout do início do job.
+Se a própria base do repositório tiver mais de 36 horas, o relatório avisa sobre a coleta; isso é separado da saúde da hospedagem. O monitor existente de coleta continua responsável por essa falha. Uma publicação nova que coincida com a leitura pode exigir repetir a checagem, pois a referência é o checkout do início do job.
 
-Em seguida, o Chromium verifica os nove cartões e os três gráficos da Visão geral, navega para Juros e crédito e confere três séries no gráfico combinado. Quando o monitor roda no próprio push, o site ainda pode servir a versão anterior. Nesse caso, o teste abre a Visão geral pelo menu e verifica os gráficos de crédito e inadimplência. A execução após a publicação já exige a página inicial unificada.
+Em seguida, o Chromium verifica os nove cartões e os três gráficos da Visão geral, abre a seção Crédito do menu, navega para Juros e crédito e confere três séries no gráfico combinado. Quando o monitor roda no próprio push, o site ainda pode servir a versão anterior. Nesse caso, o teste abre a Visão geral pelo menu e verifica os gráficos de crédito e inadimplência. A execução após a publicação já exige a página inicial unificada.
 
 Essa etapa pode reprovar o job mesmo que o relatório HTTP esteja `ok`. Inclui uma repetição para falha transitória. Ela não substitui a suíte completa executada antes do deploy.
 

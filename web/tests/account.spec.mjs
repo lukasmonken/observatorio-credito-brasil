@@ -87,7 +87,7 @@ test("Favoritos usam a publicação carregada, mantêm a sessão privada e disti
   const latest = code => rows.findLast(r => r.code === code && Number.isFinite(r.original));
   const format = (n, digits = 2) => n.toLocaleString("pt-BR", {
     maximumFractionDigits: digits, minimumFractionDigits: digits,
-  });
+  }).replace("-", "−");
   const codes = [432, 21084, 433, 24369, 3698, 22109, 20581, 20553, 999999];
   const db = await setup(page, codes);
   const area = page.getByRole("dialog");
@@ -136,7 +136,7 @@ test("Favoritos respeitam a janela de comparação, ausências, mudança contáb
   const change = favoriteReading(balance, [
     {date:"2026-01-01", original:-50}, {date:"2026-02-01", original:40},
   ]).change;
-  expect(change).toContain("90,00");
+  expect(change).toBe("+US$ 90,0 mi");
   expect(change).not.toContain("%");
   const rolling = {...rate, code:24369, reference_period:"trimestre móvel"};
   const reading = favoriteReading(rolling, [
@@ -145,5 +145,5 @@ test("Favoritos respeitam a janela de comparação, ausências, mudança contáb
   ]);
   expect(reading.period).toBe("09/2025–11/2025");
   expect(reading.baseline).toBe("09/2024–11/2024");
-  expect(reading.change).toBe("-0,20 p.p.");
+  expect(reading.change).toBe("−0,20 p.p.");
 });

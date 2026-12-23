@@ -20,7 +20,7 @@ from observatorio.config import ROOT
 from observatorio.inflation_detail import TABLES as INFLATION_TABLES, load_detail, location_label
 from observatorio.bulletin import build_bulletin
 from observatorio.excel import METRIC_FORMULAS as formulas, METRIC_LABELS as labels, build_excel, price_base_month, time_treatment
-from observatorio.monitoring import collection_health, read_status, source_freshness
+from observatorio.monitoring import MAX_AGE_HOURS, collection_health, read_status, source_freshness
 from observatorio.revisions import EVENT_LABELS, compare_collections, latest_changes, read_history
 from observatorio.snapshot import load_snapshot
 from observatorio.transform import lag_pairs, compare_base100
@@ -1254,7 +1254,7 @@ else:
     if monitor.get("stage"):
         st.caption("Etapa registrada: " + monitor["stage"])
     st.caption(
-        "Coleta diária prevista às 19h17 de Brasília. Alerta operacional após 30 horas sem sucesso. A duração inclui preparação, testes e coleta, até a validação; não inclui o envio ao GitHub."
+        f"Coleta diária prevista às 19h17 de Brasília. Alerta operacional após {MAX_AGE_HOURS} horas sem sucesso. A duração inclui preparação, testes e coleta, até a validação; não inclui o envio ao GitHub."
     )
     st.markdown(
         "[Consultar execuções e diagnóstico no GitHub Actions](https://github.com/lukasmonken/observatorio-credito-brasil/actions)"

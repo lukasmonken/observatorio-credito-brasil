@@ -28,11 +28,11 @@ async function load(descriptor) {
   return cache.get(descriptor.file);
 }
 export async function renderInflationDetail(host, ui, files) {
-  const {el, select, state, note, message, table, number, month, download, charts} = ui;
+  const {view, el, select, state, note, message, table, number, month, download, charts} = ui;
   host.append(el('h3', {}, 'Regiões e subitens · IBGE'),
     note('Consulte a cesta do Brasil, de um município ou de uma região metropolitana pesquisada. Cada localidade tem sua própria cesta e não representa o estado inteiro.'));
-  if (!files || !Object.keys(files).length) { host.append(message('Detalhamento aguardando uma coleta validada do IBGE.')); return; }
-  host.append(select('ibge-index', 'Índice detalhado', Object.entries(files).map(([id, f]) => [id, f.name]), '7060'));
+  if (!files || !Object.keys(files).length) { host.append(view, message('Detalhamento aguardando uma coleta validada do IBGE.')); return; }
+  host.append(el('div', {class:'filters'}, view, select('ibge-index', 'Índice detalhado', Object.entries(files).map(([id, f]) => [id, f.name]), '7060')));
   const target = el('section'); host.append(target);
   target.append(note('Carregando detalhamento oficial…'));
   let dataset;
@@ -84,7 +84,7 @@ export async function renderInflationDetail(host, ui, files) {
   target.append(el('h3', {}, title));
   const chart = el('div', {class:'chart', role:'group', 'aria-label': title}); target.append(chart);
   const metric = state['ibge-metric'];
-  charts().then(({drawLines}) => drawLines(chart,[{name:history[0].name,unit:'%',metric,rows:history,color:"#285c50"}],['%'],{title,source:`IBGE/SIDRA ${dataset.table} · ${labels[metric]}`,period:`${month(history[0].date)}–${month(history.at(-1).date)}`,asOf:dataset.created_at}))
+  charts().then(({drawLines}) => drawLines(chart,[{name:history[0].name,unit:'%',metric,rows:history,color:"#1f4e96"}],['%'],{title,source:`IBGE/SIDRA ${dataset.table} · ${labels[metric]}`,period:`${month(history[0].date)}–${month(history.at(-1).date)}`,asOf:dataset.created_at}))
     .catch(() => { if (chart.isConnected) chart.replaceChildren(message('Gráfico indisponível. O histórico pode ser baixado em CSV.')); });
   target.append(download('Baixar histórico detalhado · CSV',history,'inflacao_historico_detalhado.csv'));
   if (Number(state['ibge-level']) <= 1) {

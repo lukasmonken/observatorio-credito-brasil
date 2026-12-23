@@ -1,5 +1,4 @@
 import { colors, columnLabel, monthDate, monthNumber, periodRows } from "./model.js";
-import { shareHash } from "./share.js";
 import { focusResults, forecastErrors, horizons, measures } from "./focus-actual.js";
 
 export const focusSource = "https://dadosabertos.bcb.gov.br/dataset/expectativas-mercado";
@@ -56,7 +55,7 @@ function inputs(row, ui) {
 }
 
 export function renderFocus(main, data, ui) {
-  const {el, state, select, note, month, number, message, table, charts, details, download} = ui;
+  const {el, state, select, note, month, number, message, table, charts, details, download, pageHash} = ui;
   if (!data?.rows?.length) {
     main.append(message("Estimativas do Focus indisponíveis nesta coleta."));
     return;
@@ -106,9 +105,9 @@ export function renderFocus(main, data, ui) {
   }
   const rows = periodRows(all, state.focusstart, state.focusend);
   const caption = "Última pesquisa comum de cada mês. A referência mais recente pode mudar com novas respostas.";
-  const full = {...state, focusstart: all[0].date, focusend: all.at(-1).date};
+  const full = pageHash("credit", {focusstart: all[0].date, focusend: all.at(-1).date});
   panel.append(el("p", {class: "note"}, caption,
-    rows.length === all.length ? null : el("a", {href: shareHash("credit",full)}, " Ver desde " + month(all[0].date))));
+    rows.length === all.length ? null : el("a", {href: full}, " Ver desde " + month(all[0].date))));
   const keys = state["focus-chart"] === "all" ? Object.keys(labels) : ["real_rate"];
   const title = keys.length === 1 ? "Juro real ex-ante · 12 meses" : "Juro real, juros nominais e IPCA · 12 meses";
   const period = month(rows[0].date) + "–" + month(rows.at(-1).date);

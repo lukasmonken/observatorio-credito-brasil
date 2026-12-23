@@ -6,13 +6,29 @@ export const eventLabels = {
   new_series: "Série incluída",
 };
 export const colors = [
-  "#285c50",
-  "#526f9d",
-  "#a16b36",
-  "#805b83",
-  "#637445",
-  "#9b5555",
+  "#1f4e96",
+  "#c2620a",
+  "#25a37e",
+  "#89195f",
+  "#8979e6",
+  "#495704",
 ];
+// Mesmos matizes, na mesma ordem, escolhidos para o fundo escuro.
+export const darkColors = [
+  "#5b93e6",
+  "#cf7a2c",
+  "#32ca9d",
+  "#af4c9b",
+  "#f7aafe",
+  "#eac932",
+];
+// Gráficos e amostras das legendas usam a mesma cor em cada tema.
+export function themeColor(color) {
+  if (document.documentElement.dataset.theme !== "dark" || !/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const slot = colors.indexOf(color.toLowerCase());
+  if (slot >= 0) return darkColors[slot];
+  return "#" + color.slice(1).match(/../g).map((v) => Math.round(parseInt(v, 16) * .6 + 255 * .4).toString(16).padStart(2, "0")).join("");
+}
 export const finite = (value) =>
   typeof value === "number" && Number.isFinite(value);
 export const number = (value, digits = 2) =>
@@ -20,10 +36,46 @@ export const number = (value, digits = 2) =>
     ? new Intl.NumberFormat("pt-BR", {
         maximumFractionDigits: digits,
         minimumFractionDigits: digits,
-      }).format(value)
+      }).format(value).replace(/^-(?=[0.,]*$)/, "").replace("-", "−")
     : "—";
 export const amount = (value, unit, digits = 2) =>
   number(value, digits) + (unit.startsWith("%") ? "" : " ") + unit;
+// Leitura na tela: "R$ 4,72 tri", "103,7 milhões de pessoas". Arquivos guardam o valor e a unidade originais.
+const short = (value) => number(value, Math.abs(value) < 9.995 ? 2 : 1);
+export function readable(value, unit) {
+  if (!finite(value)) return "—";
+  const size = Math.abs(value);
+  const [, currency, rest] = /^(R\$|US\$) milhões(.*)$/.exec(unit) || [];
+  if (currency) {
+    // O limite considera o arredondamento: 999.960 milhões são "1,00 tri", não "1.000,0 bi".
+    const [divisor, name] = size >= 999950 ? [1e6, "tri"] : size >= 999.95 ? [1e3, "bi"] : [1, "mi"];
+    // O mês-base dos valores reais aparece no eixo e na nota do gráfico.
+    return `${currency} ${short(value / divisor)} ${name}` + (rest.startsWith(" por ") ? rest : "");
+  }
+  if (unit === "R$ bilhões") return `R$ ${short(value)} bi`;
+  if (unit === "mil pessoas")
+    return size < 999.5 ? number(value, 0) + " mil pessoas"
+      : short(value / 1e3) + (size < 1995 ? " milhão de pessoas" : " milhões de pessoas");
+  if (unit === "R$") return "R$ " + number(value, Number.isInteger(value) ? 0 : 2);
+  if (unit === "R$/US$") return "R$ " + number(value, 4);
+  if (unit === "dias úteis") return number(value, 0) + " dias úteis";
+  if (unit === "índice") return number(value) + " pontos";
+  if (unit === "índice base 100") return number(value);
+  return amount(value, unit);
+}
+// Escala do eixo. Os pontos continuam na unidade original.
+export function axisScale(unit, largest) {
+  if (unit === "mil pessoas" && largest >= 1e3) return { divisor: 1e3, unit: "milhões de pessoas" };
+  const [, currency, rest] = /^(R\$|US\$) milhões(.*)$/.exec(unit) || [];
+  if (!currency) return { divisor: 1, unit };
+  const base = rest.replace(/ (\d{4})-(\d{2})$/, " $2/$1");
+  return largest >= 1e6 ? { divisor: 1e6, unit: currency + " trilhões" + base }
+    : largest >= 1e3 ? { divisor: 1e3, unit: currency + " bilhões" + base }
+    : { divisor: 1, unit: currency + " milhões" + base };
+}
+// Valores do histórico chegam como texto decimal exato.
+export const decimalText = (value) =>
+  value === "" || value == null ? "—" : number(Number(value), (String(value).split(".")[1] || "").length);
 export const monthNumber = (date) =>
   Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 export const monthDate = (month) =>
@@ -259,10 +311,10 @@ export function health(monitor, manifest, now = Date.now()) {
     age = (now - Date.parse(success)) / 3600000;
   if (!Number.isFinite(age) || age < -1)
     return ["unknown", "Horário de atualização inconsistente."];
-  if (age > 30)
+  if (age > 36)
     return [
       "stale",
-      "Sem atualização validada há mais de 30 horas. A última base válida continua disponível.",
+      "Sem atualização validada há mais de 36 horas. A última base válida continua disponível.",
     ];
   if (["failed", "cancelled"].includes(monitor?.status))
     return [

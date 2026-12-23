@@ -1,11 +1,13 @@
-name: Recuperar coleta do Bacen
+name: Vigiar e recuperar a operação
 on:
   schedule:
     - cron: '37 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/recover-data.yml']
+    paths:
+      - '.github/workflows/recover-data.yml'
+      - 'scripts/watch_operations.py'
 
 permissions:
   contents: read
@@ -18,9 +20,10 @@ jobs:
   check:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
     outputs:
       retry_of: ${{ steps.check.outputs.retry_of }}
+      plan: ${{ steps.watch.outputs.plan }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -29,10 +32,17 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/monitor_update.py
+            /scripts/watch_operations.py
             /observatorio/__init__.py
             /observatorio/monitoring.py
             /observatorio/recovery.py
             /data/processed/monitoring.json
+            /data/extensions/
+            /data/focus/
+            /data/ifdata/
+            /data/inflation/
+            /data/regional/
+            /data/treasury/
       - name: Conferir diagnóstico e execuções da coleta
         id: check
         shell: bash
@@ -47,10 +57,18 @@ jobs:
           else
             echo "Nenhuma coleta elegível para recuperação." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Conferir todas as rotinas e a idade dos dados
+        id: watch
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RETRY_OF: ${{ steps.check.outputs.retry_of }}
+        run: python3 scripts/watch_operations.py plan
   dispatch:
     needs: check
     # O push verifica a instalação. A permissão de disparo só é usada se necessário.
-    if: github.event_name != 'push' && needs.check.outputs.retry_of != ''
+    # Um erro ao conferir as demais rotinas não impede a recuperação do Bacen.
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.check.outputs.retry_of != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -61,3 +79,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RETRY_OF: ${{ needs.check.outputs.retry_of }}
         run: gh workflow run update-data.yml --repo "$GITHUB_REPOSITORY" --ref main -f "retry_of=$RETRY_OF"
+  act:
+    needs: check
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.check.outputs.plan != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/watch_operations.py
+            /observatorio/__init__.py
+            /observatorio/monitoring.py
+      - name: Repetir o que falhou e atualizar o aviso
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PLAN: ${{ needs.check.outputs.plan }}
+        run: python3 scripts/watch_operations.py apply

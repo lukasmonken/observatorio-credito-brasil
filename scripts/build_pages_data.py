@@ -59,6 +59,13 @@ def write_dataset(output, prefix, value):
     return {"file": name, "sha256": digest}
 
 
+def split_last_comparison(events, meta):
+    """O histórico completo só é baixado em Revisões. A base inicial leva a última comparação."""
+    comparisons = meta["comparisons"] if meta else []
+    last = comparisons[-1]["snapshot_id"] if comparisons else None
+    return [event for event in events if event["snapshot_id"] == last]
+
+
 def partition_inflation(output, dataset):
     # Índice geral e grupos permitem comparar todas as localidades na primeira consulta.
     shared, local = [], {}
@@ -104,6 +111,7 @@ def build_data(root, output):
     except (ValueError, OSError):
         monitoring = None
         monitoring_error = "Estado operacional indisponível; os dados publicados foram validados."
+    events = history.to_dict("records")
     payload = {
         "schema_version": 1,
         "bulletin": bulletin,
@@ -112,7 +120,7 @@ def build_data(root, output):
         "freshness": freshness,
         "rows": json.loads(frame.to_json(orient="records", double_precision=15)),
         "quality": json.loads(quality.to_json(orient="records")),
-        "history": history.to_dict("records"), "history_meta": meta,
+        "history": split_last_comparison(events, meta), "history_meta": meta,
         "monitoring": monitoring, "monitoring_error": monitoring_error,
         "labels": METRIC_LABELS, "formulas": METRIC_FORMULAS,
         "methodology": (root / "docs/metodologia.md").read_text(),
@@ -125,6 +133,9 @@ def build_data(root, output):
     payload["regional_labor"] = json.loads(regional_file.read_text()) if regional_file.exists() else []
     inflation_files = {}
     output.mkdir(parents=True, exist_ok=True)
+    payload["history_file"] = write_dataset(output, "history", {
+        "schema_version": 1, "snapshot_id": manifest["snapshot_id"], "events": events,
+    })
     if (root / IFDATA_FILE).exists():
         institutions = load_ifdata(root)
         payload["ifdata_file"] = dict(write_dataset(output, "ifdata", institutions), collected_at=institutions["collected_at"])
@@ -145,7 +156,7 @@ def build_data(root, output):
     (output / "site.json").write_text(json.dumps({
         "schema_version": 1, "built_at": datetime.now(timezone.utc).isoformat(), "data": filename,
         "parquet": payload["parquet"], "extensions": payload["extensions"], "inflation": list(inflation_files.values()),
-        "ifdata": payload.get("ifdata_file"), "sha256": hashlib.sha256(content).hexdigest(),
+        "ifdata": payload.get("ifdata_file"), "history": payload["history_file"], "sha256": hashlib.sha256(content).hexdigest(),
         "snapshot_id": manifest["snapshot_id"],
     }))
     return payload

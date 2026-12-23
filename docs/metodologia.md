@@ -136,7 +136,7 @@ chamadas externas. A exportação CSV existente continua disponível.
 
 As séries fiscais do BCB usam % do PIB. Necessidade de financiamento positiva indica déficit. No Resultado do Tesouro Nacional, o saldo primário do Governo Central equivale à receita líquida menos a despesa total, sem juros. Saldo positivo indica superávit. A tabela 1.1 traz fluxos mensais desde janeiro de 1997, em milhões de reais correntes. O painel mostra esses valores em bilhões e mantém milhões no CSV. As somas no ano e em 12 meses exigem todos os meses da janela e precedem o filtro de datas. Ver [Contas públicas](contas-publicas.md).
 
-## Inflação detalhada
+## Inflação
 
 Cinco índices gerais (IPCA, IPCA-15, INPC, IGP-M e INCC-M) e nove grupos do IPCA. Acumulados por composição das taxas mensais, com calendário completo e sem preencher lacunas. Fontes primárias: IBGE e FGV IBRE; distribuição: BCB/SGS. Consulte [séries, cálculos e limites](inflacao.md).
 
