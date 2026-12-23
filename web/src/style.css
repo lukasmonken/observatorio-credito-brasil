@@ -360,7 +360,7 @@ td { max-width: 600px; overflow-wrap: break-word; }
 td.short { white-space: nowrap; }
 :is(th, td).numeric { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :is(th, td):last-child { padding-right: 0; }
-:is(.chart-history, .states-table) th.numeric { white-space: normal; }
+:is(.chart-history, .states-table, .jobs-table) th.numeric { white-space: normal; }
 tbody tr:hover > * { background: var(--surface-soft); }
 th button, th button:hover { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; }
 th button:hover { text-decoration: underline; }

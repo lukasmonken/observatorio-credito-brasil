@@ -11,8 +11,9 @@ from filelock import FileLock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from observatorio.client import APIError, SGSClient, TransientAPIError
+from observatorio.credit_detail import BRASILIA
 from observatorio.credit_states import (
-    BRASILIA, CODES, FILE, REGION_TOTALS, collect, load_credit_states, publish,
+    CODES, FILE, REGION_TOTALS, collect, load_credit_states, publish,
 )
 
 
