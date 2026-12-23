@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import shutil
+from zipfile import ZipFile
 
 import pytest
 
@@ -61,6 +62,8 @@ def test_published_previous_and_unusual_folders_stay(root):
 
 def test_simulation_keeps_everything_and_apply_removes_only_the_verified(root, tmp_path):
     source, downloaded = prepare(root, tmp_path)
+    # Um arquivo por coleta esbarrava no limite de pedidos do Drive.
+    assert sorted(p.name for p in source.iterdir()) == ["coletas.zip", "index.json"]
     assert len(archive.finish(root, source, downloaded, NOW)) == 3
     assert folders(root) == IDS and not (root / archive.INDEX).exists()
     archive.finish(root, source, downloaded, NOW, apply=True)
@@ -77,9 +80,23 @@ def corrupt(path):
     path.write_bytes(raw)
 
 
+def rewrite(path, name, content):
+    """Pacote íntegro, mas com uma coleta ausente ou trocada."""
+    with ZipFile(path) as bundle:
+        items = {item: bundle.read(item) for item in bundle.namelist()}
+    items.pop(f"{name}.zip")
+    if content is not None:
+        items[f"{name}.zip"] = content
+    with ZipFile(path, "w") as bundle:
+        for item, raw in items.items():
+            bundle.writestr(item, raw)
+
+
 @pytest.mark.parametrize("damage", [
-    lambda root, down: corrupt(down / f"{IDS[1]}.zip"),
-    lambda root, down: (down / f"{IDS[2]}.zip").unlink(),
+    lambda root, down: corrupt(down / archive.BUNDLE),
+    lambda root, down: (down / archive.BUNDLE).unlink(),
+    lambda root, down: rewrite(down / archive.BUNDLE, IDS[2], None),
+    lambda root, down: rewrite(down / archive.BUNDLE, IDS[1], b"outro conteudo"),
     lambda root, down: (down / "outro.zip").write_bytes(b"x"),
     lambda root, down: (down / "index.json").write_text("{}"),
     lambda root, down: (root / "data/processed" / IDS[2] / "analytics.csv").write_text("mudou"),
