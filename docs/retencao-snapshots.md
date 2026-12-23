@@ -36,7 +36,7 @@ Para interromper as retiradas, desative o fluxo em Actions. As coletas continuam
 
 ## Recuperação e continuidade das revisões
 
-Para reproduzir uma coleta, localize o ID em `data/archive/index.json`, baixe `coletas.zip` da pasta da execução no Drive, retire dele o `<ID>.zip`, confira o SHA-256 e extraia os arquivos em `data/processed/<ID>/` de uma cópia isolada do projeto. O commit do índice também contém os mesmos arquivos. Use o commit registrado para interpretar versões antigas de esquema. Compare o ID recuperado, a contagem de observações e os metadados com o índice. Para reativar uma versão em produção, prepare uma proposta separada e passe pelas verificações da `main`.
+Para reproduzir uma coleta, localize o ID em `data/archive/index.json`, baixe `coletas.zip` da pasta da execução no Drive, retire dele o `<ID>.zip` (na primeira execução, `51392390017-1`, os ZIPs estão soltos na pasta), confira o SHA-256 e extraia os arquivos em `data/processed/<ID>/` de uma cópia isolada do projeto. O commit do índice também contém os mesmos arquivos. Use o commit registrado para interpretar versões antigas de esquema. Compare o ID recuperado, a contagem de observações e os metadados com o índice. Para reativar uma versão em produção, prepare uma proposta separada e passe pelas verificações da `main`.
 
 O snapshot ativo conserva os arquivos cumulativos `revision_history.csv` e `revision_history.json` quando previstos pelo esquema. A conferência deve preservar os IDs das comparações, sua ordem, os eventos, seus valores e as comparações sem eventos. A ausência desses arquivos em uma publicação anterior ao recurso é registrada como histórica. Consulte as [regras das revisões](revisoes.md).
 

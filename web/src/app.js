@@ -842,6 +842,9 @@ function credit() {
   const range = period("credit");
   main.append(
     latestCards(creditIndicators),
+    ...(data.extensions?.credit_detail ? [el("p", { class: "note" }, el("a", {
+      href: shareHash("composition", { "composition-view": "detail" }),
+    }, "Juros por modalidade"), ": cartão, consignado, veículos, capital de giro e outras.")] : []),
     el(
       "div",
       { class: "filters" },

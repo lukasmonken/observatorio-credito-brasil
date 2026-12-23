@@ -28,7 +28,7 @@ test("Crédito livre usa o total e a referência do segmento, inclusive no CSV",
   await page.getByRole("button", { name: "Baixar histórico do segmento · CSV" }).click();
   const csv = await readFile(await (await download).path(), "utf8");
   expect(csv).toContain("SGS total livre");
-  expect(csv).toContain('"20550";"20543";"21093";"20863"');
+  expect(csv).toContain('"20550";"20543";"21093";"20863";"20725"');
   expect(csv).toContain(detail.dates[i]);
   expect(csv).not.toContain(detail.dates.at(-1));
   expect(csv).not.toContain('"PF"');
@@ -52,4 +52,33 @@ test("Prazo ausente não vira zero e o link preserva modalidade e medida", async
   await panel.locator("summary").click();
   await panel.getByText("Indicador de Custo do Crédito").click();
   await expect(page.locator("#explorer-code")).toHaveValue("25351");
+});
+
+test("Juros por modalidade seguem a ordem, a referência e o segmento", async ({ page }) => {
+  await page.goto("#credit");
+  await page.getByRole("link", { name: "Juros por modalidade" }).click();
+  const items = page.locator(".rate-ranking li");
+  for (const [segment, count] of [["PF", 7], ["PJ", 9]]) {
+    await page.locator("#detail-segment").selectOption(segment);
+    await expect(items).toHaveCount(count);
+    for (const i of [detail.dates.length - 1, detail.dates.length - 14, 3]) {
+      await page.locator("#detail-date").selectOption(detail.dates[i]);
+      const expected = detail.modalities.filter(m => m.segment === segment)
+        .map(m => [m.name, detail.series[m.rate]]).sort((a, b) => b[1][i] - a[1][i]);
+      await expect(items.locator("strong")).toHaveText(expected.map(([, v]) => fmt(v[i]) + "% a.a."));
+      await expect(items.locator("span:first-child")).toHaveText(expected.map(([name]) => name));
+      const [, top] = expected[0];
+      const monthly = fmt(100 * ((1 + top[i] / 100) ** (1 / 12) - 1)) + "% a.m.";
+      const change = top[i] - top[i - 12];
+      await expect(items.locator("small").first()).toHaveText(i < 12 ? monthly
+        : monthly + " · " + (change > 0 ? "+" : "") + fmt(change).replace("-", "−") + " p.p. em 12 meses");
+    }
+  }
+  await page.locator("#detail-date").selectOption(detail.dates.at(-1));
+  await page.locator("#detail-segment").selectOption("PF");
+  await page.locator("#detail-modality").selectOption("20587");
+  await expect(page.locator("#detail-metric")).toHaveValue("rate");
+  await expect.poll(() => page.locator("main .js-plotly-plot").evaluate(n => n.data[0].y)).toEqual(detail.series[22022]);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

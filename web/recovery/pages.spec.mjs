@@ -68,7 +68,7 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
       const [label, filter] = {
         external: ["Comércio por parceiro e produto", "#comex-country"],
         activity: ["Imóveis e construção", "#housing-topic"],
-        composition: ["Mais modalidades e prazos", "#detail-segment"],
+        composition: ["Juros e prazos por modalidade", "#detail-segment"],
       }[route];
       await main.getByRole("link", {name: label}).click();
       await expect(main.locator(filter)).toBeVisible();

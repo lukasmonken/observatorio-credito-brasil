@@ -30,7 +30,10 @@ def test_published_history_and_distinct_modalities():
     data = credit.load_credit_detail(Path(__file__).resolve().parents[1])
     assert len(data["dates"]) >= 188
     assert data["totals"] == {"PF": 20570, "PJ": 20543}
-    assert len(data["series"]) == len(credit.CODES) == 46
+    assert len(data["series"]) == len(credit.CODES) == 62
+    rates = {m["rate"] for m in data["modalities"]}
+    # Totais de cartão, bens e crédito pessoal não entram como modalidade.
+    assert len(rates) == 16 and rates.isdisjoint({20740, 20718, 22021, 22024, 20730, 20751, 20748})
     balances = {m["balance"] for m in data["modalities"]}
     assert len(balances) == len(data["modalities"]) == 16
     # Não misturar os totais de cartão, bens e crédito pessoal com suas modalidades.
@@ -65,6 +68,8 @@ def test_no_rewrite_on_same_data_revision_and_regression(tmp_path):
         ("20543", 8),
         ("20550", -1),
         ("21119", 101),
+        ("22022", 0),
+        ("22022", 2000),
         ("20879", float("nan")),
         ("20879", True),
         ("21089", None),
@@ -111,6 +116,22 @@ def test_network_error_keeps_previous_file(monkeypatch, tmp_path):
     before = path.read_bytes()
     assert update.main() == 75
     assert path.read_bytes() == before
+
+
+def test_backup_without_rates_stays_valid_and_is_upgraded(tmp_path):
+    current = credit.collect(Source(), NOW)
+    assert current["series"]["22022"] == [1, 1]
+    old = {**current, "schema_version": 1, "modalities": credit.WITHOUT_RATES,
+           "series": {k: v for k, v in current["series"].items() if int(k) not in {m["rate"] for m in credit.MODALITIES}}}
+    assert len(old["series"]) == 46
+    assert credit.publish(tmp_path, old) and credit.load_credit_detail(tmp_path) == old
+    # Sem os juros, a verificação rápida não basta.
+    assert not update.unchanged(None, old, NOW)
+    assert credit.publish(tmp_path, current) and credit.load_credit_detail(tmp_path) == current
+    with pytest.raises(ValueError, match="Cobertura"):
+        credit.validate({**current, "series": old["series"]})
+    with pytest.raises(ValueError, match="Catálogo"):
+        credit.validate({**old, "modalities": credit.MODALITIES})
 
 
 def test_quick_collection_checks_both_totals_and_detects_releases():
