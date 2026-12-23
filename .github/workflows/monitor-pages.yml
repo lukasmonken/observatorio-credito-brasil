@@ -3,14 +3,7 @@ on:
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - requirements-http.txt
-      - scripts/monitor_pages.py
-      - web/live/**
-      - web/playwright.live.config.mjs
-      - .github/workflows/monitor-pages.yml
+  # Sem disparo por push: o site só muda quando a publicação termina.
   workflow_run:
     workflows: ['Publicar dashboard no GitHub Pages']
     types: [completed]
