@@ -845,6 +845,9 @@ function credit() {
     ...(data.extensions?.credit_detail ? [el("p", { class: "note" }, el("a", {
       href: shareHash("composition", { "composition-view": "detail" }),
     }, "Juros por modalidade"), ": cartão, consignado, veículos, capital de giro e outras.")] : []),
+    ...(data.extensions?.bank_rates ? [el("p", { class: "note" }, el("a", {
+      href: shareHash("ifdata", { "ifdata-view": "rates" }),
+    }, "Juros por banco"), ": quem cobra mais e quem cobra menos em cada tipo de empréstimo.")] : []),
     el(
       "div",
       { class: "filters" },

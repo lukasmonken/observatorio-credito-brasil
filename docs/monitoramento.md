@@ -43,7 +43,7 @@ O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e 
 | IFData sem sucesso | 240 horas |
 | Arquivamento mensal das coletas antigas sem sucesso | 960 horas |
 | Rotina desativada ou removida | Imediato |
-| Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |
+| Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; juros por banco 45; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |
 | Arquivo de dados ausente ou ilegível | Imediato |
 
 Fechar a issue à mão não desliga o aviso: se o problema continuar, a próxima conferência abre outra. Se o próprio vigia falhar, a execução fica vermelha no Actions.

@@ -65,9 +65,11 @@ def _check_regional(rows: list) -> None:
             raise ValueError("Taxa de desocupação inválida na PNAD")
 
 
-def validate_supplements(root: Path, snapshot_id: str) -> None:
+def validate_supplements(root: Path, snapshot_id: str, absent=frozenset()) -> None:
     """Exige todas as bases, mesmo quando o build aceita uma seção ausente."""
     for name in EXTRA_FILES:
+        if name in absent:
+            continue
         path = root / name
         if not path.is_file() or path.is_symlink() or path.resolve() != root.resolve() / name:
             raise ValueError(f"Arquivo complementar ausente ou inseguro: {name}")
@@ -81,7 +83,8 @@ def validate_supplements(root: Path, snapshot_id: str) -> None:
         focus.load_focus(root)
         treasury.load_treasury(root)
         ifdata.load_ifdata(root)
-        for loader in LOADERS.values():
-            loader(root)
+        for name, loader in zip(FILES, LOADERS.values(), strict=True):
+            if name not in absent:
+                loader(root)
     except (AttributeError, IndexError, KeyError, TypeError, OverflowError) as exc:
         raise ValueError("Estrutura inválida na base complementar do backup") from exc

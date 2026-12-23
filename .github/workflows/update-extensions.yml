@@ -8,9 +8,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/update-extensions.yml'
+      - 'scripts/update_bank_rates.py'
       - 'scripts/update_comex.py'
       - 'scripts/update_credit_detail.py'
       - 'scripts/update_housing.py'
+      - 'observatorio/bank_rates.py'
       - 'observatorio/comex.py'
       - 'observatorio/credit_detail.py'
       - 'observatorio/housing.py'
@@ -34,7 +36,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements-update.txt
-      - name: Verificar as três fontes de forma independente
+      - name: Verificar as quatro fontes de forma independente
         id: data
         env:
           # Traz o cron de origem mesmo se a execução atrasar e virar o dia.
@@ -42,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for key in comex housing credit_detail; do
+          for key in comex housing credit_detail bank_rates; do
             args=()
             if [[ "$SCHEDULE" == '51 16 * * 3,5' && "$key" == credit_detail ]]; then
               args+=(--quick)

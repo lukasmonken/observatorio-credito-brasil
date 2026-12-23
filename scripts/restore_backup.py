@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from observatorio.snapshot import load_snapshot
 from scripts.backup_format import (
-    ALLOWED, INDEX, MAX_BYTES, POINTER, snapshot_prefix, validate_entries, verify_index,
+    ALLOWED, INDEX, MAX_BYTES, POINTER, predating, snapshot_prefix, validate_entries, verify_index,
 )
 
 
@@ -63,7 +63,7 @@ def restore_backup(archive_path: Path, destination: Path, expected_sha256: str, 
         _, _, _, manifest = load_snapshot(stage)
         if index is not None:
             from scripts.backup_validation import validate_supplements
-            validate_supplements(stage, manifest["snapshot_id"])
+            validate_supplements(stage, manifest["snapshot_id"], absent=predating(index["sha256"]))
         # Reserva o destino exclusivamente. Uma falha nunca apaga uma pasta preexistente.
         destination.mkdir()
         try:
