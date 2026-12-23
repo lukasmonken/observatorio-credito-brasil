@@ -1,6 +1,6 @@
 # Setor externo e câmbio
 
-Implementado nas versões web (`#external`) e Streamlit: seis séries mensais nacionais, referência comum para os cartões, filtros, histórico, acumulados dos fluxos, CSV e integração com o Explorador (inclusive Excel). Histórico a partir de janeiro de 2010, reconsultado integralmente em cada coleta para incorporar revisões.
+Implementado no site (`#external`): seis séries mensais nacionais, referência comum para os cartões, filtros, histórico, acumulados dos fluxos, CSV e integração com o Explorador (inclusive Excel). Histórico a partir de janeiro de 2010, reconsultado integralmente em cada coleta para incorporar revisões.
 
 ## Fontes oficiais verificadas em 06/11/2026
 

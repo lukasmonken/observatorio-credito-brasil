@@ -1,10 +1,7 @@
-import json
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
 
-from observatorio.config import ROOT
 from observatorio.revisions import COLUMNS, compare_collections, compare_snapshots
 
 SPECS = [{"code": 1, "name": "Taxa", "unit": "%", "measure_type": "rate", "frequency": "M"}]
@@ -73,25 +70,3 @@ def test_broken_intermediate_values_rejected():
 def test_input_row_order_is_not_comparison_order():
     events = chain([("2026-01-01", "1")], [("2026-01-01", "2")], [("2026-01-01", "4")])
     assert compare_collections(events.iloc[::-1], META, "a", "c").iloc[0].difference == "3"
-
-
-def test_dashboard_compares_selected_endpoints_without_changing_active_data():
-    pointer = (ROOT / "data/processed/latest.json").read_bytes()
-    app = AppTest.from_file(str(ROOT / "dashboard/app.py"), default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Histórico de revisões").run()
-    assert not app.exception
-    directory = ROOT / json.loads(pointer)["path"]
-    meta = json.loads((directory / "revision_history.json").read_text())
-    app.selectbox(key="comparison_earlier").set_value(meta["baseline_snapshot_id"])
-    app.button(key="compare_collections_submit").click().run()
-    assert not app.exception and not app.error
-    assert any(m.label == "Revisões líquidas" for m in app.metric)
-    assert app.get("download_button")
-    assert (ROOT / "data/processed/latest.json").read_bytes() == pointer
-
-    same = meta["comparisons"][0]["snapshot_id"]
-    app.selectbox(key="comparison_earlier").set_value(same)
-    app.selectbox(key="comparison_later").set_value(same)
-    app.button(key="compare_collections_submit").click().run()
-    assert not app.exception
-    assert any("inicial anterior" in item.value for item in app.info)

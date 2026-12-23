@@ -7,7 +7,7 @@ import pytest
 from observatorio.config import ROOT
 from observatorio.snapshot import load_snapshot
 from scripts.backup_data import create_backup
-from scripts.restore_backup import check_dashboard, restore_backup
+from scripts.restore_backup import restore_backup
 
 
 @pytest.fixture
@@ -17,13 +17,12 @@ def archive(tmp_path):
     return path, digest
 
 
-def test_restore_loads_real_snapshot_and_dashboard_without_changing_source(archive, tmp_path):
+def test_restore_loads_real_snapshot_without_changing_source(archive, tmp_path):
     pointer = (ROOT / "data/processed/latest.json").read_bytes()
     destination = tmp_path / "recovery"
     result = restore_backup(archive[0], destination, archive[1])
     assert result["snapshot_id"] == json.loads(pointer)["snapshot_id"]
     assert len(load_snapshot(destination)[0]) == result["rows"]
-    assert check_dashboard(destination) == 15
     assert (ROOT / "data/processed/latest.json").read_bytes() == pointer
 
 

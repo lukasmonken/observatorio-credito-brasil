@@ -28,7 +28,7 @@ CORE = {
     "observatorio/ifdata.py", "observatorio/treasury.py", "observatorio/inflation_detail.py",
     "scripts/build_pages_data.py", "scripts/restore_backup.py",
     "scripts/backup_data.py", "scripts/backup_format.py", "scripts/backup_validation.py",
-    "dashboard/app.py", "dashboard/styles.css", "observatorio/snapshot.py",
+    "observatorio/snapshot.py",
     "observatorio/export_columns.json", "observatorio/interpretations.json",
     "observatorio/panorama.json", "web/build.mjs", "web/excel-globals.js",
     "web/package.json", "web/package-lock.json", "web/index.html", "web/panorama.png",
@@ -45,8 +45,10 @@ OTHER_SOURCE = re.compile(
     r"|docs/evidencias/[0-9-]+/[a-z0-9_-]+\.csv"
     r"|web/src/[a-z0-9_-]+\.(js|css)|web/(tests|live)/[a-z0-9_-]+(\.spec|\.test)?\.mjs"
     r"|web/playwright(\.live)?\.config\.mjs|web/share-card\.html"
-    r"|\.github/(dependabot|workflows/[a-z0-9_-]+)\.yml|\.streamlit/config\.toml|\.gitignore"
+    r"|\.github/(dependabot|workflows/[a-z0-9_-]+)\.yml|\.gitignore"
 )
+# Painel local aposentado. Só cópias antigas ainda trazem estes arquivos.
+RETIRED = {"dashboard/app.py", "dashboard/styles.css", ".streamlit/config.toml"}
 
 
 def snapshot_prefix(pointer):
@@ -93,7 +95,7 @@ def verify_index(index, pointer, names, expected_commit):
             or not required <= set(hashes)):
         raise ValueError("Backup completo com inventário incompleto ou divergente")
     # O índice é parte do ZIP. Ele não pode conceder permissão a caminhos novos.
-    if any(not OTHER_SOURCE.fullmatch(name) for name in set(hashes) - required):
+    if any(not OTHER_SOURCE.fullmatch(name) for name in set(hashes) - required - RETIRED):
         raise ValueError("Arquivo não autorizado no backup")
 
 

@@ -239,11 +239,6 @@ def collect(table, session=None, previous=None):
     return data
 
 
-def location_label(location):
-    suffix = {"6": "Município", "7": "Região metropolitana"}.get(location.get("level"))
-    return location["name"] + (f" · {suffix}" if suffix else "")
-
-
 def load_detail(root: Path, table):
     data = json.loads((root / "data/inflation" / f"{table}.json").read_text())
     return validate(data)

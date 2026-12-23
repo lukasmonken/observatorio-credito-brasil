@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - 'observatorio/**'
-      - 'dashboard/**'
       - 'scripts/**'
       - 'tests/**'
       - 'sql/**'
@@ -54,7 +53,7 @@ jobs:
         run: python -m pip install -r requirements-update.txt -r requirements-dev.txt
       - name: Análise estática
         run: |
-          ruff check observatorio dashboard scripts tests
+          ruff check observatorio scripts tests
           mypy observatorio scripts/update_data.py scripts/monitor_update.py scripts/monitor_backup.py scripts/monitor_pages.py scripts/watch_operations.py
       - name: Testes e cobertura
         run: |

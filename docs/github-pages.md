@@ -1,6 +1,6 @@
 # Dashboard no GitHub Pages
 
-O GitHub Pages abre o painel na **Visão geral**. Python continua responsável pela coleta, SQL, validação, inflação, médias e variações. O navegador recebe somente dados públicos da coleta validada. O Streamlit pode ser executado localmente.
+O GitHub Pages abre o painel na **Visão geral**. Python continua responsável pela coleta, SQL, validação, inflação, médias e variações. O navegador recebe somente dados públicos da coleta validada.
 
 ## Arquitetura
 
@@ -75,12 +75,12 @@ Ativar Pages exige administração do repositório. Se `configure-pages` retorna
 
 ## Limites e manutenção
 
-- A melhoria elimina a inicialização do servidor Streamlit e o processamento Python por interação. O tempo real ainda depende da rede, dispositivo, volume dos dados e disponibilidade do Pages.
+- O site não depende de servidor próprio nem de processamento Python por interação. O tempo de abertura depende da rede, dispositivo, volume dos dados e disponibilidade do Pages.
 - Os arquivos são públicos e servidos pelo GitHub. Não adicione dados privados ao snapshot.
 - Indisponibilidade geral do GitHub também pode afetar publicação e monitoramento; o backup externo existente continua necessário.
 - GitHub Actions pode atrasar agendamentos. A frequência diária não muda a periodicidade econômica das séries.
 - O frontend usa Plotly basic e carrega o ExcelJS sob demanda. A exportação XLSX funciona em memória. O CSV é produzido por `web/src/model.js`.
-- Streamlit e Pages compartilham os dados e fórmulas Python, mas têm camadas de apresentação distintas. Os novos recursos públicos são implementados no Pages. Mudanças nas fórmulas compartilhadas devem preservar os testes de equivalência.
+- Mudanças nas fórmulas usadas em Python e no navegador devem preservar os [testes de equivalência](paridade.md).
 
 ## Dependências da exportação Excel
 
@@ -118,7 +118,7 @@ A página **Comparação em base 100** permite selecionar de dois a seis indicad
 
 O valor 120 representa aumento de 20% em relação à base. Para taxas, isso é variação relativa, não mudança em pontos percentuais. Não há correção adicional por inflação, sazonalidade ou diferenças de conceito. Denominadores negativos geram aviso; lacunas posteriores permanecem ausentes, e o fim da cobertura pode variar por série. Taxas mensais de inflação ficam fora dessa comparação: seus acumulados continuam disponíveis no explorador.
 
-O CSV inclui valor original, unidade original, índice normalizado, mês-base e identificador da coleta. Essa normalização comparativa também está disponível no Streamlit, sem mudar as transformações permitidas no explorador nem os dados do snapshot. Testes verificam equivalência entre Python e JavaScript.
+O CSV inclui valor original, unidade original, índice normalizado, mês-base e identificador da coleta. Essa normalização não muda as transformações permitidas no explorador nem os dados do snapshot. Testes verificam equivalência entre Python e JavaScript.
 
 ## Links com filtros
 
@@ -132,7 +132,7 @@ O link guarda a seleção, não congela a coleta. A base disponível ao abrir po
 
 Após uma coleta publicada com sucesso, `scripts/build_bulletin.py` gera Markdown e JSON em `work/bulletin`, adiciona o texto ao resumo da execução no Actions e inclui os arquivos no artifact da coleta (retenção de sete dias). Falhas na coleta não geram um boletim novo.
 
-No site, abra **Visão geral → Detalhes técnicos → Boletim da coleta** para consultar as fontes e baixar os arquivos da última base validada. No Streamlit local, use **Visão geral → Boletim da coleta**. Avisos operacionais posteriores continuam separados.
+No site, abra **Visão geral → Detalhes técnicos → Boletim da coleta** para consultar as fontes e baixar os arquivos da última base validada. Avisos operacionais posteriores continuam separados.
 
 O texto é gerado por regras determinísticas a partir do histórico validado. Distingue novas referências, revisões, preenchimentos históricos e inclusão de séries. Uma coleta sem mudanças não repete novidades anteriores; sem comparação disponível, essa limitação é explícita. A variação mensal usa meses consecutivos da base atual e apenas transformações permitidas: diferença em pontos percentuais para taxas ou variação percentual com denominador positivo. Não preenche lacunas nem atribui causas econômicas.
 

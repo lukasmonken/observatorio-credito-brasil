@@ -1,4 +1,3 @@
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -45,15 +44,3 @@ def test_negative_base_and_out_of_order_dates():
     source.loc[4, 'original'] = -4
     result, _ = compare_base100(source, [1, 2])
     assert result.loc[result.code.eq(2)].base100.tolist() == [100, -200]
-
-
-def test_streamlit_comparison_renders_and_exports():
-    from streamlit.testing.v1 import AppTest
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'dashboard/app.py'), default_timeout=20).run()
-    app.sidebar.radio[0].set_value('Comparação em base 100').run()
-    assert not app.exception
-    assert len(app.get('plotly_chart')) == 1
-    assert any('Mês-base comum:' in caption.value for caption in app.caption)
-    app.multiselect[0].set_value([20539]).run()
-    assert not app.exception
-    assert any('Selecione de dois' in item.value for item in app.info)

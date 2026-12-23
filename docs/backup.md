@@ -76,7 +76,7 @@ atual conferida e não altera o Drive.
 
 ## Recuperação isolada e teste automático
 
-O job baixa os três arquivos do Drive, compara o commit e o checksum com os originais da execução e restaura o ZIP em pasta nova. Abre o painel local e, a partir da cópia restaurada, gera os arquivos públicos, confere a paridade, compila o site e navega pelas 16 páginas no Chromium sem consultar fontes externas. O ensaio cobre as bases complementares, o histórico e a exportação Parquet. Os relatórios ficam em `recovery-report/result.json` e `recovery-report/pages.json`. Qualquer falha impede a limpeza de cópias anteriores.
+O job baixa os três arquivos do Drive, compara o commit e o checksum com os originais da execução e restaura o ZIP em pasta nova. A partir da cópia restaurada, gera os arquivos públicos, confere a paridade, compila o site e navega pelas 16 páginas no Chromium sem consultar fontes externas. O ensaio cobre as bases complementares, o histórico e a exportação Parquet. Os relatórios ficam em `recovery-report/result.json` e `recovery-report/pages.json`. Qualquer falha impede a limpeza de cópias anteriores.
 
 Baixe o ZIP, `SHA256SUMS` e `source-commit.txt`. Confira o SHA-256 e o commit com a referência confiável. Se perdeu o repositório, só depois dessa conferência extraia uma cópia auxiliar do ZIP em pasta vazia para obter os scripts e instalar suas dependências. Use a versão dos scripts do próprio backup para reproduzir a validação daquela revisão.
 
@@ -84,7 +84,7 @@ Baixe o ZIP, `SHA256SUMS` e `source-commit.txt`. Confira o SHA-256 e o commit co
 python -m pip install -r requirements-update.txt
 python scripts/restore_backup.py /caminho/credito-RUN-TENTATIVA.zip \
   --destination /caminho/recuperacao-nova --sha256 CHECKSUM_DE_64_CARACTERES \
-  --expected-commit COMMIT_DE_40_CARACTERES --check-dashboard \
+  --expected-commit COMMIT_DE_40_CARACTERES \
   --report /caminho/relatorio-recuperacao.json
 cd /caminho/recuperacao-nova
 python scripts/build_pages_data.py
@@ -97,7 +97,7 @@ npm run build
 ./node_modules/.bin/playwright test --config recovery/playwright.config.mjs
 ```
 
-O destino precisa ser inédito. O restaurador rejeita caminhos externos, links simbólicos, nomes repetidos, arquivos fora da lista permitida e ZIPs acima de 256 MiB compactados ou descompactados. O hash atesta integridade. A autenticidade depende de obter o hash por uma via confiável. A instalação requer acesso aos repositórios de pacotes. Para recuperar o formato legado, omita `--expected-commit` e use apenas a etapa de restauração com o código compatível. Nada aqui substitui automaticamente o site em produção, suas configurações ou credenciais.
+O destino precisa ser inédito. O restaurador rejeita caminhos externos, links simbólicos, nomes repetidos, arquivos fora da lista permitida e ZIPs acima de 256 MiB compactados ou descompactados. O hash atesta integridade. A autenticidade depende de obter o hash por uma via confiável. A instalação requer acesso aos repositórios de pacotes. Cópias feitas até dezembro de 2026 incluem o painel local em Streamlit, já aposentado. O restaurador continua aceitando esses arquivos. Para recuperar o formato legado, omita `--expected-commit` e use apenas a etapa de restauração com o código compatível. Nada aqui substitui automaticamente o site em produção, suas configurações ou credenciais.
 
 ## Novas tentativas em falhas temporárias
 

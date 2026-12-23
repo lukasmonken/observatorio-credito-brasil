@@ -1,6 +1,5 @@
 from datetime import date
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -46,33 +45,3 @@ def test_external_domains(code,value,error):
     spec = next(s for s in specs() if s['code']==code)
     result = validate_monthly(pd.Series([value],index=pd.to_datetime(['2026-01-01'])),spec,date(2026,2,1))
     assert any(level=='error' for _,level,_ in result) == error
-
-
-def test_external_dashboard_populated(monkeypatch):
-    import streamlit as st
-    from streamlit.testing.v1 import AppTest
-    import observatorio.snapshot
-    from observatorio.config import ROOT
-    frame, entries, quality, manifest = observatorio.snapshot.load_snapshot(ROOT)
-    extra = []
-    for s in specs():
-        for i, dt in enumerate(pd.date_range('2025-01-01',periods=14,freq='MS')):
-            extra.append(dict(code=s['code'],date=dt,original=-10 if s['measure_type']=='balance' else 5, sum_ytd=-10*(i%12+1),sum12=-120 if i>=11 else np.nan,mom_pct=0,yoy_pct=0))
-    external = pd.DataFrame(extra)
-    external.loc[(external.code==22701)&(external.date==pd.Timestamp('2026-02-01')),'original'] = np.nan
-    codes=[s['code'] for s in specs()]
-    monkeypatch.setattr(observatorio.snapshot,'load_snapshot',lambda *a,**kw:(pd.concat([frame[~frame.code.isin(codes)],external],ignore_index=True),[s for s in entries if s['code'] not in codes]+specs(),quality,manifest))
-    st.cache_data.clear()
-    app=AppTest.from_file(str(ROOT/'dashboard/app.py'),default_timeout=30).run()
-    app.sidebar.radio[0].set_value('Setor externo e câmbio').run()
-    assert not app.exception
-    assert len(app.metric)==6 and app.metric[-1].value=='—'
-    app.selectbox[0].set_value(pd.Timestamp('2026-01-01')).run()
-    assert app.metric[-1].value=='-10,00 US$ milhões'
-    app.selectbox[1].set_value(22701).run()
-    app.selectbox[2].set_value('sum12').run()
-    assert not app.exception
-    app.selectbox[1].set_value(3698).run()
-    assert not app.exception
-    assert app.selectbox[2].value=='original'
-    st.cache_data.clear()

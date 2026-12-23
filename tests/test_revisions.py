@@ -219,20 +219,3 @@ def test_history_failure_preserves_previous_pointer(publication, monkeypatch):
         daily.publish_snapshot(candidate, root, "revision-test")
     assert (root / "data/processed/latest.json").read_bytes() == previous
     load_snapshot(root)
-
-
-def test_history_page_filters_and_exports(publication, monkeypatch):
-    import observatorio.config
-    from streamlit.testing.v1 import AppTest
-
-    root, candidate = publication
-    publish_snapshot(candidate, root, "revision-test")
-    monkeypatch.setattr(observatorio.config, "ROOT", root)
-    app = AppTest.from_file(str(ROOT / "dashboard/app.py"), default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Histórico de revisões").run()
-    assert not app.exception
-    assert app.metric[0].value == "1"
-    assert app.get("download_button")
-    app.multiselect[1].set_value(["new_observation"]).run()
-    assert not app.exception
-    assert any("Nenhum evento corresponde" in info.value for info in app.info)

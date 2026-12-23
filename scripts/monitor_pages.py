@@ -1,4 +1,4 @@
-"""Verifica a publicação pública sem alterar dados ou depender do servidor Streamlit."""
+"""Verifica a publicação pública sem alterar dados."""
 
 import argparse
 from datetime import datetime, timezone

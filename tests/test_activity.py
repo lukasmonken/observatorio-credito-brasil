@@ -62,13 +62,10 @@ def test_sqlite_legacy_migration_preserves_data_and_foreign_keys(tmp_path):
         assert conn.execute(text('SELECT count(*) FROM series')).scalar()==2
 
 
-def test_quarterly_pipeline_and_excel(tmp_path,monkeypatch):
+def test_quarterly_pipeline(tmp_path,monkeypatch):
     from observatorio.client import SGSClient
     from observatorio.pipeline import run_pipeline
     from observatorio.snapshot import load_snapshot
-    from observatorio.excel import build_excel
-    from zipfile import ZipFile
-    from io import BytesIO
     calls=[]
     def fetch(self,code,start,end):
         calls.append((code,code in self.monthly_codes))
@@ -81,35 +78,6 @@ def test_quarterly_pipeline_and_excel(tmp_path,monkeypatch):
     assert calls==[(22099,True),(22109,True)]
     assert not quality.check_name.eq('gaps').any()
     assert set(frame.reference_period)=={f'{q}º tri/{y}' for y in (2024,2025) for q in (1,2,3,4)}
-    data=frame[frame.code==22099]
-    book=ZipFile(BytesIO(build_excel(data,entries[0],manifest,'yoy_pct','%',(date(2024,1,1),date(2026,1,1)),'')))
-    strings=book.read('xl/sharedStrings.xml').decode()
-    assert 'Trimestral' in strings and 'Trimestre' in strings
-
-
-
-def test_activity_dashboard(monkeypatch):
-    import streamlit as st
-    from streamlit.testing.v1 import AppTest
-    import observatorio.snapshot
-    frame,entries,quality,manifest=observatorio.snapshot.load_snapshot(ROOT)
-    extra=[]
-    for s in specs():
-        x=pd.Series(range(100,120),index=pd.date_range('2020-01-01',periods=20,freq='QS' if s['frequency']=='Q' else 'MS'),dtype=float)
-        rows=indicators(x,s).reset_index(names='date');rows['code']=s['code'];extra.append(rows)
-    codes=[s['code'] for s in specs()]
-    monkeypatch.setattr(observatorio.snapshot,'load_snapshot',lambda *a,**kw:(pd.concat([frame[~frame.code.isin(codes)],*extra],ignore_index=True),[s for s in entries if s['code'] not in codes]+specs(),quality,manifest))
-    st.cache_data.clear()
-    app=AppTest.from_file(str(ROOT/'dashboard/app.py'),default_timeout=30).run()
-    app.sidebar.radio[0].set_value('Crescimento e atividade').run()
-    assert not app.exception and len(app.metric)==6
-    app.selectbox[0].set_value(22109).run()
-    app.selectbox[1].set_value('qoq_pct').run()
-    assert not app.exception
-    app.selectbox[0].set_value(23982).run()
-    assert not app.exception
-    assert 'Variação trimestral (%)' not in app.selectbox[1].options
-    st.cache_data.clear()
 
 
 def test_ibc_annual_uses_observed_series_and_calendar():
