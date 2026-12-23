@@ -1,0 +1,97 @@
+name: Arquivar coletas antigas
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Retirar do repositório as coletas conferidas no Drive. Sem marcar, a primeira execução só simula.'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 11 5 * *' # Dia 5 de cada mês, 8h23 de Brasília, longe das coletas
+permissions:
+  contents: read
+  actions: read # esperar coletas em andamento
+concurrency:
+  group: archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+          cache: pip
+      - name: Instalar dependências
+        run: |
+          python -m pip install -r requirements-update.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y rclone
+      - name: Esperar coletas em andamento
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/archive_snapshots.py wait
+          git fetch -q origin main
+          git reset -q --hard origin/main
+      - name: Compactar as coletas com mais de 30 dias
+        id: pack
+        run: |
+          set -o pipefail
+          python scripts/archive_snapshots.py pack --output "$RUNNER_TEMP/archive" \
+            --folder "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --commit "$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Enviar ao Drive, conferir e baixar de volta
+        if: steps.pack.outputs.count != '0'
+        env:
+          DRIVE_CONFIG: ${{ secrets.BACKUP_RCLONE_CONFIG }}
+        run: |
+          set -euo pipefail
+          umask 077
+          config="$RUNNER_TEMP/backup-rclone.conf"
+          trap 'rm -f "$config"' EXIT
+          printf '%s' "$DRIVE_CONFIG" > "$config"
+          unset DRIVE_CONFIG
+          # Pasta irmã da usada pelos backups, fora do alcance da limpeza de retain_backups.py.
+          destination="backup:Observatorio-Credito-Brasil-Historico/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python scripts/retry_backup.py copy "$RUNNER_TEMP/archive" "$destination" --config "$config" --immutable
+          python scripts/retry_backup.py check "$RUNNER_TEMP/archive" "$destination" --config "$config" --download
+          mkdir "$RUNNER_TEMP/downloaded"
+          python scripts/retry_backup.py copy "$destination" "$RUNNER_TEMP/downloaded" --config "$config"
+      - name: Restaurar, conferir e retirar as pastas
+        if: steps.pack.outputs.count != '0'
+        id: finish
+        env:
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          flags=()
+          # O índice só existe depois da primeira retirada autorizada. Até lá, o agendamento apenas simula.
+          if [[ "$APPLY" == true || -f data/archive/index.json ]]; then
+            flags+=(--apply)
+            echo "apply=true" >> "$GITHUB_OUTPUT"
+          fi
+          python scripts/archive_snapshots.py finish --source "$RUNNER_TEMP/archive" \
+            --downloaded "$RUNNER_TEMP/downloaded" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Autorizar publicação
+        if: steps.finish.outputs.apply == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.COLLECTOR_APP_ID }}
+          private-key: ${{ secrets.COLLECTOR_APP_PRIVATE_KEY }}
+      - name: Submeter aos testes e integrar
+        if: steps.finish.outputs.apply == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A data/processed data/archive
+          bash scripts/publish_collection_pr.sh archive

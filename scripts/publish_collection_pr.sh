@@ -11,6 +11,11 @@ case "$1" in
   focus) scope=('data/focus/'); title='Atualizar expectativas do Focus para juro real ex-ante' ;;
   extensions) scope=('data/extensions/'); title='Atualizar crédito, imóveis e comércio exterior' ;;
   ifdata) scope=('data/ifdata/'); title='Atualizar indicadores de capital das instituições financeiras pelo IFData' ;;
+  archive)
+    scope=('data/archive/' 'data/processed/')
+    title='Arquivar coletas antigas no Google Drive'
+    origin='Coletas com mais de 30 dias, já conferidas no Google Drive.'
+    closing='O arquivamento não foi concluído. As coletas continuam no repositório.' ;;
   # O conteúdo foi conferido por merge_dependencies.py. O título vem do segundo argumento.
   dependencies)
     scope=(requirements{,-dev,-http,-treasury,-update}.txt web/package.json web/package-lock.json)
@@ -88,7 +93,7 @@ for ((attempt=0; attempt<75; attempt++)); do
     BEHIND)
       git fetch origin main
       # If the source code or this collector's output changed, a fresh collection is needed.
-      if ! git diff --quiet HEAD...origin/main -- . ':(exclude)data/processed/**' ':(exclude)data/inflation/**' ':(exclude)data/regional/**' ':(exclude)data/treasury/**' ':(exclude)data/focus/**' ':(exclude)data/ifdata/**' ':(exclude)data/extensions/**' ||
+      if ! git diff --quiet HEAD...origin/main -- . ':(exclude)data/processed/**' ':(exclude)data/inflation/**' ':(exclude)data/regional/**' ':(exclude)data/treasury/**' ':(exclude)data/focus/**' ':(exclude)data/ifdata/**' ':(exclude)data/extensions/**' ':(exclude)data/archive/**' ||
          ! git diff --quiet HEAD...origin/main -- "${scope[@]}"; then
         echo 'A base da coleta mudou; execute uma nova coleta.' >&2; exit 1
       fi
