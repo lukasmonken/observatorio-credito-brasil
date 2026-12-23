@@ -18,8 +18,11 @@ def proposal(number=1, ref="dependabot/pip/python-1", **changes):
             "head": {"ref": ref, "sha": f"sha{number}", "repo": repo}, **changes}
 
 
-def api(*pulls, commits=None, runs=None):
+def api(*pulls, commits=None, runs=None, active=()):
     def get(path):
+        if path.startswith("actions/runs?"):
+            return {"workflow_runs": [{"name": name, "path": f".github/workflows/{name}.yml"}
+                                      for name, status in active if f"status={status}&" in path]}
         if path.startswith("pulls?"):
             return list(pulls)
         if "/commits?" in path:
@@ -62,6 +65,22 @@ def test_oldest_eligible_proposal_is_chosen():
 ])
 def test_doubtful_proposals_wait(pr, options):
     assert deps.select(api(pr, **options))[0] is None
+
+
+@pytest.mark.parametrize("name,status,waits", [
+    ("update-data", "in_progress", True), ("update-focus", "queued", True), ("update-ifdata", "pending", True),
+    ("update-dependencies", "in_progress", False), ("monitor-pages", "in_progress", False),
+])
+def test_waits_while_a_collection_is_active(name, status, waits):
+    chosen, notes = deps.select(api(proposal(), active=[(name, status)]))
+    assert (chosen is None) is waits
+    assert (f"Coleta em andamento: {name}. A integração fica para a próxima execução." in notes) is waits
+
+
+def test_every_publisher_is_recognized_as_a_collection():
+    workflows = ROOT / ".github/workflows"
+    publishers = [p.name for p in workflows.glob("*.yml") if "bash scripts/publish_collection_pr.sh" in p.read_text()]
+    assert publishers and all(name.startswith("update-") for name in publishers)
 
 
 @pytest.mark.parametrize("old,new,ok", [
