@@ -93,9 +93,9 @@ test("Eixos em trilhões e bilhões preservam os pontos originais e acompanham a
 test("Imagem do gráfico usa a escala do eixo", async ({ page }) => {
   await page.goto("#explorer?v=1&explorer-code=20539");
   const panel = page.locator("main .chart-export");
-  await panel.locator("summary").click();
+  await panel.getByRole("button", { name: "Baixar gráfico" }).click();
   await panel.locator('[data-export-field="format"]').selectOption("svg");
-  await panel.getByRole("button", { name: "Atualizar prévia" }).click();
+  await expect(panel.locator(".export-dialog")).toHaveAttribute("aria-busy", "false", { timeout: 30000 });
   await expect(panel.locator(".export-preview")).toBeVisible();
   const ticks = await panel.locator(".export-preview").evaluate(img => {
     const doc = new DOMParser().parseFromString(decodeURIComponent(img.src.split(",").slice(1).join(",")), "image/svg+xml");

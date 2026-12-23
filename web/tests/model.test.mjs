@@ -571,13 +571,20 @@ test("Composição exportável preserva dados, unidades e lacunas", async () => 
   assert.deepEqual(traces,original);assert.deepEqual(result.data[0].y,[0,null,-1.25]);assert.equal(result.data[0].yaxis,"y2");
   assert.equal(result.layout.yaxis2.title.text,"%");assert.equal(result.data[0].connectgaps,false);
   assert.deepEqual(result.data[0].text,["","","-1,25"]);assert.match(result.layout.title.text,/&lt;script&gt;/);
-  assert.match(result.layout.annotations[0].text,/Fonte: BCB/);
+  assert.match(result.layout.annotations[0].text,/Fonte: BCB.*Coleta: 09\/11\/2026/);assert.equal(result.layout.annotations[1].text,"Ação &amp; crédito");
+  // Sem margens fixas: o espaço à direita e no topo depende só do conteúdo.
+  assert.ok(result.layout.margin.r<60 && result.layout.margin.t<170);
+  const legend=(names,title)=>exportFigure(names.map(name=>({...traces[0],name})),{xaxis:{},yaxis:{}},{...meta,title}).layout;
+  assert.equal(legend(["Selic"],"Selic · meta").showlegend,false);
+  assert.equal(legend(["Selic"],"Comparação").showlegend,true);
+  assert.equal(legend(["Selic","IPCA"],"Selic e IPCA").showlegend,true);
+  assert.ok(legend(Array(8).fill("Nome longo de uma série de crédito"),"A").margin.t>legend(["a","b"],"A").margin.t+20);
   const single = exportFigure([{...traces[0],y:[null,0,null]}],{xaxis:{},yaxis:{}},meta);
   assert.equal(single.data[0].mode,"markers");
   assert.equal(result.data[0].mode,"lines+text");
   const many=[{...traces[0],x:Array.from({length:70},(_,i)=>i),y:Array.from({length:70},(_,i)=>i)}];
   const bars=exportFigure(many,{xaxis:{},yaxis:{}},meta,{labels:"all",kind:"bar"});
-  assert.equal(bars.data[0].type,"bar");assert.ok(bars.notice);assert.equal(bars.data[0].text.filter(Boolean).length,1);
+  assert.equal(bars.data[0].type,"bar");assert.equal(bars.data[0].constraintext,"none");assert.ok(bars.notice);assert.equal(bars.data[0].text.filter(Boolean).length,1);
 });
 
 import { overviewRows, panoramaRows, referenceLabel } from '../src/panorama.js';

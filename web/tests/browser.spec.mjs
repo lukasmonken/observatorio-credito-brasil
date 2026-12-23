@@ -727,13 +727,20 @@ test("Gráfico exporta PNG e SVG com título, fonte, unidades e prévia fiel", a
   await page.goto('#explorer');
   await page.locator('#explorer-code').selectOption('432');
   const panel=page.locator('.chart-export').first();
-  await panel.locator('summary').click();
+  await panel.getByRole('button',{name:'Baixar gráfico'}).click();
+  const dialog=panel.locator('.export-dialog'), ready=()=>expect(dialog).toHaveAttribute('aria-busy','false',{timeout:30000});
+  await ready();
+  const first=await panel.locator('.export-preview').getAttribute('src');
+  await panel.locator('[data-export-field=kind]').selectOption('bar');
+  await ready();
+  expect(await panel.locator('.export-preview').getAttribute('src')).not.toBe(first);
+  await panel.locator('[data-export-field=kind]').selectOption('line');
   await panel.locator('[data-export-field=title]').fill('Selic — análise de teste');
   await panel.locator('[data-export-field=subtitle]').fill('Histórico selecionado');
   await panel.locator('[data-export-field=labels]').selectOption('last');
   await panel.locator('[data-export-field=color0]').fill('#123456');
   await panel.locator('[data-export-field=scale]').selectOption('2');
-  await panel.getByRole('button',{name:'Atualizar prévia'}).click();
+  await ready();
   const preview=panel.locator('.export-preview'), link=panel.locator('.export-download');
   await expect(preview).toBeVisible({timeout:30000});
   await expect(link).toBeVisible();
@@ -741,12 +748,11 @@ test("Gráfico exporta PNG e SVG com título, fonte, unidades e prévia fiel", a
   let pending=page.waitForEvent('download');await link.click();
   const png=await readFile(await (await pending).path());
   expect(png.subarray(1,4).toString()).toBe('PNG');
-  expect(png.readUInt32BE(16)).toBe(2400);expect(png.readUInt32BE(20)).toBe(1800);
+  expect(png.readUInt32BE(16)).toBe(2400);expect(png.readUInt32BE(20)).toBe(1400);
   await panel.locator('[data-export-field=format]').selectOption('svg');
-  await expect(link).toBeHidden();
+  await expect(link).not.toHaveAttribute('href');
   await panel.locator('[data-export-field=theme]').selectOption('dark');
-  await panel.getByRole('button',{name:'Atualizar prévia'}).click();
-  await expect(link).toBeVisible({timeout:30000});
+  await ready();
   pending=page.waitForEvent('download');await link.click();
   const svg=await readFile(await (await pending).path(),'utf8');
   expect(svg).toContain('Selic — análise de teste');expect(svg).toContain('Histórico selecionado');
@@ -755,7 +761,13 @@ test("Gráfico exporta PNG e SVG com título, fonte, unidades e prévia fiel", a
   await page.screenshot({path:'test-results/chart-export-desktop.png',fullPage:true});
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
-  await page.screenshot({path:'test-results/chart-export-mobile.png',fullPage:true});
+  // No celular a prévia e o download continuam à vista enquanto as opções rolam.
+  await panel.locator('[data-export-field=scale]').scrollIntoViewIfNeeded();
+  await expect(preview).toBeInViewport({ratio:1});await expect(link).toBeInViewport({ratio:1});
+  await page.screenshot({path:'test-results/chart-export-mobile.png'});
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(panel.getByRole('button',{name:'Baixar gráfico'})).toBeFocused();
 });
 
 test('Visão geral inicial, histórico, exportação e atalhos', async ({page}) => {

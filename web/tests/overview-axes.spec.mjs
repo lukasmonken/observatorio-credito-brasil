@@ -54,10 +54,10 @@ test("Explorador retira a quebra quando todo o período segue a mesma regra", as
 test("Imagem da inadimplência explica faixas, mudança contábil e percentuais", async ({ page }) => {
   await page.goto("#overview");
   const panel = page.locator('.overview-chart[data-series="21084"] .chart-export');
-  await panel.locator("summary").click();
+  await panel.getByRole("button", { name: "Baixar gráfico" }).click();
   await panel.locator('[data-export-field="format"]').selectOption("svg");
   await panel.locator('[data-export-field="theme"]').selectOption("dark");
-  await panel.getByRole("button", { name: "Atualizar prévia" }).click();
+  await expect(panel.locator(".export-dialog")).toHaveAttribute("aria-busy", "false", { timeout: 30000 });
   const preview = panel.locator(".export-preview");
   await expect(preview).toBeVisible();
   const svg = await preview.evaluate(img => {
