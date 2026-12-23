@@ -9,7 +9,9 @@ const pct = value => value == null ? "Indisponível" : format(value) + "%";
 
 function published() {
   const read = file => JSON.parse(readFileSync(new URL("../generated/" + file, import.meta.url), "utf8"));
-  const { columns, rows, source_url, collected_at } = read(read("site.json").ifdata.file);
+  const { source_url, collected_at } = read(read("site.json").ifdata.file);
+  // A base original confere o formato publicado contra a coleta.
+  const { columns, rows } = JSON.parse(readFileSync(new URL("../../data/ifdata/ifdata.json", import.meta.url), "utf8"));
   const entity = code => {
     const found = rows.find(r => r[columns.indexOf("date")] === quarter && r[columns.indexOf("code")] === code);
     return Object.fromEntries(columns.map((key, i) => [key, found[i]]));
@@ -102,7 +104,7 @@ test("IFData compara no mesmo trimestre e preserva filtros e unidades no link e 
   await expect(page.locator("#ifdata-kind")).toHaveValue("group");
   await expect(page.locator("#ifdata-date")).toHaveValue(quarter);
   await expect(page.locator("#ifdata-metric")).toHaveValue("pr");
-  await expect(page.locator(".ifdata-cards small").first()).toHaveText(bb.name + " · " + pct(bb.basel));
+  await expect(page.locator(".ifdata-cards small").first()).toHaveText("BB · " + pct(bb.basel));
   const pair = [itau, bb];
   await expect(page.locator(".ifdata-figures tbody tr").first().locator("td")).toHaveText(pair.map(row => format(row.pr / 1e6)));
   await expect(page.locator(".ifdata-figures")).toContainText("Lucro líquido · jul–set/2026");
@@ -168,4 +170,36 @@ test("IFData preserva zeros à esquerda e índices ausentes, inclusive no tema e
   expect(header).toContain('"Código IFData"');
   expect(rows.at(-1)).toContain('"00068987"');
   expect(rows.at(-1)).toContain(';"";"";');
+});
+
+test.describe("no celular", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("IFData mostra a comparação sem rolagem interna nem barra sobre a legenda", async ({ page }) => {
+    await page.goto(route + "&ifdata-code=C0080099&ifdata-compare=C0080329");
+    await traces(page);
+    const table = page.locator(".ifdata-figures");
+    await expect(table.locator("thead th")).toHaveText(["R$ milhões", "ITAU", "BB"]);
+    expect(await table.evaluate(t => [t.scrollHeight - t.clientHeight, t.scrollWidth - t.clientWidth])).toEqual([0, 0]);
+    await expect(page.locator(".ifdata-chart .modebar-container")).toBeHidden();
+    const top = locator => locator.evaluate(node => node.getBoundingClientRect().top);
+    expect(await top(page.locator("#ifdata-date"))).toBe(await top(page.locator("#ifdata-kind")));
+    // O texto escolhido cabe inteiro ao lado da seta de cada filtro.
+    for (const id of ["#ifdata-date", "#ifdata-kind"]) {
+      expect(await page.locator(id).evaluate(node => {
+        const style = getComputedStyle(node), context = document.createElement("canvas").getContext("2d");
+        context.font = style.font;
+        return context.measureText(node.selectedOptions[0].text).width
+          <= node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      })).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.locator("#ifdata-compare").tap();
+    const list = page.locator("#ifdata-compare-list");
+    await expect(list).toBeVisible();
+    expect(await list.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThan(470);
+    await page.locator("#ifdata-compare").fill("bradesco");
+    await list.getByRole("option").first().tap();
+    await expect(page.locator("#ifdata-compare")).toHaveValue(/BRADESCO/);
+  });
 });

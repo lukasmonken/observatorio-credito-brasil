@@ -4,6 +4,8 @@ Em [Instituições financeiras](https://lukasmonken.github.io/observatorio-credi
 
 Um conglomerado prudencial representa o grupo consolidado. Atribuir seus valores a cada instituição do grupo duplicaria os dados. O histórico segue o mesmo código e tipo até a data-base escolhida. A tabela e o CSV conservam o nome de cada época. Uma mudança na composição do grupo pode afetar a comparação ao longo do tempo.
 
+Na tela, os conglomerados aparecem sem o sufixo “PRUDENCIAL”, que se repetia em todos os nomes. A busca, a tabela do histórico e o CSV usam o nome oficial.
+
 ## Capital desde março de 2015
 
 O Banco Central passou a divulgar o capital de conglomerados prudenciais e instituições independentes nesse trimestre. O Observatório inicia a série aí para evitar misturá-la com a consolidação financeira anterior. [Metodologia do IFData](https://www.bcb.gov.br/conteudo/dadosabertos/BCBDesig/IFData%20-%20Esclarecimentos%20e%20Metodologia.pdf#page=1)

@@ -1,6 +1,7 @@
 import { topics, renderTopic } from "./extensions.js";
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderIfdata } from "./ifdata.js";
+import { unpackIfdata } from "./ifdata-format.js";
 import { renderTreasury } from "./treasury.js";
 import { renderConcessions } from "./concessions.js";
 import { renderRelations } from "./relations.js";
@@ -1976,10 +1977,9 @@ async function loadDataset({ file, sha256 }, prefix) {
 }
 async function loadInstitutions(file) {
   const payload = await loadDataset(file, "ifdata");
-  if (payload.schema_version !== 1 || payload.collected_at !== file.collected_at || !payload.rows?.length)
-    throw new Error("Dados do IFData inválidos");
-  return { ...payload, rows: payload.rows.map(values =>
-    Object.fromEntries(payload.columns.map((key, i) => [key, values[i]]))) };
+  if (payload.collected_at !== file.collected_at) throw new Error("Dados do IFData inválidos");
+  const { source_url, collected_at } = payload;
+  return { source_url, collected_at, rows: unpackIfdata(payload) };
 }
 // O histórico das instituições é independente do SGS.
 let institutions;

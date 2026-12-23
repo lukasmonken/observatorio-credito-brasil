@@ -37,6 +37,8 @@
 .ifdata-figures th[scope="row"] { position: static; background: var(--surface); font-weight: 450; }
 .ifdata-figures th.numeric { max-width: 380px; white-space: normal; overflow-wrap: anywhere; }
 .ifdata-figures td { text-align: right; }
+/* A tabela é curta. Sem altura máxima, a página inteira rola de uma vez. */
+.ifdata-figures { max-height: none; }
 .ifdata-chart .history-toolbar { margin: 2px 0 15px; }
 .ifdata-chart .chart-export { margin-bottom: 0; }
 .ifdata-chart > details:last-child { margin: 0; border-top: 0; border-bottom: 0; }
@@ -44,5 +46,15 @@
   .ifdata-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  .ifdata-filters, .kpis.ifdata-cards { grid-template-columns: minmax(0, 1fr); }
+  .kpis.ifdata-cards { grid-template-columns: minmax(0, 1fr); }
+  .ifdata-filters { grid-template-columns: 148px minmax(0, 1fr); gap: 12px; margin: 14px 0; }
+  .ifdata-search { grid-column: 1 / -1; scroll-margin-top: 8px; }
+  .ifdata-search [role="listbox"] { max-height: min(300px, 38vh); }
+  .ifdata-search [role="listbox"] > div { min-height: 44px; font-size: 14px; }
+  .ifdata-chart .history-toolbar select { width: 100%; }
+  .ifdata-figures :is(th, td).numeric { padding-left: 10px; }
+}
+/* Na tela de toque a barra do gráfico fica sempre visível e cobre a legenda. */
+@media (hover: none) {
+  .ifdata-chart .modebar-container { display: none; }
 }
