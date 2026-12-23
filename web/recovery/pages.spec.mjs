@@ -64,15 +64,17 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
     } else if (route === "explorer") {
       await main.locator(".history-context summary").click();
       await expect(main.locator(".history-context meter")).toBeVisible();
-    } else if (["external", "activity", "composition"].includes(route)) {
+    } else if (["external", "activity", "composition", "ifdata"].includes(route)) {
       const [label, filter] = {
         external: ["Comércio por parceiro e produto", "#comex-country"],
         activity: ["Imóveis e construção", "#housing-topic"],
         composition: ["Juros e prazos por modalidade", "#detail-segment"],
+        ifdata: ["Juros por banco", "#rates-product"],
       }[route];
       await main.getByRole("link", {name: label}).click();
       await expect(main.locator(filter)).toBeVisible();
-      await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+      if (route === "ifdata") await expect(main.locator("tbody tr").first()).toBeVisible();
+      else await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
     } else if (route === "fiscal") {
       await main.getByRole("link", { name: "Receitas e despesas · Tesouro" }).click();
       await expect(main.locator("#treasuryend")).toHaveValue(data.treasury.rows.at(-1).date);
@@ -110,7 +112,7 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
 
   const supplemental_files = [site.ifdata, site.history, ...site.inflation, ...Object.values(site.extensions),
     ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
-  expect(supplemental_files).toHaveLength(11);
+  expect(supplemental_files).toHaveLength(12);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
     snapshot_id, routes, supplemental_files, history_rows: revisions.events.length, comparisons,

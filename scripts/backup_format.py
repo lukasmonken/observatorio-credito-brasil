@@ -80,6 +80,13 @@ def required_files(prefix):
     return CORE | set(EXTRA_FILES) | {POINTER} | {f"{prefix}/{name}" for name in ALLOWED}
 
 
+def predating(hashes):
+    """Bases criadas depois da cópia: nem o arquivo nem o código que a lê estão no inventário."""
+    from observatorio.extensions import ADDED
+
+    return {name for name, reader in ADDED.items() if name not in hashes and reader not in hashes}
+
+
 def verify_index(index, pointer, names, expected_commit):
     if not isinstance(index, dict) or index.get("version") != 2:
         raise ValueError("Formato de backup desconhecido")
@@ -92,7 +99,7 @@ def verify_index(index, pointer, names, expected_commit):
     hashes = index.get("sha256")
     if (index.get("snapshot_id") != pointer["snapshot_id"]
             or not isinstance(hashes, dict) or set(hashes) != names - {INDEX}
-            or not required <= set(hashes)):
+            or not required - predating(hashes) <= set(hashes)):
         raise ValueError("Backup completo com inventário incompleto ou divergente")
     # O índice é parte do ZIP. Ele não pode conceder permissão a caminhos novos.
     if any(not OTHER_SOURCE.fullmatch(name) for name in set(hashes) - required - RETIRED):

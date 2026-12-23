@@ -237,6 +237,8 @@ SOURCES = (
     ("data/inflation/7063.json", "INPC detalhado", 60, column_max, "update-inflation.yml"),
     ("data/extensions/comex.json", "Comércio exterior", 60,
      lambda d: month_end(max(d["months"])), "update-extensions.yml"),
+    ("data/extensions/bank_rates.json", "Juros por banco", 45,
+     lambda d: min(date.fromisoformat(d["week"][1]), month_end(d["month"])), "update-extensions.yml"),
     ("data/extensions/credit_detail.json", "Crédito livre", 75,
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/housing.json", "Imóveis", 75, housing_end, "update-extensions.yml"),

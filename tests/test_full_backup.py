@@ -98,3 +98,19 @@ def test_old_copies_with_retired_dashboard_remain_restorable(backup, tmp_path):
                             expected_commit=index["commit"])
     assert result["snapshot_id"] == pointer["snapshot_id"]
     assert (tmp_path / "site/dashboard/app.py").read_bytes() == b"antigo"
+
+
+def test_copy_made_before_a_new_base_stays_recoverable(backup, tmp_path):
+    path, _, index, _ = backup
+    removed = {"data/extensions/bank_rates.json", "observatorio/bank_rates.py"}
+    hashes = {name: sha for name, sha in index["sha256"].items() if name not in removed}
+    old = tmp_path / "antigo.zip"
+    with ZipFile(path) as original, ZipFile(old, "w") as output:
+        for name in original.namelist():
+            if name == INDEX:
+                output.writestr(name, json.dumps({**index, "sha256": hashes}))
+            elif name not in removed:
+                output.writestr(name, original.read(name))
+    result = restore_backup(old, tmp_path / "site", hashlib.sha256(old.read_bytes()).hexdigest(),
+                            expected_commit=index["commit"])
+    assert result["snapshot_id"] == index["snapshot_id"]

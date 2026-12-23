@@ -4,7 +4,7 @@ import { defaultOverviewCode, overviewIndicators } from "./panorama.js";
 const periods = (prefix) => [prefix + "start", prefix + "end"];
 export const pageKeys = {
   overview: ["panorama-code", "overview-window"],
-  ifdata: ["ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
+  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
   activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
