@@ -27,7 +27,7 @@ De segunda a sexta, às 6h43 de Brasília, o fluxo **Integrar atualizações de 
 - mantém o primeiro número da versão. De 1.2 para 1.3 entra; de 1.9 para 2.0, não. Pacotes na série 0.x também entram quando muda o segundo número, porque os testes cobrem essas ferramentas;
 - no npm, vem do registro oficial, com código de integridade, e não traz um novo script de instalação.
 
-A rotina aplica a mudança sobre a `main` atual, abre outra proposta, repete todos os testes e só então integra. Se um teste falhar, nada muda no site. O Dependabot só propõe versões publicadas há pelo menos sete dias.
+A rotina aplica a mudança sobre a `main` atual, abre outra proposta, repete todos os testes e só então integra. Se um teste falhar, nada muda no site. Se houver uma coleta em andamento ou na fila, a integração fica para a execução seguinte, para não mudar a base no meio da coleta. O Dependabot só propõe versões publicadas há pelo menos sete dias.
 
 Continuam manuais as versões que mudam o primeiro número e as atualizações do GitHub Actions, que alteram rotinas com acesso a credenciais. Para suspender a integração automática, abra o fluxo em Actions e use **Disable workflow**. O vigia avisará que a rotina está desativada.
 

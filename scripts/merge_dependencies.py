@@ -59,7 +59,18 @@ def refusal(pr, api):
     return None
 
 
+def collecting(api):
+    """Coletas ativas na main. Mudar a base no meio de uma delas impediria a sua publicação."""
+    runs = [run for status in ("in_progress", "queued", "pending", "waiting")
+            for run in api(f"actions/runs?branch=main&status={status}&per_page=100")["workflow_runs"]]
+    return sorted({run["name"] for run in runs if run["path"].startswith(".github/workflows/update-")
+                   and not run["path"].startswith(".github/workflows/update-dependencies.yml")})
+
+
 def select(api):
+    active = collecting(api)
+    if active:
+        return None, [f"Coleta em andamento: {name}. A integração fica para a próxima execução." for name in active]
     chosen, notes = None, []
     pulls = [p for p in api("pulls?state=open&base=main&per_page=100") if p["user"]["login"] == BOT]
     for pr in sorted(pulls, key=lambda p: p["number"]):
