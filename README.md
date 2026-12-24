@@ -18,6 +18,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Composição do crédito → [Juros e prazos por modalidade](docs/aberturas-credito.md)** permite comparar modalidades com recursos livres por segmento.
 - **Crescimento e atividade → [Imóveis e construção](docs/habitacao.md)** reúne preços de venda e aluguel, construção e crédito habitacional.
 - **Composição do crédito → [Crédito por estado](docs/credito-por-estado.md)** mostra o saldo e a inadimplência das 27 unidades da Federação desde 2012.
+- **Instituições financeiras → [Simulador de empréstimo](docs/simulador-emprestimo.md)** calcula parcela e total pago com a taxa média de cada instituição.
 - **Instituições financeiras → [Juros por banco](docs/juros-por-banco.md)** compara a taxa média de cada instituição em 17 tipos de empréstimo.
 - **Trabalho e renda → [Informalidade e subutilização](docs/informalidade.md)** cobre o Brasil e os 27 estados.
 - **Trabalho e renda → [Emprego com carteira](docs/emprego-formal.md)** mostra o saldo de vagas do Novo Caged por setor.

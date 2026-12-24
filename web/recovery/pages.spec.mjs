@@ -75,6 +75,10 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
       await expect(main.locator(filter)).toBeVisible();
       if (route === "ifdata") await expect(main.locator("tbody tr").first()).toBeVisible();
       else await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+      if (route === "ifdata") {
+        await main.getByRole("link", { name: "Simulador de empréstimo" }).click();
+        await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+      }
       if (route === "composition") {
         await main.getByRole("link", { name: "Crédito por estado" }).click();
         await expect(main.locator("tbody tr").first()).toBeVisible();

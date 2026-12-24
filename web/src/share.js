@@ -4,7 +4,7 @@ import { defaultOverviewCode, overviewIndicators } from "./panorama.js";
 const periods = (prefix) => [prefix + "start", prefix + "end"];
 export const pageKeys = {
   overview: ["panorama-code", "overview-window"],
-  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
+  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", "loan-value", "loan-type", "loan-months", "loan-rate", "loan-bank", "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
   activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
@@ -40,7 +40,8 @@ function valid(key, value) {
   if (key === "comparison-view") return ["base", "periods", "money", "states"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
-  if (key === "calculator-value") return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
+  if (key === "loan-rate") return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
+  if (key === "calculator-value" || key === "loan-value") return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
   if (key === "ifdata-date") return /^20\d{2}-(03|06|09|12)-01$/.test(value) ? value : undefined;
   if (key === "ifdata-kind") return ["group", "independent"].includes(value) ? value : undefined;
   if (key === "ifdata-code" || key === "ifdata-compare") return /^(C\d{7}|\d{8})$/.test(value) ? value : undefined;
