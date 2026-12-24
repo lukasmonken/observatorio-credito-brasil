@@ -245,6 +245,8 @@ SOURCES = (
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/jobs.json", "Empregos formais", 90,
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
+    ("data/extensions/informality.json", "Informalidade", 90,
+     lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/housing.json", "Imóveis", 75, housing_end, "update-extensions.yml"),
     ("data/treasury/central.json", "Contas do Tesouro", 90,
      lambda d: month_end(max(r["date"] for r in d["rows"])), "update-treasury.yml"),

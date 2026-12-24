@@ -542,3 +542,10 @@ dialog.account::backdrop { background: #0b1f3f99; }
 .rate-ranking small, .rate-bar { grid-column: 1 / -1; }
 .rate-bar { height: 8px; }
 .rate-bar::before { content: ""; display: block; height: 100%; width: var(--size); min-width: 2px; border-radius: 0 2px 2px 0; background: var(--accent); }
+.compare-table :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.compare-table .table-wrap { max-height: none; }
+@media (max-width: 600px) {
+  .compare-table :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: normal; }
+  .compare-table :is(th, td):first-child { padding-left: 0; }
+  .compare-table :is(th, td):last-child { padding-right: 0; }
+}

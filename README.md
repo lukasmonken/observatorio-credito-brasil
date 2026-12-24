@@ -19,9 +19,11 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Crescimento e atividade → [Imóveis e construção](docs/habitacao.md)** reúne preços de venda e aluguel, construção e crédito habitacional.
 - **Composição do crédito → [Crédito por estado](docs/credito-por-estado.md)** mostra o saldo e a inadimplência das 27 unidades da Federação desde 2012.
 - **Instituições financeiras → [Juros por banco](docs/juros-por-banco.md)** compara a taxa média de cada instituição em 17 tipos de empréstimo.
+- **Trabalho e renda → [Informalidade e subutilização](docs/informalidade.md)** cobre o Brasil e os 27 estados.
 - **Trabalho e renda → [Emprego com carteira](docs/emprego-formal.md)** mostra o saldo de vagas do Novo Caged por setor.
 - **Setor externo e câmbio → [Comércio por parceiro e produto](docs/comex.md)** cruza países e capítulos SH2 do MDIC.
 - **Famílias e inadimplência → [Pressão financeira](docs/pressao-financeira.md)** resume endividamento, renda comprometida e inadimplência de 0 a 100.
+- **Comparações → [Estados](docs/comparacao-estados.md)** coloca crédito, inadimplência e desocupação de dois estados lado a lado.
 - **Inflação → [Calculadora](docs/calculadora-inflacao.md)** corrige um valor pelo IPCA, INPC ou IGP-M desde julho de 1994.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.
 - **[Entrar](docs/contas.md)** permite salvar filtros, favoritos, tema e preferências de CSV em uma conta opcional.
