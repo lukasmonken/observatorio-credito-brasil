@@ -1,12 +1,10 @@
 """Saldo e inadimplência do crédito por estado e região, séries mensais do SGS."""
 
 import json
-import math
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
-from observatorio.credit_detail import BRASILIA, _months
+from observatorio.monthly import check_months, fetch_months, replace
 
 START = date(2012, 1, 1)
 FILE = Path("data/extensions/credit_states.json")
@@ -47,25 +45,12 @@ REGION_TOTALS = [p["balance"]["Total"] for p in PLACES if p["region"] is None]
 def validate(payload: dict) -> dict:
     if not isinstance(payload, dict) or payload.get("schema_version") != 1 or payload.get("places") != PLACES:
         raise ValueError("Catálogo de crédito por estado inválido")
-    collected = datetime.fromisoformat(str(payload.get("collected_at")))
-    dates = payload.get("dates")
-    if collected.tzinfo is None or not isinstance(dates, list) or not dates:
-        raise ValueError("Coleta ou período ausente no crédito por estado")
-    end = date.fromisoformat(str(dates[-1]))
-    if end >= collected.astimezone(BRASILIA).date().replace(day=1) or dates != _months(START, end):
-        raise ValueError("Competências incompletas ou fora do período no crédito por estado")
-    series = payload.get("series")
-    if not isinstance(series, dict) or set(series) != set(map(str, CODES)):
-        raise ValueError("Cobertura SGS do crédito por estado incompleta")
+    check_months(payload, CODES, START, "crédito por estado")
+    dates, series = payload["dates"], payload["series"]
     rates = {code for p in PLACES for code in p["default"].values()}
     for code in CODES:
-        values = series[str(code)]
-        if not isinstance(values, list) or len(values) != len(dates):
-            raise ValueError(f"Histórico incompleto na SGS {code}")
-        for value in values:
-            if (type(value) not in (int, float) or not math.isfinite(value) or value < 0
-                    or (value > 100 if code in rates else value == 0)):
-                raise ValueError(f"Valor inválido na SGS {code}")
+        if any(value > 100 if code in rates else value == 0 for value in series[str(code)]):
+            raise ValueError(f"Valor inválido na SGS {code}")
     _check_sums(series, dates)
     return payload
 
@@ -93,42 +78,11 @@ def load_credit_states(root: Path) -> dict:
 
 
 def collect(client, collected_at: datetime) -> dict:
-    """Exige os mesmos meses em todas as séries. Uma divulgação parcial aguarda a próxima coleta."""
-    end = collected_at.astimezone(BRASILIA).date().replace(day=1) - timedelta(days=1)
-    dates: list[str] = []
-    series = {}
-    for code in CODES:
-        monthly = {}
-        for row in client.fetch(code, START, end):
-            day = datetime.strptime(row["data"], "%d/%m/%Y").date()
-            if day in monthly or day.day != 1 or not START <= day <= end or not isinstance(row["valor"], str):
-                raise ValueError(f"Observação inválida ou repetida na SGS {code}")
-            value = float(row["valor"])
-            monthly[day] = int(value) if value.is_integer() else value
-        months = [day.isoformat() for day in sorted(monthly)]
-        dates = dates or months
-        if not dates or dates != months:
-            raise ValueError(f"Cobertura mensal divergente na SGS {code}")
-        series[str(code)] = [monthly[day] for day in sorted(monthly)]
+    dates, series = fetch_months(client, CODES, START, collected_at)
     return validate({"schema_version": 1, "collected_at": collected_at.isoformat(), "dates": dates,
                      "places": PLACES, "series": series})
 
 
 def publish(root: Path, payload: dict) -> bool:
-    """Substituição atômica. Revisões são aceitas, regressões e regravações vazias não."""
     validate(payload)
-    target = root / FILE
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.exists():
-        old = load_credit_states(root)
-        if old["series"] == payload["series"]:
-            return False
-        if (payload["dates"][-1] < old["dates"][-1]
-                or datetime.fromisoformat(payload["collected_at"]) < datetime.fromisoformat(old["collected_at"])):
-            raise ValueError("Coleta por estado anterior à já publicada")
-    with TemporaryDirectory(dir=target.parent) as staging:
-        temp = Path(staging) / target.name
-        temp.write_text(json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n",
-                        encoding="utf-8")
-        temp.replace(target)
-    return True
+    return replace(root / FILE, payload, load_credit_states(root) if (root / FILE).exists() else None)

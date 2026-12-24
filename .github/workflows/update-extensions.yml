@@ -13,11 +13,14 @@ on:
       - 'scripts/update_comex.py'
       - 'scripts/update_credit_detail.py'
       - 'scripts/update_housing.py'
+      - 'scripts/update_jobs.py'
       - 'observatorio/bank_rates.py'
       - 'observatorio/credit_states.py'
       - 'observatorio/comex.py'
       - 'observatorio/credit_detail.py'
       - 'observatorio/housing.py'
+      - 'observatorio/jobs.py'
+      - 'observatorio/monthly.py'
 permissions:
   contents: read
 concurrency:
@@ -38,7 +41,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements-update.txt
-      - name: Verificar as cinco fontes de forma independente
+      - name: Verificar as seis fontes de forma independente
         id: data
         env:
           # Traz o cron de origem mesmo se a execução atrasar e virar o dia.
@@ -46,7 +49,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for key in comex housing credit_detail credit_states bank_rates; do
+          for key in comex housing credit_detail credit_states bank_rates jobs; do
             args=()
             if [[ "$SCHEDULE" == '51 16 * * 3,5' && "$key" == credit_* ]]; then
               args+=(--quick)

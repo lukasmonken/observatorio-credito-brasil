@@ -25,7 +25,7 @@ Ausências permanecem ausentes, zeros são preservados, denominadores zero não 
 
 Menu **Trabalho e renda** em ambas as interfaces; no site, rota `#labor`. Filtro de período, referência do resumo, quatro cartões, tabela de variações anuais, seleção de indicador e medida, histórico e CSV. O CSV inclui início/fim no rótulo do trimestre, valor, unidade, comparação anual e sua unidade, base de preços do rendimento, fonte, URL e snapshot. Os indicadores também ficam disponíveis no explorador e em sua exportação Excel.
 
-Informalidade, subutilização, distribuição de renda e Novo Caged não fazem parte desta entrega.
+Informalidade, subutilização e distribuição de renda não fazem parte desta entrega. O Novo Caged tem [página própria](emprego-formal.md).
 
 ## Evidência de metadados — conferida em 05/11/2026
 
