@@ -76,7 +76,7 @@ atual conferida e não altera o Drive.
 
 ## Recuperação isolada e teste automático
 
-O job baixa os três arquivos do Drive, compara o commit e o checksum com os originais da execução e restaura o ZIP em pasta nova. A partir da cópia restaurada, gera os arquivos públicos, confere a paridade, compila o site e navega pelas 16 páginas no Chromium sem consultar fontes externas. O ensaio cobre as bases complementares, o histórico e a exportação Parquet. Os relatórios ficam em `recovery-report/result.json` e `recovery-report/pages.json`. Qualquer falha impede a limpeza de cópias anteriores.
+O job baixa os três arquivos do Drive, compara o commit e o checksum com os originais da execução e restaura o ZIP em pasta nova. A partir da cópia restaurada, gera os arquivos públicos, confere a paridade, compila o site e navega pelas 17 páginas no Chromium sem consultar fontes externas. O ensaio cobre as bases complementares, o histórico e a exportação Parquet. Os relatórios ficam em `recovery-report/result.json` e `recovery-report/pages.json`. Qualquer falha impede a limpeza de cópias anteriores.
 
 Baixe o ZIP, `SHA256SUMS` e `source-commit.txt`. Confira o SHA-256 e o commit com a referência confiável. Se perdeu o repositório, só depois dessa conferência extraia uma cópia auxiliar do ZIP em pasta vazia para obter os scripts e instalar suas dependências. Use a versão dos scripts do próprio backup para reproduzir a validação daquela revisão.
 

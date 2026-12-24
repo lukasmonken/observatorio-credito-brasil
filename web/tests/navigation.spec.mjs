@@ -30,7 +30,7 @@ test("Menu tem uma única Visão geral e revela a seção da página aberta", as
 });
 
 const sections = {
-  "Economia": ["inflation", "activity", "labor", "external", "fiscal"],
+  "Economia": ["inflation", "activity", "labor", "external", "fiscal", "calendar"],
   "Crédito": ["credit", "composition", "family", "ifdata"],
   "Análises": ["comparison", "explorer", "relations"],
   "Sobre": ["quality", "dictionary", "revisions"],

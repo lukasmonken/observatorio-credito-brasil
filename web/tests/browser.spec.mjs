@@ -18,6 +18,7 @@ const pages = [
   "revisions",
   "dictionary",
   "quality",
+  "calendar",
 ];
 for (const route of pages)
   test("Página " + route, async ({ page }) => {

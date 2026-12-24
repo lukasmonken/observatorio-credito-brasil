@@ -25,6 +25,7 @@ export const pageKeys = {
   revisions: ["revision-codes", "revision-types", "revision-start", "revision-end", "compare-initial", "compare-final"],
   dictionary: ["dictionary-search", "dictionary-code"],
   quality: [],
+  calendar: ["calendar-topic", "calendar-window"],
 };
 const arrays = new Set(["composition-PF", "composition-PJ", "inflation-codes", "inflation-groups", "credit-Total", "credit-PF", "credit-PJ", "comparison-codes", "revision-codes", "revision-types"]);
 function valid(key, value) {
