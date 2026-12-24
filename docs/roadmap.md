@@ -26,11 +26,9 @@ As próximas ideias estão no [projeto do Todoist](https://app.todoist.com/app/p
 
 | Nº | Ideia |
 | --- | --- |
-| 2 | Calculadora de correção monetária |
 | 6 | Preços de venda e aluguel entre cidades |
 | 7 | Calendário econômico automático |
 | 8 | Boletim econômico mensal em PDF |
-| 10 | Indicador de pressão financeira das famílias |
 | 11 | Comparações internacionais |
 | 12 | Ibovespa, CDI, Tesouro Direto e curva de juros |
 | 13 | Comparação econômica entre estados |
@@ -39,7 +37,7 @@ As próximas ideias estão no [projeto do Todoist](https://app.todoist.com/app/p
 
 ## Ampliações, contas e manutenção
 
-A [área pessoal](contas.md) permite cadastrar um usuário, recuperar o acesso com chave de uso único e guardar favoritos, preferências e filtros. O resumo econômico permanece público. O [plano de paridade](paridade.md) define o papel do site e do painel local.
+A [área pessoal](contas.md) permite cadastrar um usuário, recuperar o acesso com chave de uso único e guardar favoritos, preferências e filtros. O resumo econômico permanece público. A [calculadora de inflação](calculadora-inflacao.md) e a [pressão financeira das famílias](pressao-financeira.md) entraram em 24/12/2026. O [plano de paridade](paridade.md) define o papel do site e do painel local.
 
 A rotina `update-extensions.yml` verifica as seis bases de [emprego formal](emprego-formal.md), crédito livre, [crédito por estado](credito-por-estado.md), habitação, comércio e [juros por banco](juros-por-banco.md) às 13h51 de Brasília, nas segundas, quartas e sextas. Cada coletor valida sua própria base. Em caso de indisponibilidade, o painel mantém os valores anteriores daquela fonte e o Actions indica a falha. Só diferenças de conteúdo seguem para publicação com testes e revisão automática.
 
