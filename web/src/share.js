@@ -11,7 +11,7 @@ export const pageKeys = {
   external: ["external-view", "comex-country", "comex-product", "comex-reference", "comex-rank", "external-code", "external-metric", "external-reference", ...periods("external")],
   labor: ["labor-view", "jobs-date", "jobs-sector", "jobs-metric", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
   composition: ["composition-view", "detail-segment", "detail-metric", "detail-date", "detail-modality", "states-segment", "states-date", "states-place", "states-metric", "composition-segment", "composition-month", "composition-metric", "composition-PF", "composition-PJ", ...periods("composition")],
-  inflation: ["inflation-view", "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
+  inflation: ["inflation-view", "calculator-value", "calculator-index", ...periods("calculator"), "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
   credit: ["segment", "credit-view", "credit-Total", "credit-PF", "credit-PJ", ...periods("credit"),
     "concessions-reference", "concessions-chart", ...periods("concessions"),
     "focus-reference", "focus-baseline", "focus-chart", ...periods("focus"),
@@ -40,6 +40,7 @@ function valid(key, value) {
   if (key === "comparison-view") return ["base", "periods", "money"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
+  if (key === "calculator-value") return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
   if (key === "ifdata-date") return /^20\d{2}-(03|06|09|12)-01$/.test(value) ? value : undefined;
   if (key === "ifdata-kind") return ["group", "independent"].includes(value) ? value : undefined;
   if (key === "ifdata-code" || key === "ifdata-compare") return /^(C\d{7}|\d{8})$/.test(value) ? value : undefined;

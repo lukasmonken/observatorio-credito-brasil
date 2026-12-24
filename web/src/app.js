@@ -13,6 +13,7 @@ import { historyPanel } from "./history-context.js";
 import { accountingChange, coversAccountingChange, cycleSource, recessions } from "./credit-context.js";
 import "./style.css";
 import { creditIndicators, defaultOverviewCode, familyIndicators, overviewRows, panoramaValue } from "./panorama.js";
+import { renderCalculator } from "./calculator.js";
 import { laborPeriod, laborExport } from "./labor.js";
 import { readShare, shareHash, pageKeys } from "./share.js";
 import interpretations from "../../observatorio/interpretations.json" with { type: "json" };
@@ -1162,6 +1163,8 @@ function targetReading(rows, { start, low, high, source }) {
 }
 
 function inflation() {
+  if (state["inflation-view"] === "calculator")
+    return renderCalculator(main, data, { el, state, series, select, textInput, metric, month, number, note, message, details, charts, table, download, link });
   const view = select("inflation-view", "Visão da inflação", [["general", "Índices e grupos nacionais"], ["detail", "Regiões e subitens · IBGE"]], "general");
   if (state["inflation-view"] === "detail") {
     renderInflationDetail(main, {view, el, select, state, note, message, table, number, month, download, charts}, data.inflation_files);
@@ -2023,6 +2026,8 @@ function ibgeSource(page) {
     return "IBGE · PNAD Contínua trimestral · Desocupação regional";
   if (page === "inflation" && state["inflation-view"] === "detail")
     return "IBGE · SIDRA · Inflação por localidade";
+  if (page === "inflation" && state["inflation-view"] === "calculator")
+    return "IPCA e INPC do IBGE, IGP-M da FGV · Distribuição pelo Banco Central";
   return "";
 }
 function updateLinks() {
@@ -2103,10 +2108,12 @@ function render() {
         href: pageHash(page, { [page + "-view"]: key }),
         "aria-current": key === extended?.key ? "page" : null,
       }, label))));
-  } else if (["fiscal", "credit", "comparison"].includes(page)) {
+  } else if (["fiscal", "credit", "comparison", "inflation"].includes(page)) {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
     const views = page === "comparison"
       ? [["base", "Base 100"], ["money", "Nominal e real"], ["periods", "Governos e períodos"]]
+      : page === "inflation"
+      ? [["general", "Índices de inflação"], ["calculator", "Calculadora"]]
       : page === "fiscal"
       ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]]
       : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"], ["focus", "Juro real ex-ante"],
