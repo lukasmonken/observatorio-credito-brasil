@@ -12,9 +12,16 @@ const topics = {
   activity: { id: "housing", key: "housing", label: "Imóveis e construção",
     base: "Indicadores de atividade", source: "Mercado imobiliário e custos da construção",
     load: () => import("./housing.js").then(m => m.renderHousing) },
-  labor: { id: "jobs", key: "jobs", label: "Emprego com carteira",
+  labor: [{ id: "jobs", key: "jobs", label: "Emprego com carteira",
     base: "Desocupação e renda", source: "Ministério do Trabalho e Emprego · Novo Caged · Distribuição pelo Banco Central",
     load: () => import("./jobs.js").then(m => m.renderJobs) },
+  { id: "informality", key: "informality", label: "Informalidade e subutilização",
+    source: "IBGE · PNAD Contínua",
+    load: () => import("./informality.js").then(m => m.renderInformality) }],
+  // A página Comparações já tem abas próprias. Esta entra ao lado delas e reaproveita a base de crédito.
+  comparison: { id: "credit_states", dataset: "compare_states", key: "states", label: "Estados", inline: true,
+    source: "Banco Central · Crédito por estado, e IBGE · PNAD Contínua trimestral",
+    load: () => import("./compare-states.js").then(m => m.renderCompareStates) },
   external: { id: "comex", key: "comex", label: "Comércio por parceiro e produto",
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
     load: () => import("./comex.js").then(m => m.renderComex) },
@@ -43,21 +50,23 @@ export function renderTopic(topic, ui) {
     main.append(message("Esta edição ainda não inclui o detalhamento selecionado."));
     return;
   }
-  const hit = cache.get(descriptor.sha256);
+  // Duas abas podem usar a mesma base com telas diferentes.
+  const entry = (topic.dataset || topic.id) + descriptor.sha256;
+  const hit = cache.get(entry);
   if (hit?.show) {
     const collectionDate = stamp => new Date(stamp).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-    hit.show({ ...ui, collectionDate, data: { ...data, [topic.id]: hit.dataset } });
+    hit.show({ ...ui, collectionDate, data: { ...data, [topic.dataset || topic.id]: hit.dataset } });
     return;
   }
   const loading = message("Carregando " + topic.label.toLowerCase() + "…");
   main.append(loading);
   const pending = hit || Promise.all([topic.load(), fetchDataset(descriptor)]);
-  cache.set(descriptor.sha256, pending);
+  cache.set(entry, pending);
   pending.then(([show, dataset]) => {
-    cache.set(descriptor.sha256, { show, dataset });
+    cache.set(entry, { show, dataset });
     if (loading.isConnected) render();
   }).catch(() => {
-    cache.delete(descriptor.sha256);
+    cache.delete(entry);
     if (loading.isConnected) loading.replaceWith(
       message("Não foi possível validar esta base. Confira a conexão.", "error"),
       el("button", { type: "button", onclick: render }, "Tentar novamente"));

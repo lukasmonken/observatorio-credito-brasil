@@ -2065,7 +2065,8 @@ function render() {
     return;
   }
   const page = currentPage();
-  const topics = pageTopics(page).filter(topic => data.extensions?.[topic.id]);
+  const published = pageTopics(page).filter(topic => data.extensions?.[topic.id]);
+  const topics = published.filter(topic => !topic.inline);
   const extended = activeTopic(page, state);
   const pageTitle = titleOf(page);
   const changedPage = main.dataset.page !== page;
@@ -2114,7 +2115,8 @@ function render() {
   } else if (["fiscal", "credit", "comparison", "inflation", "family"].includes(page)) {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
     const views = page === "comparison"
-      ? [["base", "Base 100"], ["money", "Nominal e real"], ["periods", "Governos e períodos"]]
+      ? [["base", "Base 100"], ["money", "Nominal e real"], ["periods", "Governos e períodos"],
+        ...published.map(topic => [topic.key, topic.label])]
       : page === "inflation"
       ? [["general", "Índices de inflação"], ["calculator", "Calculadora"]]
       : page === "family"
