@@ -135,7 +135,8 @@ def inspect_site(session, expected, now):
     extras = config.get('extensions', {})
     if not isinstance(extras, dict) or extras != data.get('extensions', {}):
         raise CheckError('Descritores das bases complementares divergentes.')
-    if extras and set(extras) != {'bank_rates', 'comex', 'housing', 'credit_detail', 'credit_states', 'jobs', 'informality'}:
+    if extras and set(extras) != {'bank_rates', 'comex', 'housing', 'credit_detail', 'credit_states', 'jobs', 'informality',
+                                 'savings'}:
         raise CheckError('Inventário incompleto de painéis complementares.')
     for item in extras.values():
         check_download(session, item, 'extension', 'json')

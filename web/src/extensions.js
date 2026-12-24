@@ -25,6 +25,10 @@ const topics = {
   comparison: { id: "credit_states", dataset: "compare_states", key: "states", label: "Estados", inline: true,
     source: "Banco Central · Crédito por estado, e IBGE · PNAD Contínua trimestral",
     load: () => import("./compare-states.js").then(m => m.renderCompareStates) },
+  // Usa também o IPCA, que já vem com a página de inflação.
+  inflation: { id: "savings", key: "savings", label: "CDI e poupança", inline: true,
+    source: "Banco Central · CDI e poupança, e IBGE · IPCA",
+    load: () => import("./savings.js").then(m => m.renderSavings) },
   external: { id: "comex", key: "comex", label: "Comércio por parceiro e produto",
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
     load: () => import("./comex.js").then(m => m.renderComex) },

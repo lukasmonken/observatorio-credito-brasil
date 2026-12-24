@@ -2118,7 +2118,8 @@ function render() {
       ? [["base", "Base 100"], ["money", "Nominal e real"], ["periods", "Governos e períodos"],
         ...published.map(topic => [topic.key, topic.label])]
       : page === "inflation"
-      ? [["general", "Índices de inflação"], ["calculator", "Calculadora"]]
+      ? [["general", "Índices de inflação"], ["calculator", "Calculadora"],
+        ...published.map(topic => [topic.key, topic.label])]
       : page === "family"
       ? [["indicators", "Indicadores"], ["pressure", "Pressão financeira"]]
       : page === "fiscal"
@@ -2139,7 +2140,7 @@ function render() {
   exportSettings.className = "export-settings";
   try {
     if (extended) renderTopic(extended, {main, el, note, select, state, metric, table, details,
-      number, month, download, message, charts, chart, colors, data, render, textInput});
+      number, month, download, message, charts, chart, colors, data, render, textInput, series});
     else ({
       overview,
       inflation,
