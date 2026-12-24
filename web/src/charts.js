@@ -125,7 +125,7 @@ export async function drawLines(node, series, units, meta = {}) {
   if (meta.elapsedUnit) {
     const count = Math.max(...series.map(s => s.rows.length));
     layout.xaxis = { ...layout.xaxis, type: "linear", tickformat: "d", tick0: 1,
-      dtick: Math.max(1, Math.ceil(count / 10)), title: { text: meta.elapsedUnit + " do período" } };
+      dtick: Math.max(1, Math.ceil(count / 10)), title: { text: meta.axisTitle || meta.elapsedUnit + " do período" } };
   }
   layout.shapes = meta.elapsedUnit ? [] : contextShapes(series, meta);
   const axes = units.map((unit, i) => {
