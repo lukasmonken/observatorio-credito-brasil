@@ -14,6 +14,7 @@ import { accountingChange, coversAccountingChange, cycleSource, recessions } fro
 import "./style.css";
 import { creditIndicators, defaultOverviewCode, familyIndicators, overviewRows, panoramaValue } from "./panorama.js";
 import { renderCalculator } from "./calculator.js";
+import { renderPressure } from "./pressure.js";
 import { laborPeriod, laborExport } from "./labor.js";
 import { readShare, shareHash, pageKeys } from "./share.js";
 import interpretations from "../../observatorio/interpretations.json" with { type: "json" };
@@ -1285,6 +1286,8 @@ function comparison() {
   );
 }
 function family() {
+  if (state["family-view"] === "pressure")
+    return renderPressure(main, data, { el, state, series, select, metric, month, number, note, message, details, charts, table, download, link });
   main.append(latestCards(familyIndicators), period("family"));
   const rows = filtered("family", data.rows);
   if (!rows.length) {
@@ -2108,12 +2111,14 @@ function render() {
         href: pageHash(page, { [page + "-view"]: key }),
         "aria-current": key === extended?.key ? "page" : null,
       }, label))));
-  } else if (["fiscal", "credit", "comparison", "inflation"].includes(page)) {
+  } else if (["fiscal", "credit", "comparison", "inflation", "family"].includes(page)) {
     const creditView = state["credit-view"] === "combined" ? "combined" : "separate";
     const views = page === "comparison"
       ? [["base", "Base 100"], ["money", "Nominal e real"], ["periods", "Governos e períodos"]]
       : page === "inflation"
       ? [["general", "Índices de inflação"], ["calculator", "Calculadora"]]
+      : page === "family"
+      ? [["indicators", "Indicadores"], ["pressure", "Pressão financeira"]]
       : page === "fiscal"
       ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]]
       : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"], ["focus", "Juro real ex-ante"],

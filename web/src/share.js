@@ -19,7 +19,7 @@ export const pageKeys = {
   comparison: ["comparison-view", "comparison-codes", ...periods("comparison"),
     "period-a", "period-b", ...periods("period-a-"), ...periods("period-b-"), "period-code", "period-window",
     "money-code", "money-metric", ...periods("money")],
-  family: periods("family"),
+  family: ["family-view", "pressure-date", ...periods("family")],
   explorer: ["explorer-code", "explorer-metric", "explorer-window", ...periods("explorer")],
   relations: ["relation-x", "relation-y", "relation-xm", "relation-ym", "lag", "relation-window", ...periods("relations")],
   revisions: ["revision-codes", "revision-types", "revision-start", "revision-end", "compare-initial", "compare-final"],
