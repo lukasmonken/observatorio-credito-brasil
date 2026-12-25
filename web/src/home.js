@@ -120,7 +120,8 @@ export function renderHome({ main, data, el, note, select, textInput, state, met
     typed("home-upkeep", "Manutenção (% do imóvel ao ano)", "0,50"),
     typed("home-fees", "Seguros e tarifas do contrato (R$ por mês)", "100,00")));
   premises.open = premisesOpen;
-  premises.addEventListener("toggle", () => { if (premises.isConnected) premisesOpen = premises.open; });
+  // O evento "toggle" chega depois do clique; uma digitação imediata refaria a tela com o painel fechado.
+  premises.querySelector("summary").addEventListener("click", () => { premisesOpen = !premises.open; });
   main.append(premises);
 
   const optional = (key, parse) => state[key].trim() ? parse(state[key]) : undefined;

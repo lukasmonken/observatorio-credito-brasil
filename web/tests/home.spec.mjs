@@ -54,3 +54,16 @@ test("Entradas inválidas, compra à vista, CSV e celular", async ({ page }) => 
   await page.locator("#home-price").fill("x");
   await expect(main.getByText(/Informe valores em reais/)).toBeVisible();
 });
+
+test("Digitar logo depois de abrir as premissas mantém o painel aberto e o foco", async ({ page }) => {
+  await page.goto("#activity?v=1&activity-view=home");
+  await page.locator("#home-invest").waitFor({ state: "attached" });
+  await page.evaluate(() => {
+    const field = document.querySelector("#home-invest");
+    field.closest("details").querySelector("summary").click();
+    field.focus();
+    field.value = "5";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#home-invest")).toBeFocused();
+});
