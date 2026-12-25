@@ -11,7 +11,7 @@ test("Estados mostram saldo, inadimplência e variações do mês escolhido", as
   await page.goto("#credit");
   await page.getByRole("link", { name: "Crédito por estado" }).click();
   const main = page.locator("main"), rows = main.locator("table").first().locator("tbody tr");
-  await expect(main.locator(".panel-views a")).toHaveText(["Saldos por segmento", "Juros e prazos por modalidade", "Crédito por estado"]);
+  await expect(main.locator(".panel-views a")).toHaveText(["Saldos por segmento", "Juros e prazos por modalidade", "Crédito por estado", "Crédito por atividade"]);
   await expect(main.locator('.panel-views [aria-current="page"]')).toHaveText("Crédito por estado");
   const i = data.dates.length - 2;
   await page.locator("#states-date").selectOption(data.dates[i]);

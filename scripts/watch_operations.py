@@ -251,6 +251,8 @@ SOURCES = (
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/ibge_calendar.json", "Agenda do IBGE", 10,
      lambda d: date.fromisoformat(max(e[0] for e in d["events"])), "update-extensions.yml"),
+    ("data/extensions/sector_credit.json", "Crédito por atividade", 75,
+     lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/housing.json", "Imóveis", 75, housing_end, "update-extensions.yml"),
     ("data/treasury/central.json", "Contas do Tesouro", 90,
      lambda d: month_end(max(r["date"] for r in d["rows"])), "update-treasury.yml"),

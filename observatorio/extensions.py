@@ -9,11 +9,12 @@ from observatorio.ibge_calendar import load_ibge_calendar
 from observatorio.informality import load_informality
 from observatorio.jobs import load_jobs
 from observatorio.savings import load_savings
+from observatorio.sector_credit import load_sector_credit
 
 LOADERS = {"bank_rates": load_bank_rates, "comex": load_comex, "credit_detail": load_credit_detail,
            "credit_states": load_credit_states, "housing": load_housing, "jobs": load_jobs,
            "informality": load_informality, "savings": load_savings,
-           "ibge_calendar": load_ibge_calendar}
+           "ibge_calendar": load_ibge_calendar, "sector_credit": load_sector_credit}
 FILES = tuple(f"data/extensions/{key}.json" for key in LOADERS)
 # Cópias de segurança feitas antes desta base não trazem nem o arquivo nem o código que a lê.
 ADDED = {"data/extensions/bank_rates.json": "observatorio/bank_rates.py",
@@ -21,4 +22,5 @@ ADDED = {"data/extensions/bank_rates.json": "observatorio/bank_rates.py",
          "data/extensions/jobs.json": "observatorio/jobs.py",
          "data/extensions/informality.json": "observatorio/informality.py",
          "data/extensions/savings.json": "observatorio/savings.py",
-         "data/extensions/ibge_calendar.json": "observatorio/ibge_calendar.py"}
+         "data/extensions/ibge_calendar.json": "observatorio/ibge_calendar.py",
+         "data/extensions/sector_credit.json": "observatorio/sector_credit.py"}
