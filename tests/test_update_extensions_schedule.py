@@ -21,7 +21,7 @@ def test_quick_condition_matches_a_declared_cron():
     (QUICK, "credit_detail", True), (FULL, "credit_detail", False), ("", "credit_detail", False),
     (QUICK, "credit_states", True), (FULL, "credit_states", False), ("", "credit_states", False),
     (QUICK, "comex", False), (QUICK, "bank_rates", False), (QUICK, "jobs", False), (QUICK, "informality", False), (QUICK, "savings", False),
-    (QUICK, "ibge_calendar", False),
+    (QUICK, "ibge_calendar", False), (QUICK, "sector_credit", False),
 ])
 def test_condition_in_bash(schedule, key, quick):
     condition = re.search(r"if (\[\[ \"\$SCHEDULE\".+?\]\]); then", WORKFLOW).group(1)
