@@ -236,6 +236,7 @@ def write_sources(root, month="2026-11-01", quarter="202603", survey="2026-12-18
         "data/extensions/jobs.json": {"dates": [month]},
         "data/extensions/informality.json": {"dates": [month]},
         "data/extensions/savings.json": {"dates": [month]},
+        "data/extensions/ibge_calendar.json": {"events": [["2026-12-18", "ipca", month]]},
         "data/extensions/housing.json": {"prices": {"sale": {"Índice FipeZAP": [[month]]}},
                                          "costs": {"Brasil": [[month]]}, "loans": [[month]]},
         "data/treasury/central.json": {"rows": [{"date": month}]},
@@ -251,7 +252,7 @@ LIMITS = {
     "data/focus/expectations.json": 15, "data/inflation/7060.json": 60, "data/inflation/7062.json": 60,
     "data/inflation/7063.json": 60, "data/extensions/comex.json": 60,
     "data/extensions/bank_rates.json": 45,
-    "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/jobs.json": 90, "data/extensions/informality.json": 90, "data/extensions/savings.json": 60, "data/extensions/housing.json": 75,
+    "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/jobs.json": 90, "data/extensions/informality.json": 90, "data/extensions/savings.json": 60, "data/extensions/ibge_calendar.json": 10, "data/extensions/housing.json": 75,
     "data/treasury/central.json": 90, "data/regional/desocupacao.json": 180, "data/ifdata/ifdata.json": 215,
 }
 
@@ -261,6 +262,8 @@ def test_data_age_limits(tmp_path, path, limit):
     write_sources(tmp_path)
     end = {"focus": date(2026, 12, 18), "ifdata": date(2026, 9, 30),
            "regional": date(2026, 9, 30)}.get(path.split("/")[1], date(2026, 11, 30))
+    if path.endswith("ibge_calendar.json"):  # A data mais distante da agenda.
+        end = date(2026, 12, 18)
     for days, expected in ((limit, False), (limit + 1, True)):
         ages = watch.data_ages(tmp_path, end + timedelta(days=days))
         assert next(a["age"] for a in ages if a["path"] == path) == days

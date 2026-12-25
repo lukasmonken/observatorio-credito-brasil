@@ -137,9 +137,7 @@ O botão fica marcado enquanto as datas escolhidas coincidem com a janela. O lin
 
 ## Próximas divulgações
 
-A Visão geral mostra a próxima data de cinco divulgações: crédito, contas públicas, setor externo, IBC-Br e decisão do Copom. As quatro primeiras vêm da agenda oficial do Banco Central, lida em cada coleta diária e guardada no manifesto da base. As datas do Copom vêm da coleta do Focus. As duas se renovam sem manutenção.
-
-A agenda informa o dia, não o mês do dado. O mês exibido segue o intervalo usual: um mês antes da divulgação para crédito, contas públicas e setor externo, e dois para o IBC-Br. Quando o dado entra na base, o site passa para a data seguinte. Se a agenda de um grupo estiver indisponível, o grupo sai da lista. As divulgações do IBGE e da FGV não fazem parte dessa agenda.
+A Visão geral mostra as seis próximas divulgações do Banco Central e do IBGE, com link para o [calendário completo](calendario.md). As regras e as fontes estão naquela página.
 
 ## Links com filtros
 

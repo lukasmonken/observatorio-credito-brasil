@@ -7,10 +7,10 @@ const read = async path => JSON.parse(await readFile(new URL(path, import.meta.u
 const routes = [
   "overview", "credit", "composition", "ifdata", "inflation", "labor", "external",
   "activity", "fiscal", "comparison", "family", "explorer", "relations", "revisions",
-  "dictionary", "quality",
+  "dictionary", "quality", "calendar",
 ];
 
-test("O site restaurado abre as 16 páginas sem consultar fontes externas", async ({ page, baseURL }, info) => {
+test("O site restaurado abre as 17 páginas sem consultar fontes externas", async ({ page, baseURL }, info) => {
   const { snapshot_id } = await read("../../data/processed/latest.json");
   expect(snapshot_id).toMatch(/^[\w-]+$/);
   const history = await read(`../../data/processed/${snapshot_id}/revision_history.json`);
@@ -46,7 +46,7 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
     const main = page.locator(`main[data-page="${route}"]`);
     await expect(main).toHaveAttribute("data-snapshot", snapshot_id);
     await expect(main.locator("#page-heading")).toBeVisible();
-    if (!["revisions", "dictionary", "quality"].includes(route))
+    if (!["revisions", "dictionary", "quality", "calendar"].includes(route))
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
     if (route === "credit") {
       await main.getByRole("link", { name: "Juro real ex-ante" }).click();
@@ -113,6 +113,8 @@ test("O site restaurado abre as 16 páginas sem consultar fontes externas", asyn
       await main.getByRole("link", { name: "CDI e poupança" }).click();
       await expect(main.locator("#savings-value")).toBeVisible();
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+    } else if (route === "calendar") {
+      await expect(main.locator(".release-list li").first()).toBeVisible();
     } else if (route === "revisions") {
       await expect(main.locator("#compare-final")).toHaveValue(snapshot_id);
       await expect(main.locator("#compare-final option")).toHaveCount(comparisons);

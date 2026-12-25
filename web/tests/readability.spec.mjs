@@ -20,7 +20,7 @@ test("O primeiro gráfico aparece logo e nada transborda no celular", async ({ p
     expect(await plot(page).evaluate(n => n.getBoundingClientRect().top + scrollY), name).toBeLessThan(limit);
   }
   await page.setViewportSize({ width: 320, height: 800 });
-  for (const name of ["overview", "inflation", "activity", "external", "credit", "family", "labor", "fiscal", "composition", "quality", "revisions", "explorer"]) {
+  for (const name of ["overview", "inflation", "activity", "external", "credit", "family", "labor", "fiscal", "composition", "quality", "revisions", "explorer", "calendar"]) {
     await page.goto("#" + name);
     await expect(page.locator("#share-url")).toBeAttached();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: name }).toBeLessThanOrEqual(320);

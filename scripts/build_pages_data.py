@@ -156,6 +156,9 @@ def build_data(root, output):
     payload["extensions"] = {}
     if (root / "data/extensions").exists():
         for key, loader in LOADERS.items():
+            if key == "ibge_calendar":  # Pequena e usada na abertura do site: vai na base principal.
+                payload[key] = loader(root)
+                continue
             payload["extensions"][key] = write_dataset(output, "extension", loader(root))
     for table in TABLES:
         if not (root / "data/inflation" / f"{table}.json").exists():

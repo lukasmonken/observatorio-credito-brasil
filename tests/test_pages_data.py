@@ -213,6 +213,7 @@ def test_extension_files_are_independent_and_verified(source):
     config = json.loads((output / "site.json").read_bytes())
     assert set(config["extensions"]) == {"bank_rates", "housing", "credit_detail", "credit_states", "comex", "jobs", "informality", "savings"}
     assert config["extensions"] == payload["extensions"]
+    assert payload["ibge_calendar"] == json.loads((source / "data/extensions/ibge_calendar.json").read_bytes())
     for name, descriptor in config["extensions"].items():
         assert name not in payload
         content = (output / descriptor["file"]).read_bytes()

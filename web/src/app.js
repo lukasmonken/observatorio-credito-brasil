@@ -7,7 +7,8 @@ import { renderConcessions } from "./concessions.js";
 import { renderRelations } from "./relations.js";
 import { renderFocus, renderFocusActual, focusSource } from "./focus.js";
 import { renderPeriods } from "./periods.js";
-import { nextReleases } from "./releases.js";
+import { nextReleases, dataText } from "./releases.js";
+import { renderCalendar } from "./calendar.js";
 import { renderMoney, supportsMoney } from "./money.js";
 import { historyPanel } from "./history-context.js";
 import { accountingChange, coversAccountingChange, cycleSource, recessions } from "./credit-context.js";
@@ -55,6 +56,7 @@ const sections = [
     ["labor", "Trabalho e renda"],
     ["external", "Setor externo e câmbio"],
     ["fiscal", "Contas públicas"],
+    ["calendar", "Calendário"],
   ] },
   { id: "credit", label: "Crédito", pages: [
     ["credit", "Juros e crédito"],
@@ -741,7 +743,7 @@ function overviewChart(parent, code, metricName, title, column) {
 function upcomingReleases() {
   const today = brDate(new Date());
   releasesDate = today;
-  const items = nextReleases(data, today);
+  const items = nextReleases(data, today).slice(0, 6);
   if (!items.length) return null;
   const day = date => date === today ? "hoje" : date.slice(8) + "/" + date.slice(5, 7);
   const panel = details("Próximas divulgações",
@@ -749,11 +751,16 @@ function upcomingReleases() {
       el("time", { datetime: item.date }, item.date === today ? "Hoje" : item.date.split("-").reverse().join("/")),
       el("div", {},
         el("a", { href: shareHash(item.page, {}) }, item.name),
-        el("p", {}, item.text + (item.reference ? " · dados de " + month(item.reference) : "")))))),
-    note("Agenda do Banco Central, sujeita a mudanças. O mês do dado segue o intervalo usual entre a referência e a divulgação. O site incorpora os números na coleta diária, prevista para as 19h17 de Brasília."));
+        el("p", {}, [item.text, dataText(item, month)].filter(Boolean).join(" · ")))))),
+    note("Agendas do Banco Central e do IBGE, sujeitas a mudanças. O site incorpora os números na coleta diária, prevista para as 19h17 de Brasília."),
+    el("div", { class: "actions" }, el("a", { href: shareHash("calendar", {}) }, "Ver calendário completo")));
   panel.className = "overview-releases";
   panel.querySelector("summary").append(" ", el("span", { class: "change-count" }, items[0].name + " · " + day(items[0].date)));
   return panel;
+}
+function calendar() {
+  releasesDate = brDate(new Date());
+  renderCalendar(main, data, { el, select, state, note, message, download, save, details, month, shareHash, today: releasesDate });
 }
 function overview() {
   const rows = overviewRows(data.rows, data.catalog, data.focus);
@@ -2025,6 +2032,7 @@ function ifdata() {
   });
 }
 function ibgeSource(page) {
+  if (page === "calendar") return "Agendas do Banco Central e do IBGE";
   if (page === "labor" && state["labor-view"] === "regional")
     return "IBGE · PNAD Contínua trimestral · Desocupação regional";
   if (page === "inflation" && state["inflation-view"] === "detail")
@@ -2158,6 +2166,7 @@ function render() {
       revisions,
       dictionary,
       quality,
+      calendar,
     })[page]();
   } catch (error) {
     main.append(
@@ -2380,7 +2389,7 @@ load()
     );
   });
 setInterval(() => {
-  const shown = { quality: qualityDate, overview: releasesDate }[currentPage()];
+  const shown = { quality: qualityDate, overview: releasesDate, calendar: releasesDate }[currentPage()];
   if (data && shown && shown !== brDate(new Date())) render();
   else updateHealth();
 }, 60000);
