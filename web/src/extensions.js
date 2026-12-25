@@ -19,9 +19,13 @@ const topics = {
   { id: "bank_rates", dataset: "prepay_rates", key: "prepay", label: "Antecipar parcelas",
     source: "Simulação com os juros informados do contrato",
     load: () => import("./prepay.js").then(m => m.renderPrepay) }],
-  activity: { id: "housing", key: "housing", label: "Imóveis e construção",
+  activity: [{ id: "housing", key: "housing", label: "Imóveis e construção",
     base: "Indicadores de atividade", source: "Mercado imobiliário e custos da construção",
     load: () => import("./housing.js").then(m => m.renderHousing) },
+  // Junta três bases já publicadas: preços de imóveis, juros por banco e CDI com TR.
+  { id: "housing", also: ["bank_rates", "savings"], dataset: "home_base", key: "home", label: "Financiar ou alugar",
+    source: "Simulação com dados do Banco Central, IBGE e FipeZAP",
+    load: () => import("./home.js").then(m => m.renderHome) }],
   labor: [{ id: "jobs", key: "jobs", label: "Emprego com carteira",
     base: "Desocupação e renda", source: "Ministério do Trabalho e Emprego · Novo Caged · Distribuição pelo Banco Central",
     load: () => import("./jobs.js").then(m => m.renderJobs) },
@@ -64,25 +68,26 @@ async function fetchDataset({ file, sha256 }) {
 const cache = new Map();
 export function renderTopic(topic, ui) {
   const { data, main, message, render, el } = ui;
-  const descriptor = data.extensions?.[topic.id];
-  if (!descriptor) {
+  const ids = [topic.id, ...(topic.also || [])], names = [topic.dataset || topic.id, ...(topic.also || [])];
+  const descriptors = ids.map(id => data.extensions?.[id]);
+  if (descriptors.includes(undefined)) {
     main.append(message("Esta edição ainda não inclui o detalhamento selecionado."));
     return;
   }
   // Duas abas podem usar a mesma base com telas diferentes.
-  const entry = (topic.dataset || topic.id) + descriptor.sha256;
+  const entry = names[0] + descriptors.map(d => d.sha256).join("");
   const hit = cache.get(entry);
   if (hit?.show) {
     const collectionDate = stamp => new Date(stamp).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-    hit.show({ ...ui, collectionDate, data: { ...data, [topic.dataset || topic.id]: hit.dataset } });
+    hit.show({ ...ui, collectionDate, data: { ...data, ...hit.datasets } });
     return;
   }
   const loading = message("Carregando " + topic.label.toLowerCase() + "…");
   main.append(loading);
-  const pending = hit || Promise.all([topic.load(), fetchDataset(descriptor)]);
+  const pending = hit || Promise.all([topic.load(), ...descriptors.map(fetchDataset)]);
   cache.set(entry, pending);
-  pending.then(([show, dataset]) => {
-    cache.set(entry, { show, dataset });
+  pending.then(([show, ...loaded]) => {
+    cache.set(entry, { show, datasets: Object.fromEntries(names.map((name, i) => [name, loaded[i]])) });
     if (loading.isConnected) render();
   }).catch(() => {
     cache.delete(entry);

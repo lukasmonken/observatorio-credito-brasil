@@ -32,6 +32,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Inflação → [Calculadora](docs/calculadora-inflacao.md)** corrige um valor pelo IPCA, INPC ou IGP-M desde julho de 1994.
 - **Inflação → [CDI e poupança](docs/cdi-poupanca.md)** compara quanto um valor rendeu em um CDB e na poupança, com a inflação ao lado, desde 2005.
 - **Inflação → [Quanto guardar por mês](docs/quanto-guardar.md)** calcula o valor mensal para juntar uma quantia no CDB, na poupança ou sem rendimento.
+- **Crescimento e atividade → [Financiar ou alugar](docs/financiar-ou-alugar.md)** compara o patrimônio de quem compra um imóvel financiado com o de quem aluga e investe a diferença.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.
 - **[Entrar](docs/contas.md)** permite salvar filtros, favoritos, tema e preferências de CSV em uma conta opcional.
 

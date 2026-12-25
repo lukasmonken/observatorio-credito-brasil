@@ -7,7 +7,7 @@ export const pageKeys = {
   ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", "loan-value", "loan-type", "loan-months", "loan-rate", "loan-bank", "prepay-payment", "prepay-rate", "prepay-left", "prepay-count", "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
-  activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
+  activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "home-price", "home-down", "home-rent", "home-city", "home-years", "home-system", "home-product", "home-rate", "home-horizon", "home-inflation", "home-growth", "home-invest", "home-tr", "home-costs", "home-upkeep", "home-fees", "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
   external: ["external-view", "comex-country", "comex-product", "comex-reference", "comex-rank", "external-code", "external-metric", "external-reference", ...periods("external")],
   labor: ["labor-view", "jobs-date", "jobs-sector", "jobs-metric", "informal-date", "informal-metric", "informal-quarter", "informal-place", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
   composition: ["composition-view", "detail-segment", "detail-metric", "detail-date", "detail-modality", "states-segment", "states-date", "states-place", "states-metric", "sector-date", "sector-group", "sector-item", "sector-metric", "composition-segment", "composition-month", "composition-metric", "composition-PF", "composition-PJ", ...periods("composition")],
@@ -41,8 +41,8 @@ function valid(key, value) {
   if (key === "comparison-view") return ["base", "periods", "money", "states", "world"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
-  if (["loan-rate", "prepay-rate"].includes(key)) return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
-  if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
+  if (["loan-rate", "prepay-rate", "home-rate", "home-inflation", "home-invest", "home-tr", "home-costs", "home-upkeep"].includes(key)) return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
+  if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial", "home-price", "home-down", "home-rent", "home-fees"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
   if (key === "prepay-left" || key === "prepay-count") return /^\d{1,3}$/.test(value) ? value : undefined;
   if (key === "ifdata-date") return /^20\d{2}-(03|06|09|12)-01$/.test(value) ? value : undefined;
   if (key === "ifdata-kind") return ["group", "independent"].includes(value) ? value : undefined;
