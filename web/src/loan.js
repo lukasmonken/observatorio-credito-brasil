@@ -75,8 +75,8 @@ export function renderLoan({ main, data, el, note, select, textInput, state, met
       ...(proposal ? [metric("Parcela da proposta", money(proposal.payment), summary(proposal))] : []),
       metric("Parcela na taxa do meio", money(middle.payment), summary(middle)),
       metric("Juros na taxa do meio", money(middle.interest), number(100 * middle.interest / value, 0) + "% do valor emprestado")),
-    proposal ? note(cheaper + " de " + rows.length + " instituições cobraram, em média, menos que a sua proposta no período. Em comparação com a taxa do meio, a proposta custa " +
-      money(Math.abs(proposal.total - middle.total)) + (proposal.total >= middle.total ? " a mais" : " a menos") + " no total.") : null,
+    ...(proposal ? [note(cheaper + " de " + rows.length + " instituições cobraram, em média, menos que a sua proposta no período. Em comparação com a taxa do meio, a proposta custa " +
+      money(Math.abs(proposal.total - middle.total)) + (proposal.total >= middle.total ? " a mais" : " a menos") + " no total.")] : []),
     note("É uma simulação, não uma oferta. Usa a taxa média que cada instituição cobrou de " + day(week[0]) + " a " + day(week[1]) +
       ". A sua taxa pode ser bem diferente, conforme o perfil, o prazo e a garantia. Uma taxa muito baixa ou muito alta pode vir de poucas operações ou de promoções. A taxa do meio deixa metade das instituições acima e metade abaixo."),
     table(rows, [["name", "Instituição"], ["payment", "Parcela (R$)", number], ["rate", "Juros (% a.m.)", number],

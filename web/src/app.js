@@ -1,4 +1,5 @@
 import { activeTopic, pageTopics, renderTopic } from "./extensions.js";
+import { monthPicker } from "./month-picker.js";
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderIfdata } from "./ifdata.js";
 import { unpackIfdata } from "./ifdata-format.js";
@@ -217,7 +218,7 @@ function select(key, label, options, initial) {
     item.selected = String(value) === String(state[key]);
     input.append(item);
   }
-  return el("label", { for: key }, label, input);
+  return monthPicker({ input, label, options, el, announce }) || el("label", { for: key }, label, input);
 }
 function textInput(key, label, initial = "", type = "search") {
   state[key] ??= initial;

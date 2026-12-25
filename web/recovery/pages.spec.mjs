@@ -119,6 +119,9 @@ test("O site restaurado abre as 17 páginas sem consultar fontes externas", asyn
       await main.getByRole("link", { name: "CDI e poupança" }).click();
       await expect(main.locator("#savings-value")).toBeVisible();
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+      await main.getByRole("link", { name: "Quanto guardar por mês" }).click();
+      await expect(main.locator("#goal-value")).toBeVisible();
+      await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
     } else if (route === "calendar") {
       await expect(main.locator(".release-list li").first()).toBeVisible();
     } else if (route === "revisions") {

@@ -13,7 +13,7 @@
 .ifdata-search { position: relative; display: grid; gap: 7px; }
 .ifdata-search input { text-overflow: ellipsis; }
 @media (min-width: 701px) {
-  .ifdata-filters :is(input, select) { font-size: 13px; }
+  .ifdata-filters :is(input, select, button.month-button) { font-size: 13px; }
 }
 .ifdata-search [role="listbox"] {
   position: absolute;

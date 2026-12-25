@@ -20,6 +20,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Composição do crédito → [Crédito por estado](docs/credito-por-estado.md)** mostra o saldo e a inadimplência das 27 unidades da Federação desde 2012.
 - **Composição do crédito → [Crédito por atividade](docs/credito-por-atividade.md)** mostra o saldo de empresas e governos por setor e atividade desde 2012.
 - **Instituições financeiras → [Simulador de empréstimo](docs/simulador-emprestimo.md)** calcula parcela e total pago com a taxa média de cada instituição.
+- **Instituições financeiras → [Antecipar parcelas](docs/antecipar-parcelas.md)** calcula quanto se economiza ao adiantar parcelas ou quitar um empréstimo.
 - **Instituições financeiras → [Juros por banco](docs/juros-por-banco.md)** compara a taxa média de cada instituição em 17 tipos de empréstimo.
 - **Trabalho e renda → [Informalidade e subutilização](docs/informalidade.md)** cobre o Brasil e os 27 estados.
 - **Trabalho e renda → [Emprego com carteira](docs/emprego-formal.md)** mostra o saldo de vagas do Novo Caged por setor.
@@ -30,6 +31,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **[Calendário](docs/calendario.md)** traz as próximas divulgações do Banco Central e do IBGE, com arquivo para a agenda do celular ou do computador.
 - **Inflação → [Calculadora](docs/calculadora-inflacao.md)** corrige um valor pelo IPCA, INPC ou IGP-M desde julho de 1994.
 - **Inflação → [CDI e poupança](docs/cdi-poupanca.md)** compara quanto um valor rendeu em um CDB e na poupança, com a inflação ao lado, desde 2005.
+- **Inflação → [Quanto guardar por mês](docs/quanto-guardar.md)** calcula o valor mensal para juntar uma quantia no CDB, na poupança ou sem rendimento.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.
 - **[Entrar](docs/contas.md)** permite salvar filtros, favoritos, tema e preferências de CSV em uma conta opcional.
 
