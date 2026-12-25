@@ -49,7 +49,7 @@ export function renderBankRates({ main, data, el, note, select, state, metric, t
     note("Média do que cada instituição cobrou no período, com impostos e encargos. Não é uma oferta: a sua taxa depende do seu perfil, do prazo e da garantia. Uma taxa muito baixa ou muito alta pode vir de poucas operações ou de promoções."),
     table(rows, [["name", "Instituição"], ["annual", "Juros (% a.a.)", number], ["monthly", "Juros (% a.m.)", number],
       ["position", "Posição", value => number(value, 0)]]),
-    product.frequency === "M" ? note("Contratos corrigidos pela Taxa Referencial (TR), a forma com mais instituições na fonte.") : null);
+    ...(product.frequency === "M" ? [note("Contratos corrigidos pela Taxa Referencial (TR), a forma com mais instituições na fonte.")] : []));
 
   const headers = { start: "Início", end: "Fim", segment: "Segmento", product: "Tipo de empréstimo", official: "Nome na fonte",
     position: "Posição", bank: "Instituição", cnpj8: "CNPJ (8 dígitos)", rate_pct_month: "Juros (% a.m.)",
