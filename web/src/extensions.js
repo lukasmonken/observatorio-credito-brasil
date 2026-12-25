@@ -32,8 +32,8 @@ const topics = {
   { id: "informality", key: "informality", label: "Informalidade e subutilização",
     source: "IBGE · PNAD Contínua",
     load: () => import("./informality.js").then(m => m.renderInformality) },
-  // Só depende do que a pessoa digita e das regras do ano. Segue a base de emprego, como as abas vizinhas.
-  { id: "jobs", dataset: "work_jobs", key: "work", label: "CLT ou PJ",
+  // Usa também o INPC, que já vem com a página de inflação.
+  { id: "minimum_wage", key: "work", label: "CLT ou PJ",
     source: "Simulação com as regras do INSS, da Receita Federal e da CLT",
     load: () => import("./work.js").then(m => m.renderWork) }],
   // A página Comparações já tem abas próprias. Esta entra ao lado delas e reaproveita a base de crédito.

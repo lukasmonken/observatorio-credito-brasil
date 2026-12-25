@@ -1,5 +1,5 @@
-import { parseMoney } from "./calculator.js";
-import { rulesFor } from "./work-tables.js";
+import { monthlyRates, parseMoney } from "./calculator.js";
+import { lawsChecked, rulesFor } from "./work-tables.js";
 
 export const maxValue = 50000;
 const types = [["mei", "MEI"], ["three", "Simples · a partir de 6%"], ["five", "Simples · a partir de 15,5%"]];
@@ -77,8 +77,10 @@ export function dismissal(salary, years, rules) {
   return { ...parts, deposits, days, count, instalment, total: parts.fine + parts.notice + parts.unemployment };
 }
 
-export function renderWork({ main, el, note, select, textInput, state, metric, table, details, number, download, message }) {
-  const rules = rulesFor(Number(new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 4)));
+export function renderWork({ main, data, series, el, note, select, textInput, state, metric, table, details, number, download, message }) {
+  const { dates, series: wage, code } = data.minimum_wage;
+  const rules = rulesFor(Number(new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 4)),
+    monthlyRates(188, series.get(188) || []), dates.map((date, i) => [date, wage[code][i]]));
   const typed = (key, label, initial) => {
     const field = textInput(key, label, initial);
     Object.assign(field.querySelector("input"), { inputMode: "decimal", autocomplete: "off", maxLength: 20 });
@@ -103,8 +105,8 @@ export function renderWork({ main, el, note, select, textInput, state, metric, t
   const clt = employee(salary, benefits, rules), pj = contractor(value, type, daysOff, costs, rules);
   const even = matchingValue(clt.total, type, daysOff, costs, rules), gap = (Math.round(pj.total * 100) - Math.round(clt.total * 100)) / 100, out = dismissal(salary, years, rules);
   const warnings = [];
-  if (rules.late) warnings.push("As regras deste ano ainda não foram incluídas. A conta usa as de " + rules.year + ".");
-  else if (rules.pending.length) warnings.push("A conta usa as regras de " + rules.year + ", mas ainda repete as tabelas do ano anterior de " + rules.pending.join(" e ") + ".");
+  if (rules.pending.length) warnings.push("A conta ainda usa valores do ano anterior de " + rules.pending.join(", ").replace(/, ([^,]*)$/, " e $1") + ". Eles mudam sozinhos quando saírem os dados de " + rules.year + ".");
+  if (rules.lawsOld) warnings.push("As regras de imposto de renda, Simples e MEI foram conferidas até " + lawsChecked + ". Uma lei mais nova pode ter mudado o resultado.");
   if (salary < rules.minimum) warnings.push("O salário informado é menor que o mínimo de " + cents(rules.minimum) + ". Com carteira e jornada completa, isso não é permitido.");
   if (!pj.allowed) warnings.push("Esse valor soma " + money(pj.revenue) + " por ano e passa do limite do MEI, de " + money(rules.mei.limit) + ". Escolha o Simples.");
   main.append(...warnings.map(text => message(text)), el("h3", {}, "Quanto sobra, em média, por mês"),
@@ -133,6 +135,7 @@ export function renderWork({ main, el, note, select, textInput, state, metric, t
 
   const panel = details("Detalhes técnicos",
     note("Regras de " + rules.year + ". Salário mínimo de " + cents(rules.minimum) + ", limite do MEI de " + money(rules.mei.limit) + " por ano e teto do INSS de " + cents(rules.inss.at(-1)[0]) + "."),
+    note("O salário mínimo vem do Banco Central. Em janeiro, as faixas do INSS e do seguro-desemprego sobem pelo INPC do ano anterior, o mesmo índice das portarias oficiais. " + (rules.estimated ? "As de " + rules.year + " foram calculadas assim." : "As de " + rules.year + " são as oficiais.") + " Imposto de renda, Simples e MEI só mudam por lei."),
     note("CLT: um ano com 11 salários, um mês de férias com adicional de um terço e o 13º, dividido por 12. INSS por faixa e FGTS de 8%. O imposto de renda é o retido em cada pagamento, com a redução para quem recebe até R$ 7.350,00, sem dependentes e sem o ajuste da declaração anual."),
     note("MEI: 5% do salário mínimo mais R$ 5,00 de imposto sobre serviços. Só vale para as atividades permitidas. Profissões como medicina, engenharia, advocacia e programação não podem ser MEI."),
     note("Simples a partir de 6% (Anexo III): retirada de 28% da receita, ou um salário mínimo se for maior. Simples a partir de 15,5% (Anexo V): retirada de um salário mínimo. A retirada paga 11% de INSS e imposto de renda, e o resto sai como lucro. Confirme o seu caso com um contador."),
