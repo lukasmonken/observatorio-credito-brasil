@@ -249,6 +249,8 @@ SOURCES = (
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/savings.json", "CDI e poupança", 60,
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
+    ("data/extensions/minimum_wage.json", "Salário mínimo", 60,
+     lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/ibge_calendar.json", "Agenda do IBGE", 10,
      lambda d: date.fromisoformat(max(e[0] for e in d["events"])), "update-extensions.yml"),
     ("data/extensions/sector_credit.json", "Crédito por atividade", 75,

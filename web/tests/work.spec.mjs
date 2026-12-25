@@ -25,10 +25,11 @@ test("Vira o ano sozinha e avisa o que falta", async ({ page }) => {
   const main = page.locator("main");
   await expect(main.locator(".kpi").first()).toBeVisible();
   await expect(main).not.toContainText("passa do limite do MEI");
-  await expect(main).toContainText("tabelas do ano anterior de INSS e seguro-desemprego");
-  await open(page, "2029-02-02");
+  // Um ano distante: os dados reais não chegam lá, então o teste não depende da coleta.
+  await open(page, "2060-02-02");
   await page.reload();
-  await expect(main).toContainText("ainda não foram incluídas");
+  await expect(main).toContainText("valores do ano anterior de salário mínimo, INSS e seguro-desemprego");
+  await expect(main).toContainText("foram conferidas até");
 });
 
 test("Limite do MEI, Simples, erros e celular", async ({ page }) => {

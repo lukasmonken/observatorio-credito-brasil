@@ -12,20 +12,24 @@ Em **Trabalho e renda → CLT ou PJ**, informe o salário com carteira, os benef
 - **Descanso:** os dias parados não são pagos ao PJ.
 - **Demissão:** multa de 40% do FGTS, aviso prévio de 30 dias mais 3 por ano (até 90) e seguro-desemprego no primeiro pedido.
 
-## Regras e atualização anual
+## Atualização
 
-As regras ficam em `web/src/work-tables.js`, separadas por ano. A tela usa as do ano corrente e avisa quando faltar alguma.
+A tela muda de ano sem intervenção.
 
-| Regra | Fonte | Situação em 25/12/2026 |
-|---|---|---|
-| INSS | Portaria Interministerial MPS/MF 13/2026 | 2027 sai em janeiro |
-| Imposto de renda | Receita Federal, tributação de 2026, e Lei 15.270/2025 | Sem mudança conhecida para 2027 |
-| Salário mínimo | Decreto 13.219/2026 | R$ 1.743 em 2027, já incluído |
-| Limite do MEI | LC 238/2026 | R$ 110 mil em 2027, já incluído |
-| Simples Nacional | LC 123/2006 | Sem mudança nas faixas usadas |
-| Seguro-desemprego | Ministério do Trabalho, tabela de 2026 | 2027 sai em janeiro |
+| Regra | Como se atualiza |
+|---|---|
+| Salário mínimo e guia do MEI | Coleta da série 1619 do Banco Central, três vezes por semana |
+| INSS e seguro-desemprego | Faixas e teto corrigidos pelo INPC do ano anterior, já coletado pelo site |
+| Limite do MEI | R$ 110 mil em 2027 e R$ 140 mil em 2028, já definidos pela LC 238/2026 |
+| Imposto de renda e Simples | Só mudam por lei. Precisam de alteração no código |
 
-Em janeiro, acrescente as tabelas novas em `2027` e retire os itens de `pending`.
+A correção pelo INPC foi comparada com as tabelas oficiais do INSS de 2022 a 2026 e do seguro-desemprego de 2024 a 2026. Os 24 valores foram iguais, em centavos. Se o governo adotar outro índice, o cálculo deixará de coincidir com a portaria.
+
+O INPC de dezembro sai perto do dia 10 de janeiro. Até lá, a tela usa as faixas do ano anterior e avisa. A partir de 2028, ela também avisa que imposto de renda, Simples e MEI foram conferidos até 2027 (`lawsChecked`).
+
+`python scripts/update_minimum_wage.py` grava `data/extensions/minimum_wage.json`. A coleta recusa queda do salário mínimo ou aumento de 25% ou mais em um mês. As regras ficam em `web/src/work-tables.js`.
+
+## Conferência
 
 O INSS e o imposto de renda foram conferidos em páginas oficiais, por busca. O limite do MEI, as faixas do Simples e o seguro-desemprego foram conferidos em mais de um site especializado, porque os textos oficiais não abriram no ambiente de desenvolvimento. Há indicação de que a guia do MEI tenha R$ 1,00 a mais em 2027, pela CBS e pelo IBS. As fontes divergem, e o valor não foi incluído.
 
