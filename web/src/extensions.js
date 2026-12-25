@@ -25,9 +25,11 @@ const topics = {
     source: "IBGE · PNAD Contínua",
     load: () => import("./informality.js").then(m => m.renderInformality) }],
   // A página Comparações já tem abas próprias. Esta entra ao lado delas e reaproveita a base de crédito.
-  comparison: { id: "credit_states", dataset: "compare_states", key: "states", label: "Estados", inline: true,
+  comparison: [{ id: "credit_states", dataset: "compare_states", key: "states", label: "Estados", inline: true,
     source: "Banco Central · Crédito por estado, e IBGE · PNAD Contínua trimestral",
     load: () => import("./compare-states.js").then(m => m.renderCompareStates) },
+  { id: "world", key: "world", label: "Países", inline: true, source: "Banco Mundial · Indicadores anuais",
+    load: () => import("./world.js").then(m => m.renderWorld) }],
   // Usa também o IPCA, que já vem com a página de inflação.
   inflation: { id: "savings", key: "savings", label: "CDI e poupança", inline: true,
     source: "Banco Central · CDI e poupança, e IBGE · IPCA",

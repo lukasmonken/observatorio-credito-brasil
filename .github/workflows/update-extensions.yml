@@ -18,6 +18,7 @@ on:
       - 'scripts/update_jobs.py'
       - 'scripts/update_savings.py'
       - 'scripts/update_sector_credit.py'
+      - 'scripts/update_world.py'
       - 'observatorio/bank_rates.py'
       - 'observatorio/credit_states.py'
       - 'observatorio/comex.py'
@@ -29,6 +30,7 @@ on:
       - 'observatorio/monthly.py'
       - 'observatorio/savings.py'
       - 'observatorio/sector_credit.py'
+      - 'observatorio/world.py'
 permissions:
   contents: read
 concurrency:
@@ -49,7 +51,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements-update.txt
-      - name: Verificar as dez fontes de forma independente
+      - name: Verificar as onze fontes de forma independente
         id: data
         env:
           # Traz o cron de origem mesmo se a execução atrasar e virar o dia.
@@ -57,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for key in comex housing credit_detail credit_states bank_rates jobs informality savings ibge_calendar sector_credit; do
+          for key in comex housing credit_detail credit_states bank_rates jobs informality savings ibge_calendar sector_credit world; do
             args=()
             if [[ "$SCHEDULE" == '51 16 * * 3,5' && "$key" == credit_* ]]; then
               args+=(--quick)

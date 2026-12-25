@@ -16,7 +16,7 @@ export const pageKeys = {
     "concessions-reference", "concessions-chart", ...periods("concessions"),
     "focus-reference", "focus-baseline", "focus-chart", ...periods("focus"),
     "actual-indicator", "actual-horizon", ...periods("actual")],
-  comparison: ["comparison-view", "compare-a", "compare-b", "compare-quarter", "comparison-codes", ...periods("comparison"),
+  comparison: ["comparison-view", "compare-a", "compare-b", "compare-quarter", "world-indicator", "world-date", "world-group", "world-a", "world-b", "comparison-codes", ...periods("comparison"),
     "period-a", "period-b", ...periods("period-a-"), ...periods("period-b-"), "period-code", "period-window",
     "money-code", "money-metric", ...periods("money")],
   family: ["family-view", "pressure-date", ...periods("family")],
@@ -38,7 +38,7 @@ function valid(key, value) {
   if (key === "panorama-code") return overviewIndicators.some(item => String(item.code) === value) ? value : undefined;
   if (key === "overview-window" || key === "explorer-window")
     return ["1", "5", "10", "all"].includes(value) ? value : undefined;
-  if (key === "comparison-view") return ["base", "periods", "money", "states"].includes(value) ? value : undefined;
+  if (key === "comparison-view") return ["base", "periods", "money", "states", "world"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
   if (key === "loan-rate") return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;

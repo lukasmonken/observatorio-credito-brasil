@@ -100,7 +100,7 @@ def test_old_copies_with_retired_dashboard_remain_restorable(backup, tmp_path):
     assert (tmp_path / "site/dashboard/app.py").read_bytes() == b"antigo"
 
 
-@pytest.mark.parametrize("bases", [["sector_credit"], ["sector_credit", "ibge_calendar", "savings", "informality", "jobs", "credit_states", "bank_rates"]])
+@pytest.mark.parametrize("bases", [["world"], ["world", "sector_credit", "ibge_calendar", "savings", "informality", "jobs", "credit_states", "bank_rates"]])
 def test_copy_made_before_a_new_base_stays_recoverable(backup, tmp_path, bases):
     path, _, index, _ = backup
     removed = {name for base in bases for name in (f"data/extensions/{base}.json", f"observatorio/{base}.py")}
