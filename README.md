@@ -26,6 +26,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Setor externo e câmbio → [Comércio por parceiro e produto](docs/comex.md)** cruza países e capítulos SH2 do MDIC.
 - **Famílias e inadimplência → [Pressão financeira](docs/pressao-financeira.md)** resume endividamento, renda comprometida e inadimplência de 0 a 100.
 - **Comparações → [Estados](docs/comparacao-estados.md)** coloca crédito, inadimplência e desocupação de dois estados lado a lado.
+- **Comparações → [Países](docs/comparacao-paises.md)** compara o Brasil com outras 20 economias em inflação, PIB, renda, desemprego e crédito desde 2000.
 - **[Calendário](docs/calendario.md)** traz as próximas divulgações do Banco Central e do IBGE, com arquivo para a agenda do celular ou do computador.
 - **Inflação → [Calculadora](docs/calculadora-inflacao.md)** corrige um valor pelo IPCA, INPC ou IGP-M desde julho de 1994.
 - **Inflação → [CDI e poupança](docs/cdi-poupanca.md)** compara quanto um valor rendeu em um CDB e na poupança, com a inflação ao lado, desde 2005.
