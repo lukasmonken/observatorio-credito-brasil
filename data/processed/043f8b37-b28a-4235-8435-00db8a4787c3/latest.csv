@@ -1,0 +1,79 @@
+code,name,unit,segment,date,value,run_id
+188,INPC,% a.m.,Total,2026-11-01,0.41,043f8b37-b28a-4235-8435-00db8a4787c3
+189,IGP-M,% a.m.,Total,2026-11-01,1.24,043f8b37-b28a-4235-8435-00db8a4787c3
+432,Taxa de juros - Meta Selic definida pelo Copom,% a.a.,Total,2026-11-01,13.75,043f8b37-b28a-4235-8435-00db8a4787c3
+433,Índice nacional de preços ao consumidor-amplo (IPCA),% a.m.,Total,2026-11-01,0.36,043f8b37-b28a-4235-8435-00db8a4787c3
+1455,Comércio varejista,índice,Brasil,2026-10-01,110.6,043f8b37-b28a-4235-8435-00db8a4787c3
+1635,IPCA · Alimentação e bebidas,% a.m.,Total,2026-11-01,1.7,043f8b37-b28a-4235-8435-00db8a4787c3
+1636,IPCA · Habitação,% a.m.,Total,2026-11-01,0.31,043f8b37-b28a-4235-8435-00db8a4787c3
+1637,IPCA · Artigos de residência,% a.m.,Total,2026-11-01,-0.61,043f8b37-b28a-4235-8435-00db8a4787c3
+1638,IPCA · Vestuário,% a.m.,Total,2026-11-01,-0.09,043f8b37-b28a-4235-8435-00db8a4787c3
+1639,IPCA · Transportes,% a.m.,Total,2026-11-01,-0.37,043f8b37-b28a-4235-8435-00db8a4787c3
+1640,IPCA · Comunicação,% a.m.,Total,2026-11-01,0.53,043f8b37-b28a-4235-8435-00db8a4787c3
+1641,IPCA · Saúde e cuidados pessoais,% a.m.,Total,2026-11-01,-0.31,043f8b37-b28a-4235-8435-00db8a4787c3
+1642,IPCA · Despesas pessoais,% a.m.,Total,2026-11-01,0.63,043f8b37-b28a-4235-8435-00db8a4787c3
+1643,IPCA · Educação,% a.m.,Total,2026-11-01,0.0,043f8b37-b28a-4235-8435-00db8a4787c3
+3546,Reservas internacionais,US$ milhões,Brasil,2026-11-01,359797.0,043f8b37-b28a-4235-8435-00db8a4787c3
+3698,Dólar comercial — média mensal,R$/US$,Brasil,2026-11-01,5.6645,043f8b37-b28a-4235-8435-00db8a4787c3
+4513,Dívida líquida — DLSP (% do PIB),%,Setor público consolidado,2026-10-01,69.34,043f8b37-b28a-4235-8435-00db8a4787c3
+5727,Resultado nominal — 12 meses (% do PIB),%,Setor público consolidado,2026-10-01,9.38,043f8b37-b28a-4235-8435-00db8a4787c3
+5760,Juros nominais — 12 meses (% do PIB),%,Setor público consolidado,2026-10-01,8.99,043f8b37-b28a-4235-8435-00db8a4787c3
+5793,Resultado primário — 12 meses (% do PIB),%,Setor público consolidado,2026-10-01,0.4,043f8b37-b28a-4235-8435-00db8a4787c3
+7456,INCC-M,% a.m.,Total,2026-11-01,0.3,043f8b37-b28a-4235-8435-00db8a4787c3
+7478,IPCA-15,% a.m.,Total,2026-12-01,0.67,043f8b37-b28a-4235-8435-00db8a4787c3
+13762,Dívida bruta — DBGG (% do PIB),%,Governo geral,2026-10-01,83.28,043f8b37-b28a-4235-8435-00db8a4787c3
+20539,Saldo - Total,R$ milhões,Total,2026-10-01,7466155.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20540,Saldo - Pessoas jurídicas - Total,R$ milhões,PJ,2026-10-01,2747382.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20541,Saldo - Pessoas físicas - Total,R$ milhões,PF,2026-10-01,4718773.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20544,Saldo — Duplicatas e recebíveis (PJ),R$ milhões,PJ,2026-10-01,176848.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20550,Saldo — Capital de giro (PJ),R$ milhões,PJ,2026-10-01,480990.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20553,Saldo — Veículos (PJ),R$ milhões,PJ,2026-10-01,130517.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20579,Saldo — Consignado (PF),R$ milhões,PF,2026-10-01,803989.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20581,Saldo — Veículos (PF),R$ milhões,PF,2026-10-01,421610.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20609,Saldo — Rural (PF),R$ milhões,PF,2026-10-01,550452.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20612,Saldo — Imobiliário (PF),R$ milhões,PF,2026-10-01,1459455.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20622,Crédito/PIB — SFN,%,Total,2026-10-01,55.18,043f8b37-b28a-4235-8435-00db8a4787c3
+20631,Concessões de crédito - Total,R$ milhões,Total,2026-10-01,703931.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20632,Concessões de crédito - Pessoas jurídicas - Total,R$ milhões,PJ,2026-10-01,309969.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20633,Concessões de crédito - Pessoas físicas - Total,R$ milhões,PF,2026-10-01,393962.0,043f8b37-b28a-4235-8435-00db8a4787c3
+20714,Juros - Total,% a.a.,Total,2026-10-01,32.93,043f8b37-b28a-4235-8435-00db8a4787c3
+20715,Juros - Pessoas jurídicas - Total,% a.a.,PJ,2026-10-01,21.29,043f8b37-b28a-4235-8435-00db8a4787c3
+20716,Juros - Pessoas físicas - Total,% a.a.,PF,2026-10-01,38.4,043f8b37-b28a-4235-8435-00db8a4787c3
+20740,Juros com recursos livres - Pessoas físicas - Total,% a.a.,PF,2026-10-01,62.57,043f8b37-b28a-4235-8435-00db8a4787c3
+20741,Juros com recursos livres - Pessoas físicas - Cheque especial,% a.a.,PF,2026-10-01,136.14,043f8b37-b28a-4235-8435-00db8a4787c3
+20742,Juros com recursos livres - Pessoas físicas - Crédito pessoal não consignado,% a.a.,PF,2026-10-01,113.76,043f8b37-b28a-4235-8435-00db8a4787c3
+20743,Juros com recursos livres - Pessoas físicas - Crédito pessoal não consignado vinculado à composição de dívidas,% a.a.,PF,2026-10-01,45.24,043f8b37-b28a-4235-8435-00db8a4787c3
+20783,Spread médio das operações de crédito - Total,p.p.,Total,2026-10-01,22.15,043f8b37-b28a-4235-8435-00db8a4787c3
+20784,Spread médio das operações de crédito - Pessoas jurídicas - Total,p.p.,PJ,2026-10-01,9.13,043f8b37-b28a-4235-8435-00db8a4787c3
+20785,Spread médio das operações de crédito - Pessoas físicas - Total,p.p.,PF,2026-10-01,28.27,043f8b37-b28a-4235-8435-00db8a4787c3
+21082,Inadimplência da carteira de crédito - Total,%,Total,2026-10-01,5.1,043f8b37-b28a-4235-8435-00db8a4787c3
+21083,Inadimplência da carteira de crédito - Pessoas jurídicas - Total,%,PJ,2026-10-01,3.32,043f8b37-b28a-4235-8435-00db8a4787c3
+21084,Inadimplência da carteira de crédito - Pessoas físicas - Total,%,PF,2026-10-01,6.13,043f8b37-b28a-4235-8435-00db8a4787c3
+21859,Produção industrial,índice,Brasil,2026-10-01,109.9,043f8b37-b28a-4235-8435-00db8a4787c3
+22083,PIB · Agropecuária,índice,Brasil,2026-07-01,290.45,043f8b37-b28a-4235-8435-00db8a4787c3
+22084,PIB · Indústria,índice,Brasil,2026-07-01,156.26,043f8b37-b28a-4235-8435-00db8a4787c3
+22089,PIB · Serviços,índice,Brasil,2026-07-01,209.92,043f8b37-b28a-4235-8435-00db8a4787c3
+22099,PIB — série observada,índice,Brasil,2026-07-01,201.88,043f8b37-b28a-4235-8435-00db8a4787c3
+22100,PIB · Consumo das famílias,índice,Brasil,2026-07-01,211.32,043f8b37-b28a-4235-8435-00db8a4787c3
+22101,PIB · Consumo do governo,índice,Brasil,2026-07-01,170.8,043f8b37-b28a-4235-8435-00db8a4787c3
+22102,PIB · Formação bruta de capital fixo,índice,Brasil,2026-07-01,187.13,043f8b37-b28a-4235-8435-00db8a4787c3
+22103,PIB · Exportações,índice,Brasil,2026-07-01,419.16,043f8b37-b28a-4235-8435-00db8a4787c3
+22104,PIB · Importações,índice,Brasil,2026-07-01,336.23,043f8b37-b28a-4235-8435-00db8a4787c3
+22109,PIB — ajuste sazonal,índice,Brasil,2026-07-01,198.03,043f8b37-b28a-4235-8435-00db8a4787c3
+22701,Transações correntes,US$ milhões,Brasil,2026-11-01,-4375.2,043f8b37-b28a-4235-8435-00db8a4787c3
+22707,Saldo comercial de bens,US$ milhões,Brasil,2026-11-01,6877.5,043f8b37-b28a-4235-8435-00db8a4787c3
+22708,Exportações de bens,US$ milhões,Brasil,2026-11-01,35204.0,043f8b37-b28a-4235-8435-00db8a4787c3
+22709,Importações de bens,US$ milhões,Brasil,2026-11-01,28326.5,043f8b37-b28a-4235-8435-00db8a4787c3
+23982,Volume de serviços,índice,Brasil,2026-10-01,111.61,043f8b37-b28a-4235-8435-00db8a4787c3
+24363,IBC-Br · sem ajuste sazonal,índice,Total,2026-10-01,109.21477,043f8b37-b28a-4235-8435-00db8a4787c3
+24364,Índice de Atividade Econômica do Banco Central (IBC-Br) - com ajuste sazonal,índice,Total,2026-10-01,109.94936,043f8b37-b28a-4235-8435-00db8a4787c3
+24369,Taxa de desocupação - PNADC,%,Brasil,2026-10-01,5.1,043f8b37-b28a-4235-8435-00db8a4787c3
+24379,Pessoas ocupadas - PNADC,mil pessoas,Brasil,2026-10-01,103677.0,043f8b37-b28a-4235-8435-00db8a4787c3
+24380,Pessoas desocupadas - PNADC,mil pessoas,Brasil,2026-10-01,5567.0,043f8b37-b28a-4235-8435-00db8a4787c3
+24382,Rendimento médio real habitual das pessoas ocupadas - PNADC,R$,Brasil,2026-10-01,3698.0,043f8b37-b28a-4235-8435-00db8a4787c3
+24439,Concessões de crédito - Total com ajuste sazonal,R$ milhões,Total,2026-10-01,727542.0,043f8b37-b28a-4235-8435-00db8a4787c3
+24440,Concessões de crédito - Pessoas jurídicas - Total com ajuste sazonal,R$ milhões,PJ,2026-10-01,328276.0,043f8b37-b28a-4235-8435-00db8a4787c3
+24441,Concessões de crédito - Pessoas físicas - Total com ajuste sazonal,R$ milhões,PF,2026-10-01,397618.0,043f8b37-b28a-4235-8435-00db8a4787c3
+25351,ICC — custo da carteira,% a.a.,Total,2026-10-01,24.28,043f8b37-b28a-4235-8435-00db8a4787c3
+29034,"Comprometimento de renda (RNDBF, dessaz.)",%,PF,2026-09-01,29.02,043f8b37-b28a-4235-8435-00db8a4787c3
+29037,Endividamento das famílias (RNDBF),%,PF,2026-09-01,50.02,043f8b37-b28a-4235-8435-00db8a4787c3
