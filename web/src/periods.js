@@ -16,7 +16,7 @@ export function availableGovernments(rows) {
   const last = rows.reduce((max, r) => r.date > max ? r.date : max, "");
   return governments.filter(g => g.start <= last).map(g => g.end ? g : { ...g, end: last, open: true });
 }
-const measures = [
+export const measures = [
   { code: 433, name: "IPCA acumulado", method: "compound" },
   { code: 432, name: "Selic média", method: "mean", line: "Meta Selic no fim de cada mês" },
   { code: 22109, name: "Crescimento do PIB", method: "growth", quarterly: true },
@@ -38,6 +38,7 @@ const methods = {
 };
 const unitCount = (n, unit) => n + " " + (n === 1 ? unit.toLowerCase()
   : unit === "Mês" ? "meses" : unit === "Trimestre" ? "trimestres" : "trimestres móveis");
+export const monthsText = n => unitCount(n, "Mês");
 const slots = ["A", "B"];
 
 export function comparePeriods(data, code, ranges, mode) {

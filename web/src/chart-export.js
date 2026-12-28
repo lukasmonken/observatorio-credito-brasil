@@ -53,6 +53,7 @@ export function exportFigure(traces, layout, meta, options = {}) {
     meta.source, meta.period, "Coleta: " + (meta.asOf?.split("-").reverse().join("/") || "não informada"),
     meta.recessions?.length && layout.shapes?.some(s => s.type === "rect") && "Faixas de recessão (CODACE/FGV)",
     layout.shapes?.some(s => s.type === "line") && meta.methodologyBreak?.label,
+    layout.shapes?.some(s => s.type === "line") && meta.dividers?.label,
     layout.shapes?.some(s => s.type === "rect") && meta.target?.label,
   ].filter(Boolean).join(" · ");
   // As margens seguem o conteúdo. Os eixos ganham espaço próprio com automargin.

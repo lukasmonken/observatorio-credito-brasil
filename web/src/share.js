@@ -37,7 +37,7 @@ export const pageKeys = {
     "focus-reference", "focus-baseline", "focus-chart", ...periods("focus"),
     "actual-indicator", "actual-horizon", ...periods("actual")],
   comparison: ["comparison-view", "portrait-state", "portrait-metric", "compare-a", "compare-b", "compare-quarter", "gdp-state", "gdp-year", "gdp-metric", "gdp-other", "retail-state", "retail-date", "retail-metric", "retail-other", "world-indicator", "world-date", "world-group", "world-a", "world-b", "comparison-codes", ...periods("comparison"),
-    "period-a", "period-b", ...periods("period-a-"), ...periods("period-b-"), "period-code", "period-window",
+    "period-a", "period-b", ...periods("period-a-"), ...periods("period-b-"), "period-view", "period-code", "period-window",
     "money-code", "money-metric", ...periods("money")],
   family: ["family-view", "pressure-date", ...periods("family")],
   explorer: ["explorer-code", "explorer-metric", "explorer-window", ...periods("explorer")],
@@ -61,6 +61,7 @@ function valid(key, value) {
   if (key === "overview-window" || key === "explorer-window")
     return ["1", "5", "10", "all"].includes(value) ? value : undefined;
   if (key === "comparison-view") return ["base", "periods", "money", "states", "portrait", "gdp", "retail", "world"].includes(value) ? value : undefined;
+  if (key === "period-view") return ["pair", "governments", "crises"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
   if (key === "calculators-view") return Object.hasOwn(toolKeys, value) ? value : undefined;

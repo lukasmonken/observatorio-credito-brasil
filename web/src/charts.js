@@ -73,7 +73,7 @@ function scaledTicks(min, max, divisor) {
 }
 
 function contextShapes(series, meta) {
-  if (!meta.recessions?.length && !meta.methodologyBreak && !meta.target) return [];
+  if (!meta.recessions?.length && !meta.methodologyBreak && !meta.target && !meta.dividers) return [];
   const dates = series.flatMap(s => s.rows.filter(r => finite(r[s.metric])).map(r => r.date)).sort();
   const first = dates[0], last = dates.at(-1);
   const shapes = [];
@@ -92,6 +92,9 @@ function contextShapes(series, meta) {
       layer: "below", line: { width: 0 }, fillcolor: "rgba(47,111,206,0.2)" },
     { type: "line", xref: "x", x0: from, x1: last, yref: "y", y0: target.center, y1: target.center,
       layer: "below", line: { color: themeColor(colors[0]), width: 1, dash: "dot" } });
+  // Linhas finas e iguais, sem cor própria.
+  for (const x of meta.dividers?.dates || []) if (x > first && x < last) shapes.push({
+    type: "line", xref: "x", x0: x, x1: x, yref: "paper", y0: 0, y1: 1, layer: "below", line: { color: "rgba(125,133,144,0.7)", width: 1, dash: "dot" } });
   const date = meta.methodologyBreak?.date;
   if (date >= first && date <= last) shapes.push({
     type: "line", xref: "x", x0: date, x1: date, yref: "paper", y0: 0, y1: 1,

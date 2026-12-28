@@ -9,6 +9,7 @@ import { renderTreasury } from "./treasury.js";
 import { renderConcessions } from "./concessions.js";
 import { renderRelations } from "./relations.js";
 import { renderFocus, renderFocusActual, focusSource } from "./focus.js";
+import { renderAllPeriods } from "./all-periods.js";
 import { renderPeriods } from "./periods.js";
 import { nextReleases, dataText } from "./releases.js";
 import { renderCalendar } from "./calendar.js";
@@ -1255,8 +1256,11 @@ function inflation() {
 }
 
 function comparison() {
-  if (state["comparison-view"] === "periods")
+  if (state["comparison-view"] === "periods") {
+    main.append(el("div", { class: "filters" }, select("period-view", "Mostrar", [["pair", "Dois períodos"], ["governments", "Todos os governos"], ["crises", "Recessões"]], "pair")));
+    if (state["period-view"] !== "pair") return renderAllPeriods(main, data, state["period-view"], { el, state, select, note, message, month, details, charts, table, download, link });
     return renderPeriods(main, data, { el, state, select, note, message, month, details, charts, table, download, link });
+  }
   if (state["comparison-view"] === "money")
     return renderMoney(main, data, { el, state, series, select, periodShortcuts, note, message, month, details, charts, table, download, link });
   const available = data.catalog.filter((s) => s.measure_type !== "variation");

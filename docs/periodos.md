@@ -2,6 +2,26 @@
 
 Em [Comparações → Governos e períodos](https://lukasmonken.github.io/observatorio-credito-brasil/#comparison?v=1&comparison-view=periods), escolha um indicador e dois intervalos. Cada intervalo pode ser um governo ou uma seleção de meses. O gráfico alinha os pontos pela ordem de cada observação no período. Passe o cursor sobre os pontos ou abra a tabela para consultar as datas civis.
 
+## Todos os governos e recessões
+
+O campo **Mostrar** troca a comparação de dois períodos por uma lista com todos os governos ou todas as recessões da base. As regras são as mesmas para todos:
+
+- ordem de data, sem classificação, sem destaque e sem cor por governo;
+- os mesmos 12 indicadores e só meses inteiros;
+- inflação, PIB e IBC-Br: acumulado do período e média equivalente em 12 meses, `(1 + acumulado) ^ (12 ÷ meses) − 1`. Com menos de 12 meses, não há taxa por ano;
+- demais indicadores: valor no início, no fim e média simples;
+- se faltar um mês, o valor fica vazio e a tela informa quando a série começa.
+
+O gráfico mostra a série inteira, com linhas nas datas de troca ou faixas nas recessões. As recessões vêm do [CODACE](https://portalibre.fgv.br/codace): 2º trimestre de 2014 ao 4º de 2016, e 1º e 2º trimestres de 2020. Uma recessão nova precisa ser incluída em `web/src/credit-context.js`, porque o comitê divulga as datas em comunicados. As datas de posse estão em `web/src/all-periods.js`.
+
+| Governo | Início | Fim |
+| --- | --- | --- |
+| Dilma I | 01/01/2011 | 01/01/2015 |
+| Dilma II | 01/01/2015 | 12/05/2016, afastamento. [Perda do mandato em 31/08/2016](https://www12.senado.leg.br/noticias/materias/2016/08/31/dilma-rousseff-perde-o-mandato-e-temer-e-confirmado-presidente) |
+| Temer | 12/05/2016, interino até 31/08/2016 | 01/01/2019 |
+| Bolsonaro | 01/01/2019 | 01/01/2023 |
+| Lula III | 01/01/2023 | 05/01/2027 |
+
 ## Como ler a comparação
 
 **Mesma duração desde o início** limita ambos os recortes ao número de referências do menor período disponível. Por exemplo, os 16 meses de Dilma II podem ser comparados com os primeiros 16 meses de Temer, de junho de 2016 a setembro de 2017. **Todo o período disponível** preserva as duas durações. Os cartões mostram as datas efetivas. O painel avisa quando faltam divulgações no fim de uma série ou quando os recortes se sobrepõem.
@@ -38,6 +58,6 @@ A convenção do Observatório usa meses civis inteiros de exercício. A [Casa C
 | [Lula III](https://atom-museurepublica.museus.gov.br/index.php/luiz-inacio-lula-da-silva) | Janeiro de 2023 a dezembro de 2026, limitado aos dados disponíveis |
 | Mandato iniciado em 2027 | A partir de janeiro de 2027, sem mês final |
 
-O mandato iniciado em 2027 entra na lista quando a base recebe o primeiro mês do ano. Até ter um fim, o recorte vai até o mês mais recente da base. O nome não identifica o governante.
+O mandato que começa em 5 de janeiro de 2027 conta a partir de janeiro, embora os quatro primeiros dias sejam do mandato anterior. Ele entra na lista quando a base recebe o primeiro mês do ano. Até ter um fim, o recorte vai até o mês mais recente da base. O nome não identifica o governante.
 
 O [artigo 4º da Emenda Constitucional nº 111](https://planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc111.htm) situa a transição seguinte em 5 de janeiro de 2027. Os dados do catálogo são atualizados pelas coletas existentes. Os intervalos de governo estão definidos em [periods.js](../web/src/periods.js). A opção de meses personalizados acompanha novas observações automaticamente.
