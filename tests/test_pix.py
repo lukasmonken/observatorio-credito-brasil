@@ -1,5 +1,6 @@
 import copy
 import json
+from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -24,6 +25,25 @@ def test_published_values(published):
     assert published["dates"][0] == "2020-11-01" and published["dates"][-1] >= "2026-11-01"
     assert abs(published["country"]["quantity"][i] / 2872200 - 1) < 0.01
     assert published["fraud"]["dates"][0] == "2022-01-01"
+
+
+@pytest.mark.parametrize("part,side", [("fraud", 0), ("fraud", -1), ("quarters", 0), ("quarters", -1)])
+def test_shorter_history_never_replaces_the_published_one(tmp_path, published, part, side):
+    assert pix.publish(tmp_path, published)
+    before = (tmp_path / pix.FILE).read_bytes()
+    changed = deepcopy(published)
+    if part == "fraud":
+        tables = [changed["fraud"]]
+    else:
+        tables = [changed, *changed["methods"].values()]
+    for table in tables:
+        for rows in table.values():
+            if isinstance(rows, list) and rows is not changed["dates"] and rows is not changed["places"]:
+                del rows[side]
+    pix.validate(changed)
+    with pytest.raises(ValueError, match="anterior"):
+        pix.publish(tmp_path, changed)
+    assert (tmp_path / pix.FILE).read_bytes() == before
 
 
 class Source:
