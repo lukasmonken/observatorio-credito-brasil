@@ -21,3 +21,7 @@ O crédito usa os valores reais calculados no [processamento em Python](../obser
 A variação em 12 meses compara o valor com o do mesmo mês do ano anterior. A comparação preserva a base anterior ao início do recorte. Ela exige um denominador positivo e um valor final não negativo. A diferença em reais admite mudanças de sinal. Para o resultado primário, use a diferença em reais ou os valores mensais. O CSV inclui unidades, fonte, identificador da série, mês-base e versão da coleta.
 
 Os dois recursos utilizam os dados já publicados. Os filtros são compartilháveis e os cálculos acompanham as atualizações e revisões de cada fonte.
+
+## Médias por período
+
+A tabela **Médias por período** aparece em Juros e crédito, Juros por modalidade, Emprego com carteira, Pix e Setor externo e câmbio. Mostra o último mês e as médias de 3, 6 e 12 meses, com o mesmo peso para cada mês. Se faltar um mês, a média não aparece. Nos juros ao ano, a conta usa a taxa mensal equivalente e devolve o resultado ao ano. Saldos de fim de mês, como as reservas, ficam fora. O código está em `web/src/period-averages.js`.
