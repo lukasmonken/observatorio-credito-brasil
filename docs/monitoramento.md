@@ -8,7 +8,7 @@ O site se atualiza sozinho. O fluxo **Vigiar e recuperar a operação** confere 
 
 | Situação | O que o sistema faz |
 | --- | --- |
-| Falha na coleta do Focus, Tesouro, IFData, inflação, desocupação regional, crédito livre, crédito por estado, juros por banco, empregos formais, informalidade, imóveis ou comércio exterior | Repete depois de uma hora, até três disparos em 24 horas |
+| Falha na coleta do Focus, Tesouro, IFData, inflação, desocupação regional, câmbio, Tesouro Direto, crédito livre, crédito por estado, juros por banco, empregos formais, informalidade, imóveis ou comércio exterior | Repete depois de uma hora, até três disparos em 24 horas |
 | Falha no backup, na publicação do site ou no arquivamento mensal | Repete com a mesma regra |
 | Falha temporária na coleta do Banco Central | Repete após 1, 3 e 6 horas, conforme a [regra própria](#recuperação-automática-do-sgs) |
 | Coleta do Banco Central que falhou sem registrar o resultado na `main` | Refaz a coleta após seis horas, dentro do mesmo teto diário |
@@ -40,11 +40,14 @@ O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e 
 | Conferência do site publicado sem sucesso | 36 horas |
 | Banco Central, inflação, desocupação regional, publicação, backup ou demais conferências sem sucesso | 72 horas |
 | Focus, Tesouro, crédito livre, imóveis, comércio exterior ou integração de dependências sem sucesso | 120 horas |
+| Câmbio e Tesouro Direto às terças e quintas sem sucesso | 168 horas |
 | IFData sem sucesso | 240 horas |
 | Arquivamento mensal das coletas antigas sem sucesso | 960 horas |
 | Rotina desativada ou removida | Imediato |
 | Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; juros por banco 45; crédito por estado 75; empregos formais 90; informalidade 90; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |
 | Arquivo de dados ausente ou ilegível | Imediato |
+
+A coleta de terça e quinta, só com câmbio e Tesouro Direto, fica em uma rotina própria. Assim, o sucesso dela não conta como sucesso das vinte fontes coletadas às segundas, quartas e sextas.
 
 Fechar a issue à mão não desliga o aviso: se o problema continuar, a próxima conferência abre outra. Se o próprio vigia falhar, a execução fica vermelha no Actions.
 

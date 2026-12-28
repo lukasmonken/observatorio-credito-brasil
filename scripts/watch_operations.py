@@ -66,6 +66,8 @@ WORKFLOWS = {
     "update-focus.yml": Workflow("Coleta das expectativas do Focus", 120, OLD_DATA),
     "update-treasury.yml": Workflow("Coleta das contas do Tesouro", 120, OLD_DATA),
     "update-extensions.yml": Workflow("Coleta de crédito livre, imóveis e comércio exterior", 120, OLD_DATA),
+    # Só terças e quintas: de quinta a terça são 120 horas, mais o atraso do GitHub e as repetições.
+    "update-quotes.yml": Workflow("Coleta do câmbio e do Tesouro Direto às terças e quintas", 168, OLD_DATA),
     "update-dependencies.yml": Workflow("Integração das atualizações de dependências", 120, NOTHING, False),
     "update-archive.yml": Workflow("Arquivamento mensal das coletas antigas", 960, NOTHING),
     "update-ifdata.yml": Workflow("Coleta das instituições financeiras (IFData)", 240, OLD_DATA),

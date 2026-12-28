@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '51 16 * * 1' # Segundas, 13h51 em Brasília: varredura integral do crédito livre
     - cron: '51 16 * * 3,5' # Quartas e sextas: varredura rápida
-    - cron: '51 16 * * 2,4' # Terças e quintas: só o câmbio e o Tesouro Direto, que mudam todo dia útil
+    # Terças e quintas: update-quotes.yml coleta só o câmbio e o Tesouro Direto.
   push:
     branches: [main]
     paths:
@@ -79,7 +79,6 @@ jobs:
         run: |
           set -euo pipefail
           keys=(comex housing credit_detail credit_states bank_rates bank_rates_history bank_fees jobs informality savings ibge_calendar sector_credit world minimum_wage state_income state_gdp state_retail pix treasury_direct exchange_rates)
-          if [[ "$SCHEDULE" == '51 16 * * 2,4' ]]; then keys=(treasury_direct exchange_rates); fi
           for key in "${keys[@]}"; do
             args=()
             if [[ "$SCHEDULE" == '51 16 * * 3,5' && "$key" == credit_* ]]; then
