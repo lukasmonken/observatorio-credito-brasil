@@ -261,6 +261,8 @@ SOURCES = (
     # Dias úteis. O prazo cobre feriados prolongados.
     ("data/extensions/exchange_rates.json", "Cotações de moedas", 10,
      lambda d: date.fromisoformat(max(d["dates"])), "update-extensions.yml"),
+    ("data/extensions/treasury_direct.json", "Tesouro Direto", 12,
+     lambda d: date.fromisoformat(d["date"]), "update-extensions.yml"),
     ("data/extensions/ibge_calendar.json", "Agenda do IBGE", 10,
      lambda d: date.fromisoformat(max(e[0] for e in d["events"])), "update-extensions.yml"),
     ("data/extensions/sector_credit.json", "Crédito por atividade", 75,

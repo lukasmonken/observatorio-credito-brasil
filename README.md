@@ -33,6 +33,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Inflação → [Calculadora](docs/calculadora-inflacao.md)** corrige um valor pelo IPCA, INPC ou IGP-M desde julho de 1994.
 - **Inflação → [O que mais subiu](docs/precos-por-produto.md)** lista as maiores altas e quedas de preço, no mercado ou em todos os itens, e o histórico de cada produto.
 - **Inflação → [CDI e poupança](docs/cdi-poupanca.md)** compara quanto um valor rendeu em um CDB e na poupança, com a inflação ao lado, desde 2005.
+- **Inflação → [Tesouro Direto](docs/tesouro-direto.md)** traz as taxas e os preços de cada título, com o histórico e a simulação até o vencimento.
 - **Inflação → [Quanto guardar por mês](docs/quanto-guardar.md)** calcula o valor mensal para juntar uma quantia no CDB, na poupança ou sem rendimento.
 - **Crescimento e atividade → [Financiar ou alugar](docs/financiar-ou-alugar.md)** compara o patrimônio de quem compra um imóvel financiado com o de quem aluga e investe a diferença.
 - **Trabalho e renda → [Salário mínimo](docs/salario-minimo.md)** mostra o poder de compra desde 2000 e o ganho real de cada reajuste.
@@ -41,7 +42,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Comparações → [PIB dos estados](docs/pib-estados.md)** mostra o tamanho da economia de cada estado, o valor por habitante e o que ele produz.
 - **[Imagem para redes sociais](docs/imagem-redes.md)**, no fim das páginas, gera um cartão com os números da tela, os filtros e a fonte.
 - **[Incorporar gráfico](docs/incorporar-grafico.md)**, ao lado dos gráficos, gera o código para mostrá-lo em outro site, com atualização automática.
-- **Análises → [Calculadoras](docs/calculadoras.md)** reúne as 15 simulações do site, todas na mesma página.
+- **Análises → [Calculadoras](docs/calculadoras.md)** reúne as 16 simulações do site, todas na mesma página.
 - **Análises → [Boletim mensal](docs/boletim-mensal.md)** traz um PDF por mês, gerado na publicação do site.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.
 - **[Entrar](docs/contas.md)** permite salvar filtros, favoritos, tema e preferências de CSV em uma conta opcional.
