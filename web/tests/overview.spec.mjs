@@ -39,7 +39,7 @@ for (const [i, code, metric] of [[0, "20539", "real_yoy_pct"], [1, "21084", "ori
     const fmt = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const [month, last] = points.find(([, value]) => value != null);
     await expect(plot).toHaveAccessibleDescription(new RegExp(month));
-    await expect(box.locator(".chart-reading")).toContainText(fmt.format(last) + "%");
+    await expect(box.locator(".chart-reading")).toContainText(fmt.format(last).replace("-", "\u2212") + "%"); // O texto usa o sinal de menos tipográfico.
     await box.locator(".chart-history summary").focus();
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
