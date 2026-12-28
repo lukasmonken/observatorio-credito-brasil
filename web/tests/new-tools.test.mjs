@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { monthlyRates } from "../src/calculator.js";
 import { tools } from "../src/calculators.js";
 import { heldToday, hiddenRate } from "../src/cash.js";
-import { debtRules } from "../src/debt.js";
+import { debtRules, paymentFor } from "../src/debt.js";
 import { activeTopic } from "../src/extensions.js";
+import { installment } from "../src/loan.js";
 import { basketInflation, groups } from "../src/my-inflation.js";
 import { rentRate } from "../src/rent.js";
 import { reservePlan } from "../src/reserve.js";
@@ -37,6 +38,20 @@ test("cartão troca de taxa depois do primeiro mês e respeita o teto de 100% de
   // Com o teto, mesmo um pagamento menor que os juros termina: 2.000 ÷ 50.
   assert.equal(payOff(1000, rate, 50, { cap }).months, 40);
   assert.equal(debtRules("overdraft", 1000, 8, 8).cap, Infinity);
+});
+
+test("pagamento para quitar em 12 meses segue as mesmas regras da simulação", () => {
+  const card = debtRules("card", 3000, 16.11, 8.58), overdraft = debtRules("overdraft", 3000, 8, 8), low = debtRules("card", 3000, 2, 2);
+  for (const { rate, cap } of [card, overdraft, low]) {
+    const payment = paymentFor(3000, rate, 12, { cap });
+    assert.equal(payOff(3000, rate, payment, { cap }).months, 12);
+    // Um centavo a menos já não quita no prazo.
+    assert.ok(payOff(3000, rate, payment - 0.01, { cap }).months > 12);
+  }
+  // Com taxa única e sem teto, é a parcela da tabela Price.
+  near(paymentFor(3000, overdraft.rate, 12, { cap: overdraft.cap }), installment(3000, 8, 12), 0.01);
+  // Com o rotativo só no primeiro mês e o teto de juros, fica bem abaixo da parcela com 16,11% o ano todo.
+  near(paymentFor(3000, card.rate, 12, { cap: card.cap }), 438.57, 0.01);
 });
 
 test("troca de dívida mantém o saldo e acha os juros que empatam", () => {
