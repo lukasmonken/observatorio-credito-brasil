@@ -22,7 +22,7 @@ def test_quick_condition_matches_a_declared_cron():
     (QUICK, "credit_states", True), (FULL, "credit_states", False), ("", "credit_states", False),
     (QUICK, "comex", False), (QUICK, "bank_rates", False), (QUICK, "bank_rates_history", False), (QUICK, "jobs", False), (QUICK, "informality", False), (QUICK, "savings", False),
     (QUICK, "ibge_calendar", False), (QUICK, "sector_credit", False),
-    (QUICK, "world", False), (QUICK, "minimum_wage", False), (QUICK, "state_income", False), (QUICK, "state_gdp", False), (QUICK, "treasury_direct", False), (QUICK, "pix", False), (QUICK, "bank_fees", False), (QUICK, "exchange_rates", False),
+    (QUICK, "world", False), (QUICK, "minimum_wage", False), (QUICK, "state_income", False), (QUICK, "state_gdp", False), (QUICK, "treasury_direct", False), (QUICK, "pix", False), (QUICK, "bank_fees", False), (QUICK, "state_retail", False), (QUICK, "exchange_rates", False),
 ])
 def test_condition_in_bash(schedule, key, quick):
     condition = re.search(r"if (\[\[ \"\$SCHEDULE\"[^\n]+?credit_\* \]\]); then", WORKFLOW).group(1)
@@ -30,7 +30,7 @@ def test_condition_in_bash(schedule, key, quick):
     assert (result.returncode == 0) is quick
 
 
-@pytest.mark.parametrize("schedule,count", [(DAILY, 2), (QUICK, 19), (FULL, 19), ("", 19)])
+@pytest.mark.parametrize("schedule,count", [(DAILY, 2), (QUICK, 20), (FULL, 20), ("", 20)])
 def test_daily_run_collects_only_daily_sources(schedule, count):
     lines = re.search(r"( +keys=\(.+?)\n +for key in", WORKFLOW, re.S).group(1)
     result = subprocess.run(["bash", "-c", lines + '\necho "${keys[@]}"'], env={"SCHEDULE": schedule}, capture_output=True, text=True)  # noqa: S603, S607

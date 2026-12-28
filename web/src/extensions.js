@@ -67,6 +67,8 @@ const topics = {
     embed: {}, load: () => import("./state-portrait.js").then(m => m.renderStatePortrait) },
   { id: "state_gdp", key: "gdp", label: "PIB dos estados", inline: true, source: "IBGE · Contas Regionais do Brasil",
     embed: { ignore: ["gdp-year"] }, load: () => import("./state-gdp.js").then(m => m.renderStateGdp) },
+  { id: "state_retail", key: "retail", label: "Vendas do comércio", inline: true, source: "IBGE · Pesquisa Mensal de Comércio",
+    embed: { ignore: ["retail-date"] }, load: () => import("./state-retail.js").then(m => m.renderStateRetail) },
   { id: "world", key: "world", label: "Países", inline: true, source: "Banco Mundial · Indicadores anuais",
     embed: { ignore: ["world-date", "world-group"] }, load: () => import("./world.js").then(m => m.renderWorld) }],
   // Usa também o IPCA, que já vem com a página de inflação.

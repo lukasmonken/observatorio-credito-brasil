@@ -264,6 +264,9 @@ SOURCES = (
     # Dias úteis. O prazo cobre feriados prolongados.
     ("data/extensions/exchange_rates.json", "Cotações de moedas", 10,
      lambda d: date.fromisoformat(max(d["dates"])), "update-extensions.yml"),
+    # O IBGE divulga o mês cerca de 45 dias depois.
+    ("data/extensions/state_retail.json", "Comércio por estado", 90,
+     lambda d: month_end(d["dates"][-1]), "update-extensions.yml"),
     ("data/extensions/pix.json", "Pix", 65, lambda d: month_end(d["dates"][-1]), "update-extensions.yml"),
     ("data/extensions/treasury_direct.json", "Tesouro Direto", 12,
      lambda d: date.fromisoformat(d["date"]), "update-extensions.yml"),
