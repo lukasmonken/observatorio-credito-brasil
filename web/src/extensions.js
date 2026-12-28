@@ -60,6 +60,8 @@ const topics = {
   { id: "credit_states", also: ["informality", "housing", "state_income"], dataset: "portrait_credit", key: "portrait",
     label: "Retrato do estado", inline: true, source: "IBGE, Banco Central e FipeZAP",
     embed: {}, load: () => import("./state-portrait.js").then(m => m.renderStatePortrait) },
+  { id: "state_gdp", key: "gdp", label: "PIB dos estados", inline: true, source: "IBGE · Contas Regionais do Brasil",
+    embed: { ignore: ["gdp-year"] }, load: () => import("./state-gdp.js").then(m => m.renderStateGdp) },
   { id: "world", key: "world", label: "Países", inline: true, source: "Banco Mundial · Indicadores anuais",
     embed: { ignore: ["world-date", "world-group"] }, load: () => import("./world.js").then(m => m.renderWorld) }],
   // Usa também o IPCA, que já vem com a página de inflação.

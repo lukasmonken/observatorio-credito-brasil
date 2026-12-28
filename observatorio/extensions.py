@@ -13,6 +13,7 @@ from observatorio.jobs import load_jobs
 from observatorio.minimum_wage import load_minimum_wage
 from observatorio.savings import load_savings
 from observatorio.sector_credit import load_sector_credit
+from observatorio.state_gdp import load_state_gdp
 from observatorio.state_income import load_state_income
 from observatorio.world import load_world
 
@@ -22,7 +23,7 @@ LOADERS = {"bank_rates": load_bank_rates, "comex": load_comex, "credit_detail": 
            "ibge_calendar": load_ibge_calendar, "sector_credit": load_sector_credit,
            "world": load_world, "minimum_wage": load_minimum_wage,
            "state_income": load_state_income, "exchange_rates": load_exchange_rates,
-           "bank_rates_history": load_bank_rates_history}
+           "bank_rates_history": load_bank_rates_history, "state_gdp": load_state_gdp}
 FILES = tuple(f"data/extensions/{key}.json" for key in LOADERS)
 # Cópias de segurança feitas antes desta base não trazem nem o arquivo nem o código que a lê.
 ADDED = {"data/extensions/bank_rates.json": "observatorio/bank_rates.py",
@@ -36,4 +37,5 @@ ADDED = {"data/extensions/bank_rates.json": "observatorio/bank_rates.py",
          "data/extensions/minimum_wage.json": "observatorio/minimum_wage.py",
          "data/extensions/state_income.json": "observatorio/state_income.py",
          "data/extensions/exchange_rates.json": "observatorio/exchange_rates.py",
-         "data/extensions/bank_rates_history.json": "observatorio/bank_rates_history.py"}
+         "data/extensions/bank_rates_history.json": "observatorio/bank_rates_history.py",
+         "data/extensions/state_gdp.json": "observatorio/state_gdp.py"}

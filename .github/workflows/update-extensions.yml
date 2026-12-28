@@ -22,6 +22,7 @@ on:
       - 'scripts/update_minimum_wage.py'
       - 'scripts/update_savings.py'
       - 'scripts/update_sector_credit.py'
+      - 'scripts/update_state_gdp.py'
       - 'scripts/update_state_income.py'
       - 'scripts/update_world.py'
       - 'observatorio/bank_rates.py'
@@ -38,6 +39,7 @@ on:
       - 'observatorio/monthly.py'
       - 'observatorio/savings.py'
       - 'observatorio/sector_credit.py'
+      - 'observatorio/state_gdp.py'
       - 'observatorio/state_income.py'
       - 'observatorio/world.py'
 permissions:
@@ -60,7 +62,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements-update.txt
-      - name: Verificar as quinze fontes de forma independente
+      - name: Verificar as dezesseis fontes de forma independente
         id: data
         env:
           # Traz o cron de origem mesmo se a execução atrasar e virar o dia.
@@ -68,7 +70,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          keys=(comex housing credit_detail credit_states bank_rates bank_rates_history jobs informality savings ibge_calendar sector_credit world minimum_wage state_income exchange_rates)
+          keys=(comex housing credit_detail credit_states bank_rates bank_rates_history jobs informality savings ibge_calendar sector_credit world minimum_wage state_income state_gdp exchange_rates)
           if [[ "$SCHEDULE" == '51 16 * * 2,4' ]]; then keys=(exchange_rates); fi
           for key in "${keys[@]}"; do
             args=()

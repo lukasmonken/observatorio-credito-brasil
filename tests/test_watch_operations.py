@@ -239,6 +239,7 @@ def write_sources(root, month="2026-11-01", quarter="202603", survey="2026-12-18
         "data/extensions/savings.json": {"dates": [month]},
         "data/extensions/minimum_wage.json": {"dates": [month]},
         "data/extensions/state_income.json": {"dates": ["2025-4", quarter[:4] + "-" + quarter[5:]]},
+        "data/extensions/state_gdp.json": {"years": [2023, 2024]},
         "data/extensions/exchange_rates.json": {"dates": ["2026-12-17", "2026-12-18"]},
         "data/extensions/ibge_calendar.json": {"events": [["2026-12-18", "ipca", month]]},
         "data/extensions/sector_credit.json": {"dates": [month]},
@@ -258,7 +259,7 @@ LIMITS = {
     "data/focus/expectations.json": 15, "data/inflation/7060.json": 60, "data/inflation/7062.json": 60,
     "data/inflation/7063.json": 60, "data/extensions/comex.json": 60,
     "data/extensions/bank_rates.json": 45, "data/extensions/bank_rates_history.json": 45,
-    "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/jobs.json": 90, "data/extensions/informality.json": 90, "data/extensions/savings.json": 60, "data/extensions/minimum_wage.json": 60, "data/extensions/state_income.json": 180, "data/extensions/exchange_rates.json": 10, "data/extensions/ibge_calendar.json": 10, "data/extensions/sector_credit.json": 75, "data/extensions/world.json": 600, "data/extensions/housing.json": 75,
+    "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/jobs.json": 90, "data/extensions/informality.json": 90, "data/extensions/savings.json": 60, "data/extensions/minimum_wage.json": 60, "data/extensions/state_income.json": 180, "data/extensions/state_gdp.json": 760, "data/extensions/exchange_rates.json": 10, "data/extensions/ibge_calendar.json": 10, "data/extensions/sector_credit.json": 75, "data/extensions/world.json": 600, "data/extensions/housing.json": 75,
     "data/treasury/central.json": 90, "data/regional/desocupacao.json": 180, "data/ifdata/ifdata.json": 215,
 }
 
@@ -272,6 +273,8 @@ def test_data_age_limits(tmp_path, path, limit):
         end = date(2026, 12, 18)
     if path.endswith("state_income.json"):  # Dados trimestrais.
         end = date(2026, 9, 30)
+    if path.endswith("state_gdp.json"):  # Dados anuais, com dois anos de atraso.
+        end = date(2024, 12, 31)
     if path.endswith("world.json"):  # Dados anuais.
         end = date(2025, 12, 31)
     for days, expected in ((limit, False), (limit + 1, True)):
