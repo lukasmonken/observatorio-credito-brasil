@@ -105,7 +105,7 @@ Ao trocar o ExcelJS, reavaliar o ajuste de versão e a entrada de navegador. Rep
 
 ## Monitoramento da publicação
 
-O workflow **Monitorar site publicado** executa a cada seis horas (00h23, 06h23, 12h23 e 18h23 UTC; 21h23, 03h23, 09h23 e 15h23 em Brasília), após cada tentativa de publicação em `main` e manualmente em Actions. Uma integração não o dispara na hora, porque o site ainda está na versão anterior. Tentativas de publicação de pull requests não disparam o monitor público.
+O workflow **Monitorar site publicado** executa a cada seis horas (00h23, 06h23, 12h23 e 18h23 UTC; 21h23, 03h23, 09h23 e 15h23 em Brasília), após cada tentativa de publicação em `main` e manualmente em Actions. Uma integração não o dispara na hora, porque o site ainda está na versão anterior. Tentativas de publicação de pull requests não disparam o monitor público. Uma publicação cancelada porque outra a substituiu na fila também não: a conferência fica para a que a substituiu. Uma publicação que falhou continua sendo conferida.
 
 A verificação HTTP consulta o endereço real, o JavaScript/CSS inicial, `site.json` e o arquivo de dados. Exige HTTP 200, limita respostas a 20 MiB, valida checksum SHA-256, estrutura, contagens e códigos das séries. Compara o identificador e metadados da coleta publicada com o manifesto de `main` no início da execução. Não acessa o Bacen nem altera dados.
 
