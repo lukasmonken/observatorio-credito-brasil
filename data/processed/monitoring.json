@@ -1,14 +1,14 @@
 {
   "status": "success",
-  "started_at": "2026-12-28T18:00:58.366433+00:00",
-  "ended_at": "2026-12-28T18:04:46.494250+00:00",
-  "last_success_at": "2026-12-28T18:04:46.494250+00:00",
-  "duration_seconds": 228,
+  "started_at": "2026-12-28T18:35:52.950437+00:00",
+  "ended_at": "2026-12-28T18:38:32.684309+00:00",
+  "last_success_at": "2026-12-28T18:38:32.684309+00:00",
+  "duration_seconds": 160,
   "failed_series": [],
-  "workflow_run_id": "52353330660",
+  "workflow_run_id": "52359496676",
   "workflow_run_attempt": 1,
   "retry_count": 0,
   "retryable": false,
   "stage": "snapshot_validado",
-  "snapshot_id": "043be48f-03c4-4296-8679-166aee567a1c"
+  "snapshot_id": "8b35480a-6818-436a-8c94-46e7c18e7868"
 }
