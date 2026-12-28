@@ -13,6 +13,24 @@ A publicação do site gera os PDFs das 12 últimas edições (`npm run bulletin
 
 A coluna **Anterior** traz o mês anterior. No PIB, traz o trimestre anterior. Na PNAD, traz o trimestre móvel de três meses antes, porque trimestres vizinhos se sobrepõem.
 
+## Boletim de contas públicas
+
+A aba **Contas públicas** do Boletim mensal traz um PDF de quatro páginas:
+
+1. Resumo em frases, receitas, despesas e resultado do governo federal, dívida e déficit do setor público.
+2. Seis gráficos de dez anos e as contas que mais mudaram em um ano.
+3. De onde vem o dinheiro, por imposto e por outras receitas.
+4. Para onde vai o dinheiro, por conta e por área.
+
+- As edições seguem os 12 últimos meses publicados pelo Tesouro, que divulga os dados perto do fim do mês seguinte.
+- Os valores ficam em reais do mês da edição, corrigidos pelo IPCA. As variações já descontam a inflação.
+- As frases do resumo são montadas com os próprios números, por regras fixas. Não há texto escrito à mão nem opinião.
+- Em reais, valor negativo é déficit. Em % do PIB, o Banco Central publica o déficit com sinal positivo, e o boletim diz isso no nome do indicador.
+- Os juros saem um mês depois na fonte. A edição mais nova informa até quando eles vão.
+- O conteúdo está em `web/src/fiscal-bulletin.js` e usa as [contas em detalhe](contas-publicas.md#contas-em-detalhe).
+
+## Boletim da coleta
+
 O boletim da coleta, em **Visão geral → Detalhes técnicos**, é outro documento: lista o que mudou em cada atualização.
 
 O conteúdo está em `web/src/bulletin-data.js`, usado pela página (`bulletin.js`) e pelo PDF (`bulletin-pdf.js`).

@@ -52,6 +52,8 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
     else if (route === "bulletin") {
       const file = await main.getByRole("link", { name: "Baixar boletim · PDF" }).getAttribute("href");
       expect((await (await page.request.get(file)).body()).subarray(0, 5).toString()).toBe("%PDF-");
+      await main.getByRole("link", { name: "Contas públicas", exact: true }).click();
+      await expect(main.locator(".bulletin-facts li")).toHaveCount(5);
     } else if (route === "credit") {
       await main.getByRole("link", { name: "Juro real ex-ante" }).click();
       await expect(main.locator("#focus-reference")).toHaveValue(data.focus.rows.at(-1).date);

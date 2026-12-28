@@ -100,6 +100,8 @@ const topics = {
   fiscal: [{ id: "public_accounts", key: "contas", label: "Contas em detalhe", inline: true,
     source: "Tesouro Nacional · Resultado do Tesouro Nacional",
     embed: { ignore: ["accounts-date"], keep: ["accounts-open"] }, load: () => import("./public-accounts.js").then(m => m.renderPublicAccounts) }],
+  bulletin: [{ id: "public_accounts", key: "contas", label: "Contas públicas", base: "Resumo da economia",
+    source: "Dados do Tesouro Nacional e do Banco Central", load: () => import("./fiscal-bulletin.js").then(m => m.renderFiscalBulletin) }],
   external: [{ id: "comex", key: "comex", label: "Comércio por parceiro e produto",
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
     embed: {}, load: () => import("./comex.js").then(m => m.renderComex) },
@@ -127,7 +129,8 @@ async function fetchDataset({ file, sha256 }) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-const cache = new Map();
+// Um cache por aba: duas páginas podem usar a mesma chave e a mesma base com telas diferentes.
+const caches = new Map();
 export function renderTopic(topic, ui) {
   const { data, main, message, render, el } = ui;
   const ids = [topic.id, ...(topic.also || [])].filter(Boolean), names = [topic.dataset || topic.id, ...(topic.also || [])].filter(Boolean);
@@ -136,8 +139,9 @@ export function renderTopic(topic, ui) {
     main.append(message("Esta edição ainda não inclui o detalhamento selecionado."));
     return;
   }
-  // Duas abas podem usar a mesma base com telas diferentes.
-  const entry = topic.key + (names[0] || "") + descriptors.map(d => d.sha256).join("");
+  if (!caches.has(topic)) caches.set(topic, new Map());
+  const cache = caches.get(topic);
+  const entry = descriptors.map(d => d.sha256).join("");
   const hit = cache.get(entry);
   if (hit?.show) {
     const collectionDate = stamp => new Date(stamp).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
