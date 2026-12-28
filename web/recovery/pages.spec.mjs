@@ -69,6 +69,8 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
       await expect(main.locator("#world-indicator")).toBeVisible();
       await main.getByRole("link", { name: "Retrato do estado" }).click();
       await expect(main.locator("#portrait-state")).toBeVisible();
+      await main.getByRole("link", { name: "PIB dos estados" }).click();
+      await expect(main.locator("#gdp-state")).toBeVisible();
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
     } else if (route === "explorer") {
       await main.locator(".history-context summary").click();
@@ -155,7 +157,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
 
   const supplemental_files = [site.ifdata, site.history, ...site.inflation, ...Object.values(site.extensions),
     ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
-  expect(supplemental_files).toHaveLength(22);
+  expect(supplemental_files).toHaveLength(23);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
     snapshot_id, routes, supplemental_files, history_rows: revisions.events.length, comparisons,
