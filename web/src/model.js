@@ -419,3 +419,17 @@ export function compositionRows(rows, specs, segment) {
     });
   });
 }
+
+// O BCB já publica o comprometimento de renda como média móvel trimestral.
+export const incomeCommitmentCode = 29034;
+export function transformLabels(labels, code) {
+  if (code === incomeCommitmentCode) return {
+    ...labels,
+    original: "Original do BCB · média móvel de 3 meses",
+    ma3: "Média móvel adicional de 3 meses",
+  };
+  if (code === 432) return { ...labels, ma3: "Média dos 3 últimos fechamentos mensais" };
+  return labels;
+}
+// "Valor original" não acrescenta nada fora do site.
+export const embedTitle = (specs, label) => specs.map(s => s.short_name || s.name).join(" · ") + (label === "Valor original" ? "" : " · " + label);

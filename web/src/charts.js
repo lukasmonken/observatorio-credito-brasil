@@ -166,7 +166,8 @@ export async function drawLines(node, series, units, meta = {}) {
     traces,
     {
       ...layout,
-      height: units.length > 1 ? 400 : layout.height,
+      height: meta.embedded ? node.clientHeight : units.length > 1 ? 400 : layout.height,
+      dragmode: meta.embedded ? false : "zoom",
       margin: { ...layout.margin, t: series.length > 1 ? 40 : layout.margin.t },
       yaxis: { ...layout.yaxis, title: hiddenTitle(axes[0].unit), ...axes[0].ticks },
       ...(units.length > 1
@@ -184,7 +185,7 @@ export async function drawLines(node, series, units, meta = {}) {
           }
         : {}),
     },
-    plotOptions,
+    meta.embedded ? { ...plotOptions, displayModeBar: false } : plotOptions,
   );
   // Ao ampliar o gráfico ou ocultar uma série, as marcas acompanham o novo intervalo.
   const scaled = axes.filter(axis => axis.divisor > 1);
@@ -195,6 +196,7 @@ export async function drawLines(node, series, units, meta = {}) {
       Object.keys(event).some(name => new RegExp("^" + key + "\\.(auto)?range").test(name)))));
     node.on("plotly_restyle", () => rescale(scaled));
   }
+  if (meta.embedded) return () => Plotly.relayout(node, { width: node.clientWidth, height: node.clientHeight });
   attachExport(Plotly, node, node.data, node.layout,
     { ...meta, divisors: Object.fromEntries(scaled.map(axis => [axis.key, axis.divisor])) });
 }
