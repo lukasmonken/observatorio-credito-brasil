@@ -39,6 +39,14 @@ O gráfico mês a mês começa em janeiro de 2011. Em cada fim de mês, usa o pr
 - **Combinação mais barata:** menor valor investido entre todas as que cobrem o período. **Menos anos em dobro:** primeiro reduz os anos com mais de um título e os pagos depois do fim escolhido, e depois o valor.
 - **Custódia:** quem não resgata antes é isento até 4 salários mínimos por mês no Educa+ e 6 no Renda+ ([Tesouro Direto](https://www.tesourodireto.com.br/como-investir/duvidas-frequentes/todas-as-duvidas)). Acima disso, a tela avisa, mas não desconta.
 
+### Guardar por mês
+
+Simula um depósito por mês, do mês da coleta até novembro do ano escolhido, com valor constante em dinheiro de hoje.
+
+- **Preço de cada compra:** preço de hoje corrigido pela taxa do título, além da inflação. A conta supõe que as taxas não mudem.
+- **Imposto:** cada depósito tem seu preço, seu prazo e sua alíquota.
+- **Valor:** renda desejada ÷ menor parcela líquida que R$ 1 por mês compra.
+
 Não é uma renda vitalícia: termina no último pagamento dos títulos à venda.
 
 ## Coleta

@@ -18,7 +18,7 @@ export const toolKeys = {
   salary: ["salary-before", "salary-now", "salary-index", ...periods("salary")],
   basket: ["basket-food", "basket-housing", "basket-goods", "basket-clothes", "basket-transport", "basket-health", "basket-personal", "basket-school", "basket-phone", "basket-window"],
   cash: ["cash-price", "cash-total", "cash-count", "cash-first", "cash-share"],
-  income: ["income-mode", "income-value", "income-from", "income-until", "income-plan", "income-age", "income-ipca"],
+  income: ["income-mode", "income-value", "income-stop", "income-from", "income-until", "income-plan", "income-age", "income-ipca"],
   bonds: ["bonds-value", "bonds-title", "bonds-selic", "bonds-ipca"],
   reserve: ["reserve-spend", "reserve-cover", "reserve-initial", "reserve-deposit", "reserve-share"],
 };

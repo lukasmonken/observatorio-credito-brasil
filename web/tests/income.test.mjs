@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { installments, ladder, payments, reference, yearlyIncome } from "../src/income.js";
+import { deposits, gradual, installments, ladder, payments, reference, yearlyIncome } from "../src/income.js";
 import { monthlyRates } from "../src/calculator.js";
 import { impliedHistory, impliedInflation, yearlyInflation } from "../src/treasury-direct.js";
 
@@ -48,6 +48,16 @@ test("Com os títulos publicados, nenhum mês fica abaixo da renda pedida", () =
   }
   assert.ok(ladder(items, from, until, false).cost <= ladder(items, from, until, true).cost);
   assert.ok(ladder(items, from, until, false).extra >= ladder(items, from, until, true).extra);
+});
+
+test("Guardar por mês: um depósito equivale a investir hoje, e a soma confere com cada compra", () => {
+  const t = { ...title("Tesouro Educa+", 2034, 3000), buy_rate: 7 }, whole = installments(t, 4800, 4.5, "2026-12-23");
+  const one = gradual(t, 4800, 4.5, "2026-12-23", 1);
+  near(one.price / one.least, whole.price / whole.least, 1e-9);
+  const two = gradual(t, 4800, 4.5, "2026-12-23", 2), later = 3000 * 1.07 ** (1 / 12), second = installments({ ...t, buy_price: later }, 4800, 4.5, "2027-01-23");
+  near(two.net[59], whole.net[59] / 3000 + second.net[59] / later, 1e-12);
+  near(two.amount, 1 / 3000 + 1 / later, 1e-12);
+  assert.deepEqual([deposits("2026-12-23", 2026), deposits("2026-12-23", 2027), deposits("2027-01-04", 2027), deposits("2026-12-23", 2035)], [0, 12, 11, 108]);
 });
 
 test("Histórico da inflação implícita escolhe o prazo mais próximo em cada mês", () => {
