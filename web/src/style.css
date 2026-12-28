@@ -615,4 +615,9 @@ dialog.account::backdrop { background: #0b1f3f99; }
 .bulletin-group h4 { margin: 24px 0 4px; }
 .bulletin-group table { table-layout: fixed; }
 .bulletin-group :is(th, td):first-child { width: 34%; }
-@media (max-width: 700px) { .bulletin-group :is(th, td) { font-size: 12.5px; overflow-wrap: anywhere; } }
+@media (max-width: 700px) {
+  .bulletin-group :is(th, td) { padding-inline: 3px; font-size: 12px; overflow-wrap: anywhere; }
+  .bulletin-group :is(th, td):first-child { width: 30%; }
+  .bulletin-group :is(th, td):first-child:nth-last-child(4) ~ * { width: 23%; }
+  .bulletin-group td:not(:first-child) { white-space: nowrap; }
+}

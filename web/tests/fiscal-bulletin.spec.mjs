@@ -16,15 +16,22 @@ test("Boletim de contas públicas troca de edição, tem quatro páginas e cabe 
   }
   await page.locator("#bulletin-fiscal").selectOption(months[3]);
   await expect(link).toHaveAttribute("href", "./boletim/contas-publicas-" + months[3].slice(0, 7) + ".pdf");
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.getByText("Ver todos os números").click();
-  await expect(page.locator(".bulletin-group")).toHaveCount(6);
-  // Nenhum número pode quebrar em duas linhas nem passar da coluna.
-  expect(await page.locator(".bulletin-group td.numeric, .bulletin-group td.short:not(:first-child)").evaluateAll(cells => cells.filter(c => {
-    const range = document.createRange(); range.selectNodeContents(c);
-    return range.getClientRects().length > 1 || c.scrollWidth > c.clientWidth + 1;
-  }).map(c => c.textContent))).toEqual([]);
+  // Nenhum número pode quebrar em duas linhas nem encostar na borda da coluna, em nenhuma edição.
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const month of [...months].reverse()) {
+      await page.locator("#bulletin-fiscal").selectOption(month);
+      await expect(link).toHaveAttribute("href", "./boletim/contas-publicas-" + month.slice(0, 7) + ".pdf");
+      await page.getByText("Ver todos os números").click();
+      await expect(page.locator(".bulletin-group")).toHaveCount(6);
+      expect(await page.locator(".bulletin-group td:not(:first-child)").evaluateAll(cells => cells.filter(c => {
+        const range = document.createRange(), style = getComputedStyle(c); range.selectNodeContents(c);
+        const lines = range.getClientRects(), room = c.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return lines.length > 1 || lines[0].width > room;
+      }).map(c => c.textContent)), width + " · " + month).toEqual([]);
+    }
+  }
   await page.getByRole("link", { name: "Abrir as contas em detalhe" }).click();
-  await expect(page.locator("#accounts-date")).toHaveValue(months[3]);
+  await expect(page.locator("#accounts-date")).toHaveValue(months[0]);
   expect(errors).toEqual([]);
 });
