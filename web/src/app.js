@@ -13,6 +13,9 @@ import { renderCalendar } from "./calendar.js";
 import { renderMoney, supportsMoney } from "./money.js";
 import { historyPanel } from "./history-context.js";
 import { accountingChange, coversAccountingChange, cycleSource, inflationTarget, recessions } from "./credit-context.js";
+import { el } from "./dom.js";
+import { renderBulletin } from "./bulletin.js";
+import { renderCalculators } from "./calculators.js";
 import "./style.css";
 import { creditIndicators, defaultOverviewCode, familyIndicators, overviewRows, panoramaValue } from "./panorama.js";
 import { renderCalculator } from "./calculator.js";
@@ -72,6 +75,8 @@ const sections = [
     ["comparison", "Comparações"],
     ["explorer", "Explorador de indicadores"],
     ["relations", "Relações e defasagens"],
+    ["calculators", "Calculadoras"],
+    ["bulletin", "Boletim mensal"],
   ] },
   { id: "about", label: "Sobre", pages: [
     ["quality", "Fontes e qualidade"],
@@ -114,21 +119,6 @@ const localTime = (value) =>
 const currentPage = () => readShare(location.hash).page;
 function announce(text) {
   document.getElementById("page-status").textContent = text;
-}
-function el(tag, attributes = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attributes)) {
-    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else if (value !== false && value != null)
-      node.setAttribute(key, value === true ? "" : value);
-  }
-  for (const child of children.flat(Infinity)) {
-    if (child != null)
-      node.append(
-        child instanceof Node ? child : document.createTextNode(String(child)),
-      );
-  }
-  return node;
 }
 const note = (text) => el("p", { class: "note" }, text);
 const message = (text, kind = "") =>
@@ -506,11 +496,15 @@ function charts() {
 // O fim fica em aberto quando a tela vai até o dado mais recente. Assim, o gráfico incorporado avança sozinho.
 function openEmbed(box, specs, metricName, dates) {
   const all = specs.flatMap(s => series.get(s.code).map(r => r.date)).sort();
-  return import("./embed-dialog.js").then(m => m.openEmbedDialog(box, {
-    codes: specs.map(s => s.code), metric: metricName, theme: document.documentElement.dataset.theme,
+  return showEmbed(box, {
+    codes: specs.map(s => s.code), metric: metricName,
     title: embedTitle(specs, transformLabels(specs.length === 1 ? specs[0].code : null)[metricName]),
     start: dates[0] === all[0] ? undefined : dates[0], end: dates.at(-1) === all.at(-1) ? undefined : dates.at(-1),
-  }, { el, note, month })).catch(error => {
+  });
+}
+function showEmbed(box, chart) {
+  const theme = document.documentElement.dataset.theme;
+  return import("./embed-dialog.js").then(m => m.openEmbedDialog(box, { ...chart, theme }, { el, month })).catch(error => {
     console.error(error);
     if (box.isConnected) box.append(message("Não foi possível abrir esta ferramenta. Confira a conexão.", "error"));
   });
@@ -596,6 +590,21 @@ function chart(
         );
     });
   return { box, plot };
+}
+// Nas abas complementares, o código leva os filtros da tela. Datas no valor mais recente ficam de fora e avançam sozinhas.
+function panelCharts(page, topic) {
+  if (!topic.embed) return charts;
+  let count = 0;
+  return () => charts().then(c => ({ ...c, drawLines(plot, lines, units, meta) {
+    const index = count++;
+    return c.drawLines(plot, lines, units, { ...meta, onEmbed: () => {
+      const shown = readShare(pageHash(page)).state;
+      const kept = Object.fromEntries(Object.entries(shown).filter(([key]) =>
+        key === page + "-view" || document.getElementById(key) && !topic.embed.ignore?.includes(key)));
+      return showEmbed(plot.closest(".chart-wrap"), { panel: shareHash(page, kept), index, title: meta.title, period: meta.period,
+        fixed: Object.keys(kept).some(isTime), years: Number(lines[0].rows.at(-1).date.slice(0, 4)) - Number(lines[0].rows[0].date.slice(0, 4)) });
+    } });
+  } }));
 }
 const eventColumns = [
   ["code", "SGS"],
@@ -773,6 +782,8 @@ function calendar() {
 function overview() {
   const rows = overviewRows(data.rows, data.catalog, data.focus);
   main.append(el("div", { class: "kpis overview-kpis" }, rows.map(row => indicatorCard(row))));
+  main.append(el("p", { class: "overview-tools" }, el("a", { href: shareHash("calculators", {}) }, "Calculadoras"), " ",
+    el("a", { href: shareHash("bulletin", {}) }, "Boletim mensal em PDF")));
   const changed = lastChanges(data.history, data.history_meta),
     box = details("O que mudou na última atualização");
   box.className = "overview-changes";
@@ -2036,6 +2047,8 @@ function ifdata() {
 }
 function ibgeSource(page) {
   if (page === "calendar") return "Agendas do Banco Central e do IBGE";
+  if (page === "calculators") return "Simulações com dados do Banco Central, IBGE e FipeZAP";
+  if (page === "bulletin") return "Dados do Banco Central e do IBGE · Coleta: " + data.manifest.as_of.split("-").reverse().join("/");
   if (page === "labor" && state["labor-view"] === "regional")
     return "IBGE · PNAD Contínua trimestral · Desocupação regional";
   if (page === "inflation" && state["inflation-view"] === "detail")
@@ -2151,7 +2164,7 @@ function render() {
   exportSettings.className = "export-settings";
   try {
     if (extended) renderTopic(extended, {main, el, note, select, state, metric, table, details,
-      number, month, download, message, charts, chart, colors, data, render, textInput, series});
+      number, month, download, message, charts: panelCharts(page, extended), chart, colors, data, render, textInput, series});
     else ({
       overview,
       inflation,
@@ -2170,6 +2183,8 @@ function render() {
       dictionary,
       quality,
       calendar,
+      calculators: () => renderCalculators(main, { el, note }),
+      bulletin: () => renderBulletin(main, data, { el, select, state, note, details, table }),
     })[page]();
   } catch (error) {
     main.append(

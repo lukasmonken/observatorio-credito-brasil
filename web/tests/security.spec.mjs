@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const pages = ["overview", "credit", "composition", "family", "ifdata", "inflation", "labor", "external", "activity",
-  "fiscal", "comparison", "explorer", "relations", "revisions", "dictionary", "quality", "calendar"];
+  "fiscal", "comparison", "explorer", "relations", "revisions", "dictionary", "quality", "calendar", "calculators", "bulletin"];
 
 async function watch(page) {
   const blocked = [];

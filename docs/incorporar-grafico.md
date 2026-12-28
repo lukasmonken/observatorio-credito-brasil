@@ -12,7 +12,10 @@ O gráfico usa sempre a base publicada mais recente. Se o período da tela termi
 
 ## Onde aparece
 
-Nos gráficos das séries do Banco Central (SGS): visão geral, crédito, famílias, inflação, atividade, trabalho, contas públicas, comparação em base 100 e explorador. Gráficos de bases complementares, como juros por banco, estados, imóveis e países, ainda não têm o botão.
+- Nos gráficos das séries do Banco Central (SGS): visão geral, crédito, famílias, inflação, atividade, trabalho, contas públicas, comparação em base 100 e explorador.
+- Nas abas complementares: juros por modalidade, crédito por estado e por atividade, imóveis, emprego com carteira, informalidade, comparação de estados, retrato do estado, países e comércio exterior.
+
+As simulações não têm o botão, porque dependem dos valores que cada pessoa digita. **Juros por banco** é uma tabela, sem gráfico.
 
 ## Funcionamento
 
@@ -28,6 +31,8 @@ O endereço aceita apenas:
 | `anos` | `5` | Janela que acompanha o último dado |
 | `tema` | `escuro` | Fundo |
 
+Nas abas complementares, o endereço usa os filtros da própria tela depois de `#`, com `grafico` para a posição quando há mais de um. A página monta a mesma tela fora da vista e aproveita só o gráfico, então as contas são as mesmas. Datas no valor mais recente ficam fora do código e avançam sozinhas. As bases têm nome fixo em `embed/base-<nome>.json`.
+
 O título vem da base, nunca do endereço, para que ninguém publique um texto próprio com o nome do Observatório. Esses nomes não devem mudar: códigos já colados em outros sites dependem deles.
 
-O código está em `web/src/embed.js`, `embed-dialog.js`, `embed-options.js` e `web/build.mjs`.
+O código está em `web/src/embed.js`, `embed-dialog.js`, `embed-options.js`, `embed-panel.js` e `web/build.mjs`.

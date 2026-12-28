@@ -94,6 +94,7 @@ npm ci --ignore-scripts
 npm test
 npm run build
 ./node_modules/.bin/playwright install chromium
+npm run bulletin
 ./node_modules/.bin/playwright test --config recovery/playwright.config.mjs
 ```
 
