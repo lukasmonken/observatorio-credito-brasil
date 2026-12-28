@@ -12,7 +12,7 @@ const topics = {
   { id: "sector_credit", key: "sectors", label: "Crédito por atividade",
     source: "Banco Central · Crédito por atividade econômica",
     embed: {}, load: () => import("./sector-credit.js").then(m => m.renderSectorCredit) }],
-  ifdata: [{ id: "bank_rates", key: "rates", label: "Juros por banco",
+  ifdata: [{ id: "bank_rates", also: ["bank_rates_history"], key: "rates", label: "Juros por banco",
     base: "Capital e balanço", source: "Banco Central · Taxas de juros por instituição financeira",
     load: () => import("./bank-rates.js").then(m => m.renderBankRates) },
   { id: "bank_rates", dataset: "loan_rates", key: "loan", label: "Simulador de empréstimo",

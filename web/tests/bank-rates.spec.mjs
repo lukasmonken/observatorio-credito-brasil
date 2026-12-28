@@ -16,7 +16,7 @@ test("Juros por banco mostram ordem, período e resumo de cada tipo", async ({ p
   for (const product of data.products) {
     await page.locator("#rates-segment").selectOption(product.segment);
     await page.locator("#rates-product").selectOption(product.id);
-    const rows = main.locator("tbody tr");
+    const rows = main.locator(".rates-table tbody tr");
     await expect(rows).toHaveCount(product.rows.length);
     await expect(main.locator("h3").first()).toContainText(product.name);
     await expect(main.locator("h3").first()).toContainText(product.frequency === "M"
