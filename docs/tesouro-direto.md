@@ -27,6 +27,8 @@ O mercado conta dias úteis. Nos prefixados à venda em 23/12/2026, a contagem e
 
 É a inflação média que faria o prefixado render o mesmo que o IPCA+ de prazo parecido: (1 + taxa do prefixado) ÷ (1 + taxa do IPCA+) − 1. A comparação usa o título do mesmo tipo, com ou sem juros semestrais, e o vencimento mais próximo, com até um ano e meio de diferença. O IPCA+ usado pode já ter saído de venda. O número não é uma previsão, porque a taxa do prefixado também embute um prêmio de risco.
 
+O gráfico mês a mês começa em janeiro de 2011. Em cada fim de mês, usa o prefixado sem juros semestrais de prazo mais próximo do escolhido (3 ou 5 anos) e o IPCA+ sem juros semestrais de vencimento mais próximo. Os dois precisam ter mais de um ano até o vencimento, porque perto do fim a taxa reflete poucos meses. O título usado muda com o tempo, e a tabela mostra qual foi. O arquivo guarda esses pares no campo `implied`, com os títulos que já venceram.
+
 ## Renda mensal
 
 **Inflação → Renda mensal**, também em **Calculadoras**, combina Educa+ (60 parcelas mensais) e Renda+ (240) para cobrir todos os anos escolhidos. Calcula quanto investir para uma renda ou a renda que um valor paga.

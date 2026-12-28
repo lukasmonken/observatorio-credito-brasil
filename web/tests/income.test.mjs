@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { installments, ladder, payments, reference, yearlyIncome } from "../src/income.js";
 import { monthlyRates } from "../src/calculator.js";
-import { impliedInflation } from "../src/treasury-direct.js";
+import { impliedHistory, impliedInflation, yearlyInflation } from "../src/treasury-direct.js";
 
 const base = JSON.parse(readFileSync(new URL("../../data/extensions/treasury_direct.json", import.meta.url)));
 const near = (a, b, d) => assert.ok(Math.abs(a - b) <= d, a + " " + b);
@@ -48,6 +48,17 @@ test("Com os títulos publicados, nenhum mês fica abaixo da renda pedida", () =
   }
   assert.ok(ladder(items, from, until, false).cost <= ladder(items, from, until, true).cost);
   assert.ok(ladder(items, from, until, false).extra >= ladder(items, from, until, true).extra);
+});
+
+test("Histórico da inflação implícita escolhe o prazo mais próximo em cada mês", () => {
+  const rows = [["2026-11-30", "2029-01-01", 13.72, "2029-05-15", 7], ["2026-12-23", "2029-01-01", 13.47, "2029-05-15", 6.92], ["2026-12-23", "2032-01-01", 13.79, "2032-08-15", 7.39]];
+  const [first, last] = impliedHistory(rows, 5);
+  assert.deepEqual([first.title, last.title, last.pair], ["Prefixado 2029", "Prefixado 2032", "IPCA+ 2032"]);
+  near(last.value, 5.9596, 0.0001);
+  assert.equal(impliedHistory(rows, 3)[1].title, "Prefixado 2029");
+  const year = yearlyInflation(Array.from({ length: 13 }, (_, i) => ({ date: (i < 12 ? "2025-" + String(i + 1).padStart(2, "0") : "2026-01") + "-01", rate: 1 })));
+  assert.deepEqual(year.map(r => r.date), ["2025-12-31", "2026-01-31"]);
+  near(year[0].value, 100 * (1.01 ** 12 - 1), 1e-9);
 });
 
 test("Inflação implícita usa o IPCA+ do mesmo tipo e de prazo parecido", () => {

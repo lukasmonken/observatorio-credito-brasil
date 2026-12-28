@@ -1,3 +1,4 @@
+import { monthlyRates } from "./calculator.js";
 import { finite } from "./model.js";
 import { shareHash } from "./share.js";
 
@@ -35,8 +36,25 @@ export function impliedInflation(title, titles) {
   return { pair, value: 100 * ((1 + title.buy_rate / 100) / (1 + pair.buy_rate / 100) - 1) };
 }
 
+// Um ponto por mês: o prefixado de prazo mais próximo do escolhido, comparado com o IPCA+ de vencimento parecido.
+export function impliedHistory(rows, years) {
+  const term = r => (Date.parse(r[1]) - Date.parse(r[0])) / 864e5 / 365.25, months = new Map();
+  for (const r of rows) {
+    const best = months.get(r[0]);
+    if (!best || Math.abs(term(r) - years) < Math.abs(term(best) - years)) months.set(r[0], r);
+  }
+  return [...months.values()].map(([date, maturity, rate, other, real]) => ({ date, term: term([date, maturity]), rate, real,
+    title: "Prefixado " + maturity.slice(0, 4), pair: "IPCA+ " + other.slice(0, 4), value: 100 * ((1 + rate / 100) / (1 + real / 100) - 1) }));
+}
+
+// IPCA acumulado em 12 meses, na data do último dia do mês de referência.
+export const yearlyInflation = rates => rates.slice(11).map((r, i) => {
+  const [year, month] = r.date.split("-").map(Number);
+  return { date: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10), value: 100 * (rates.slice(i, i + 12).reduce((f, x) => f * (1 + x.rate / 100), 1) - 1) };
+});
+
 export function renderTreasuryDirect({ main, data, el, note, select, state, metric, table, details,
-  number, month, download, message, charts, colors, collectionDate }) {
+  number, month, download, message, charts, colors, collectionDate, series }) {
   const base = data.treasury_direct, { titles, date } = base, day = d => d.split("-").reverse().join("/");
   main.append(el("div", { class: "filters" }, select("direct-scope", "Mostrar", [["offered", "Títulos à venda"], ["all", "Todos, com os que saíram de venda"]], "offered"),
     select("direct-group", "Tipo", groups, "main")));
@@ -61,6 +79,21 @@ export function renderTreasuryDirect({ main, data, el, note, select, state, metr
       [["name", "Título"], ["rate", "Taxa (% ao ano)", number], ["value", "Inflação implícita (% ao ano)", number], ["pair", "Comparado com"]])),
     note("É a inflação média, até o vencimento, que faria o prefixado render o mesmo que o IPCA+ de prazo parecido. Se a inflação ficar abaixo dela, o prefixado rende mais. Se ficar acima, o IPCA+ rende mais."),
     note("Não é uma previsão. A taxa do prefixado também embute um prêmio pelo risco de a inflação subir."));
+
+  if (state["direct-group"] !== "later" && base.implied?.length) {
+    main.append(el("h3", {}, "Inflação implícita mês a mês"), el("div", { class: "filters" }, select("direct-term", "Prazo do prefixado", [["3", "Perto de 3 anos"], ["5", "Perto de 5 anos"]], "3")));
+    const history = impliedHistory(base.implied, Number(state["direct-term"])), first = history[0], last = history.at(-1), top = history.reduce((a, b) => b.value > a.value ? b : a), low = history.reduce((a, b) => b.value < a.value ? b : a);
+    const prices = yearlyInflation(monthlyRates(433, series.get(433) || [])).filter(r => r.date.slice(0, 7) >= first.date.slice(0, 7));
+    const label = r => month(r.date.slice(0, 7) + "-01"), period = label(first) + " a " + label(last), heading = "Inflação implícita e IPCA", source = "Tesouro Nacional, Tesouro Direto, e IBGE, IPCA";
+    const chart = el("div", { class: "chart", role: "group", "aria-label": heading + " · " + period });
+    main.append(el("div", { class: "kpis" }, metric("Agora", number(last.value) + "%", day(last.date) + ", " + last.title), metric("Mais alta", number(top.value) + "%", label(top)), metric("Mais baixa", number(low.value) + "%", label(low))),
+      el("section", { class: "chart-wrap" }, chart, note(source + " · Último dia de cada mês · " + period + " · % ao ano"),
+        note("A inflação implícita olha para a frente, até o vencimento. O IPCA em 12 meses mostra o que já aconteceu."),
+        details("Ver mês a mês em tabela", table([...history].reverse().map(r => ({ ...r, when: day(r.date) })), [["when", "Data"], ["value", "Inflação implícita (% ao ano)", number], ["title", "Prefixado"], ["rate", "Taxa (%)", number], ["pair", "Comparado com"], ["real", "Taxa além do IPCA (%)", number]]))));
+    charts().then(c => c.drawLines(chart, [{ name: "Inflação implícita", color: colors[0], unit: "% a.a.", metric: "value", rows: history.map(r => ({ ...r, reference_period: day(r.date) })) },
+      { name: "IPCA em 12 meses", color: colors[1], unit: "% a.a.", metric: "value", rows: prices }], ["% a.a."], { title: heading, source, period, asOf: collectionDate(base.collected_at) }))
+      .catch(() => { if (chart.isConnected) chart.replaceChildren(message("Gráfico indisponível. Consulte a tabela.", "error")); });
+  }
 
   const initial = list.find(t => t.kind === "Tesouro IPCA+" && t.offered) ?? list[0];
   main.append(el("div", { class: "filters" }, select("direct-title", "Histórico do título", list.map(t => [titleId(t), titleName(t)]), titleId(initial)),
@@ -87,6 +120,7 @@ export function renderTreasuryDirect({ main, data, el, note, select, state, metr
     note("Um título aparece como à venda quando foi vendido em pelo menos um dos últimos cinco dias com registro, até " + day(base.sold_until) + "."),
     note("O nome do Renda+ e do Educa+ traz o ano em que os pagamentos começam. O Renda+ paga por 20 anos, e o Educa+, por 5. A coluna Vencimento mostra o último pagamento."),
     note("Inflação implícita: (1 + taxa do prefixado) ÷ (1 + taxa do IPCA+) − 1, antes do imposto. A comparação usa o título do mesmo tipo com o vencimento mais próximo, mesmo que já não esteja à venda, com até um ano e meio de diferença."),
+    note("Na inflação implícita mês a mês, cada ponto usa o prefixado sem juros semestrais de prazo mais próximo do escolhido. Os dois títulos têm mais de um ano até o vencimento. O título muda com o tempo, e o prazo real também: a tabela mostra quais foram usados."),
     note("Títulos com juros semestrais pagam parte do rendimento a cada seis meses. Os outros pagam tudo no fim."),
     note("O histórico mostra o último dia com preço em cada mês e só inclui títulos que ainda não venceram."),
     el("div", { class: "actions" }, el("a", { href: dataset, target: "_blank", rel: "noopener" }, "Tesouro Transparente · Taxas e preços"),

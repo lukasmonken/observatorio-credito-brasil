@@ -61,6 +61,31 @@ def test_collect_and_publish(tmp_path, serve):
         direct.publish(tmp_path, direct.collect(None, NOW))
 
 
+def test_implied_pairs_month_end_titles():
+    def row(kind, maturity, day, rate, price="900,00"):
+        return dict(zip(direct.PRICE_FIELDS, (kind, maturity, day, rate, rate, price, price, price), strict=True))
+
+    pre, real, day = "Tesouro Prefixado", "Tesouro IPCA+", "30/04/2019"
+    prices = [row(pre, "01/01/2021", day, "7,00"), row(real, "15/05/2019", day, "0,50"), row(real, "15/08/2020", day, "3,00"),
+              # Fora: prazo curto, vencimento sem par, preço zero e dia que não é o último do mês.
+              row(pre, "01/07/2019", day, "6,40"), row(pre, "01/01/2025", day, "8,50"), row(pre, "01/01/2022", day, "7,50", "0,00"),
+              row(pre, "01/01/2021", "29/04/2019", "7,10")]
+    dates = {text: direct._iso(text) for r in prices for text in (r["Data Base"], r["Data Vencimento"])}
+    assert direct.implied(prices, dates) == [["2019-04-30", "2021-01-01", 7.0, "2020-08-15", 3.0]]
+
+
+def test_published_implied_history(published):
+    months = [row[0][:7] for row in published["implied"]]
+    assert months[0] == "2011-01" and months[-1] == published["date"][:7]
+    broken = copy.deepcopy(published)
+    broken["implied"].append(broken["implied"][-1])
+    with pytest.raises(ValueError, match="fora de ordem"):
+        direct.validate(broken)
+    broken["implied"] = [["2020-01-31", "2023-01-01", 80.0, "2022-08-15", 2.0]]
+    with pytest.raises(ValueError, match="fora do esperado"):
+        direct.validate(broken)
+
+
 def test_zero_price_is_skipped(serve):
     serve(lambda p, s: p[5].__setitem__(6, "0,00"))
     title = next(t for t in direct.collect(None, NOW)["titles"] if t["maturity"] == "2032-01-01" and t["kind"] == "Tesouro Educa+")
