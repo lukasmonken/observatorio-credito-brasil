@@ -41,18 +41,20 @@ export function renderDebt(ui) {
   const pay = amount => ({ payment: amount, ...payOff(value, rate, amount, { cap }) });
   const chosen = pay(payment), idle = payOff(value, rate, 0, { cap, limit: 24 }).rows, year = idle[12].balance;
   const loan = middle("personal"), swap = payOff(value, () => loan, payment);
+  // Sem quitar em 50 anos, a dívida só não acaba se o pagamento não vencer os juros. No cartão, os juros têm teto.
+  const ends = card || payment > value * first / 100, never = ends ? "Mais de 50 anos" : "Não quita";
   const used = own !== null || !card ? number(first) + "% ao mês" : number(first) + "% no primeiro mês e " + number(later) + "% nos seguintes";
   main.append(el("h3", {}, "Dívida de " + money(value) + " no " + (card ? "cartão" : "cheque especial")),
     el("div", { class: "kpis" },
-      metric("Pagando " + money(payment) + " por mês", chosen.months ? span(chosen.months) : "Não quita", chosen.months ? "Tempo para quitar" : "O pagamento não cobre os juros"),
-      metric("Juros pagos", chosen.months ? money(chosen.interest) : "—", chosen.months ? number(100 * chosen.interest / value, 0) + "% do valor da dívida" : "A dívida não termina"),
+      metric("Pagando " + money(payment) + " por mês", chosen.months ? span(chosen.months) : never, chosen.months ? "Tempo para quitar" : ends ? "O pagamento é baixo para esta dívida" : "O pagamento não cobre os juros"),
+      metric("Juros pagos", chosen.months ? money(chosen.interest) : "—", chosen.months ? number(100 * chosen.interest / value, 0) + "% do valor da dívida" : ends ? "Aumente o pagamento para ver o total" : "A dívida não termina"),
       metric("Sem pagar nada por 1 ano", money(year), number(year / value, 1) + " vezes a dívida de hoje")),
     ...(chosen.months ? [] : [note("Para quitar em 12 meses, seria preciso pagar cerca de " + money(paymentFor(value, rate, 12, { cap })) + " por mês.")]),
     note("Conta com juros de " + used + (own === null ? ", a taxa do meio entre as instituições." : ", a taxa informada.") + " Não inclui novas compras, multa por atraso nem outras tarifas."),
     ...(own > overdraftCap && !card ? [note("O limite legal do cheque especial é de 8% ao mês para pessoas físicas e MEI. Confira a taxa no extrato.")] : []));
 
   const options = [1, 1.25, 1.5, 2, 3].map(k => pay(payment * k));
-  main.append(el("div", { class: "jobs-table" }, table(options.map(o => ({ payment: number(o.payment), time: o.months ? span(o.months) : "Não quita",
+  main.append(el("div", { class: "jobs-table" }, table(options.map(o => ({ payment: number(o.payment), time: o.months ? span(o.months) : never,
     interest: o.months ? o.interest : null, total: o.months ? o.paid : null })),
   [["payment", "Por mês (R$)"], ["time", "Tempo para quitar"], ["interest", "Juros (R$)", number], ["total", "Total pago (R$)", number]])));
 
