@@ -2099,6 +2099,28 @@ function showLoading() {
   main.replaceChildren(...(page === "overview" ? summaryNodes : [
     el("h2", { id: "page-heading" }, titleOf(page)), message("Carregando dados…")]));
 }
+// O campo usado continua no mesmo ponto da tela, mesmo que o conteúdo acima dele mude de altura.
+// Os gráficos crescem depois de desenhados. Por isso, vale por um instante ou até a pessoa rolar, tocar ou digitar.
+let releasePlace = () => {};
+function holdPlace(id, top) {
+  releasePlace();
+  const keep = () => {
+    const field = document.getElementById(id), moved = field ? field.getBoundingClientRect().top - top : 0;
+    if (Math.abs(moved) > 1) scrollBy(0, moved);
+  };
+  const watcher = new ResizeObserver(keep), events = ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"];
+  const stop = () => {
+    watcher.disconnect();
+    clearTimeout(timer);
+    for (const name of events) window.removeEventListener(name, stop, true);
+    releasePlace = () => {};
+  };
+  const timer = setTimeout(stop, 2000);
+  for (const name of events) window.addEventListener(name, stop, { capture: true, passive: true });
+  releasePlace = stop;
+  keep();
+  watcher.observe(main);
+}
 function render() {
   if (!data) {
     if (!loadFailed) showLoading();
@@ -2119,7 +2141,8 @@ function render() {
   document.title = pageTitle + " · Observatório Econômico do Brasil";
   const active = document.activeElement,
     focus = active?.id,
-    position = active?.type === "search" ? active.selectionStart : null;
+    position = active?.type === "search" ? active.selectionStart : null,
+    place = focus && !changedPage && scrollY > 0 ? active.getBoundingClientRect().top : null;
   for (const node of main.querySelectorAll(".chart"))
     if (chartsPromise) chartsPromise.then((c) => c.dispose(node));
   main.replaceChildren();
@@ -2247,6 +2270,7 @@ function render() {
   if (focus) {
     const replacement = document.getElementById(focus);
     replacement?.focus({ preventScroll: true });
+    if (place != null && replacement) holdPlace(focus, place);
     if (position != null && replacement?.type === "search")
       replacement.setSelectionRange(position, position);
   }
@@ -2422,8 +2446,9 @@ window.addEventListener("hashchange", () => {
   for (const key of pageKeys[restored.page]) { delete state[key]; delete defaults[key]; }
   Object.assign(state, restored.state);
   render();
-  main.focus();
-  main.scrollIntoView({ block: "start" });
+  // Volta ao começo só quando ele já saiu da tela. Senão, a página fica onde está.
+  main.focus({ preventScroll: true });
+  if (main.getBoundingClientRect().top < 0) main.scrollIntoView({ block: "start" });
 });
 resilient(load)
   .then(() => { render(); themeButton.before(accountButton); })
