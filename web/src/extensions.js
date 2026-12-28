@@ -44,6 +44,8 @@ const topics = {
   { id: "informality", key: "informality", label: "Informalidade e subutilização",
     source: "IBGE · PNAD Contínua",
     embed: {}, load: () => import("./informality.js").then(m => m.renderInformality) },
+  { id: "minimum_wage", key: "wage", label: "Salário mínimo", source: "Banco Central · Salário mínimo, e IBGE · INPC e IPCA",
+    embed: {}, load: () => import("./minimum-wage.js").then(m => m.renderMinimumWage) },
   // Usa também o INPC, que já vem com a página de inflação.
   { id: "minimum_wage", key: "work", label: "CLT ou PJ",
     source: "Simulação com as regras do INSS, da Receita Federal e da CLT",
@@ -61,7 +63,9 @@ const topics = {
   { id: "world", key: "world", label: "Países", inline: true, source: "Banco Mundial · Indicadores anuais",
     embed: { ignore: ["world-date", "world-group"] }, load: () => import("./world.js").then(m => m.renderWorld) }],
   // Usa também o IPCA, que já vem com a página de inflação.
-  inflation: [{ id: "savings", key: "savings", label: "CDI e poupança", inline: true,
+  inflation: [{ key: "movers", label: "O que mais subiu", inline: true, source: "IBGE · SIDRA · Preços por produto",
+    load: () => import("./price-movers.js").then(m => m.renderMovers) },
+  { id: "savings", key: "savings", label: "CDI e poupança", inline: true,
     source: "Banco Central · CDI e poupança, e IBGE · IPCA",
     load: () => import("./savings.js").then(m => m.renderSavings) },
   { id: "savings", dataset: "goal_rates", key: "goal", label: "Quanto guardar por mês", inline: true,
