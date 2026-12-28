@@ -2181,11 +2181,18 @@ function render() {
     console.error(error);
   }
   updateLinks();
+  // A imagem é montada só quando a pessoa abre o painel, com os números que estão na tela.
+  const social = main.querySelector(".kpi") ? details("Imagem para redes sociais") : null;
+  social?.addEventListener("toggle", () => {
+    if (!social.open || social.children.length > 1) return;
+    import("./social.js").then(m => m.openSocial(social, main, { el, note }))
+      .catch(() => social.append(message("Não foi possível abrir esta ferramenta. Confira a conexão.", "error")));
+  });
   const field = el("input", { id: "share-url", type: "text", readonly: true, value: location.href, onclick: (e) => e.target.select() });
   const status = el("p", { role: "status", id: "share-status" });
   // O detalhe por região e os temas extras carregam os arquivos depois da página.
   const hasCSV = extended || page === "inflation" || main.querySelector("[data-csv]");
-  main.append(el("div", { class: "page-tools" }, hasCSV ? exportSettings : null, details("Compartilhar análise",
+  main.append(el("div", { class: "page-tools" }, hasCSV ? exportSettings : null, social, details("Compartilhar análise",
     el("button", { type: "button", id: "copy-analysis", onclick: async () => {
       try {
         await navigator.clipboard.writeText(field.value);

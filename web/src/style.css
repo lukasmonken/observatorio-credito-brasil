@@ -137,6 +137,8 @@ main { position: relative; }
 .page-tools details { min-width: 0; padding: 0; border: 0; }
 .page-tools details[open] { flex-basis: 100%; }
 .page-tools label { margin: 12px 0; }
+.social-preview { display: block; width: min(100%, 420px); height: auto; margin: 12px 0; border: 1px solid var(--border); }
+.social-download[aria-disabled="true"] { opacity: .55; pointer-events: none; }
 #share-url { width: 100%; }
 
 /* 5. Campos, botões e abas ----------------------------------------------- */

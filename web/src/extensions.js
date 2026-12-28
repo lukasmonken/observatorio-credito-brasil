@@ -40,6 +40,9 @@ const topics = {
   comparison: [{ id: "credit_states", dataset: "compare_states", key: "states", label: "Estados", inline: true,
     source: "Banco Central · Crédito por estado, e IBGE · PNAD Contínua trimestral",
     load: () => import("./compare-states.js").then(m => m.renderCompareStates) },
+  { id: "credit_states", also: ["informality", "housing", "state_income"], dataset: "portrait_credit", key: "portrait",
+    label: "Retrato do estado", inline: true, source: "IBGE, Banco Central e FipeZAP",
+    load: () => import("./state-portrait.js").then(m => m.renderStatePortrait) },
   { id: "world", key: "world", label: "Países", inline: true, source: "Banco Mundial · Indicadores anuais",
     load: () => import("./world.js").then(m => m.renderWorld) }],
   // Usa também o IPCA, que já vem com a página de inflação.
