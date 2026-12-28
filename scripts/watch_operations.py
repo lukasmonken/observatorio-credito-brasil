@@ -239,7 +239,9 @@ SOURCES = (
     ("data/inflation/7063.json", "INPC detalhado", 60, column_max, "update-inflation.yml"),
     ("data/extensions/comex.json", "Comércio exterior", 60,
      lambda d: month_end(max(d["months"])), "update-extensions.yml"),
-    ("data/extensions/bank_rates.json", "Juros por banco", 45,
+    # A taxa mensal dos imóveis é a parte mais atrasada. O Banco Central divulga cerca de 14 dias úteis depois do mês:
+    # a de dezembro pode chegar em 21/01, 52 dias após o fim de novembro. A parte semanal é vigiada pelo histórico.
+    ("data/extensions/bank_rates.json", "Juros por banco", 60,
      lambda d: min(date.fromisoformat(d["week"][1]), month_end(d["month"])), "update-extensions.yml"),
     ("data/extensions/bank_rates_history.json", "Histórico de juros por banco", 45,
      lambda d: date.fromisoformat(d["until"]), "update-extensions.yml"),
