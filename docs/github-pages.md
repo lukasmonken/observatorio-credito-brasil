@@ -155,7 +155,7 @@ O link guarda a seleção, não congela a coleta. A base disponível ao abrir po
 
 Após uma coleta publicada com sucesso, `scripts/build_bulletin.py` gera Markdown e JSON em `work/bulletin`, adiciona o texto ao resumo da execução no Actions e inclui os arquivos no artifact da coleta (retenção de sete dias). Falhas na coleta não geram um boletim novo.
 
-No site, abra **Visão geral → Detalhes técnicos → Boletim da coleta** para consultar as fontes e baixar os arquivos da última base validada. Avisos operacionais posteriores continuam separados.
+No site, abra **Sobre → Fontes e qualidade → Indicadores da Visão geral → Boletim da coleta** para consultar as fontes e baixar os arquivos da última base validada. Avisos operacionais posteriores continuam separados.
 
 O texto é gerado por regras determinísticas a partir do histórico validado. Distingue novas referências, revisões, preenchimentos históricos e inclusão de séries. Uma coleta sem mudanças não repete novidades anteriores; sem comparação disponível, essa limitação é explícita. A variação mensal usa meses consecutivos da base atual e apenas transformações permitidas: diferença em pontos percentuais para taxas ou variação percentual com denominador positivo. Não preenche lacunas nem atribui causas econômicas.
 

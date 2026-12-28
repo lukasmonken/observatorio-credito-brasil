@@ -31,6 +31,6 @@ A aba **Contas públicas** do Boletim mensal traz um PDF de quatro páginas:
 
 ## Boletim da coleta
 
-O boletim da coleta, em **Visão geral → Detalhes técnicos**, é outro documento: lista o que mudou em cada atualização.
+O boletim da coleta, em **Sobre → Fontes e qualidade → Indicadores da Visão geral**, é outro documento: lista o que mudou em cada atualização.
 
 O conteúdo está em `web/src/bulletin-data.js`, usado pela página (`bulletin.js`) e pelo PDF (`bulletin-pdf.js`).

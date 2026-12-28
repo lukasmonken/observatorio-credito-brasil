@@ -376,45 +376,14 @@ test("Tema funciona com armazenamento bloqueado", async ({ page }) => {
   await expect(page.locator(".js-plotly-plot")).toHaveCount(3);
 });
 
-async function useStaticOverview(page, interact) {
-  const gate = Promise.withResolvers();
-  await page.route("**/site.json", async route => {
-    await gate.promise;
-    await route.continue();
-  }, { times: 1 });
+test("Visão geral leva aos detalhes técnicos, com o boletim da coleta em Markdown", async ({ page }) => {
   await page.goto("#overview");
-  try {
-    await interact(page.locator("#public-summary .technical-details > summary"));
-  } finally {
-    gate.resolve();
-  }
-  await expect(page.locator('main[data-page="overview"] .technical-details')).toBeAttached();
-}
-
-test("Detalhes técnicos respeitam o fechamento por teclado antes da carga", async ({ page }) => {
-  await useStaticOverview(page, async summary => {
-    await summary.press("Enter");
-    await expect(page.locator("#public-summary .indicator-info").first()).toBeVisible();
-    await summary.press("Space");
-  });
-  await expect(page.locator(".technical-details")).toHaveJSProperty("open", false);
-  await expect(page.locator(".technical-details > summary")).toBeFocused();
-});
-
-test("Detalhes técnicos mantêm o foco na mesma fonte ao carregar os dados", async ({ page }) => {
-  const source = page.locator('.indicator-info[data-code="432"] a[href^="https://"]');
-  await useStaticOverview(page, async summary => {
-    await summary.press("Enter");
-    await source.focus();
-  });
-  await expect(source).toBeFocused();
-  await expect(source).toBeVisible();
-});
-
-test("Boletim da coleta exporta Markdown sem reabrir os detalhes após a carga", async ({ page }) => {
-  await useStaticOverview(page, summary => summary.click());
-  await expect(page.locator(".technical-details > summary")).toBeFocused();
+  await expect(page.locator("main .technical-details")).toHaveCount(0);
+  await page.locator("main").getByRole("link", { name: "Detalhes técnicos" }).press("Enter");
+  await expect(page.locator("main h2")).toHaveText("Fontes e qualidade");
   await expect(page.locator(".technical-details")).toHaveJSProperty("open", true);
+  await expect(page.locator(".technical-details")).toContainText(/Data-base da coleta: \d{2}\/\d{2}\/\d{4}/);
+  await expect(page.locator('.indicator-info[data-code="432"] a[href^="https://"]')).toBeVisible();
   await page.getByText("Boletim da coleta", {exact: true}).click();
   await page.locator("#theme-toggle").click();
   await expect(page.locator("#theme-toggle")).toBeFocused();
@@ -428,7 +397,10 @@ test("Boletim da coleta exporta Markdown sem reabrir os detalhes após a carga",
   expect(text).toContain("# Boletim da coleta");
   expect(text).toContain("Coleta anterior:");
   expect(file.suggestedFilename()).toMatch(/^boletim-.+\.md$/);
-  await expect(page.locator(".js-plotly-plot")).toHaveCount(3);
+  // Pelo menu, a página abre com o painel fechado.
+  await page.goto("about:blank");
+  await page.goto("#quality");
+  await expect(page.locator(".technical-details")).toHaveJSProperty("open", false);
 });
 
 test("Inflação: catálogo ampliado, acumulados, grupos, exportação e tema", async ({ page }) => {
@@ -779,7 +751,6 @@ test('Visão geral inicial, histórico, exportação e atalhos', async ({page}) 
   await expect(page.locator('main h2')).toHaveText('Visão geral');
   await expect(page.locator('.overview-kpis .kpi')).toHaveCount(9);
   await expect(page.locator('.overview-kpis')).toContainText('trimestre');
-  await expect(page.locator('.technical-details')).toContainText(/Data-base da coleta: \d{2}\/\d{2}\/\d{4}/);
   await page.locator('#panorama-code').selectOption('22109');
   await expect(page.locator('.js-plotly-plot')).toHaveCount(3);
   await expect.poll(()=>page.locator('.indicator-history .js-plotly-plot').evaluate(n=>n.data[0].y.some(v=>v!==null))).toBe(true);

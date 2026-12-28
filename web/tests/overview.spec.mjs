@@ -63,16 +63,15 @@ test("Detalhes técnicos abrem a ficha certa e preservam a navegação por tecla
   await expect(page.locator(".overview-changes .change-count")).toBeVisible();
   const panel = page.locator(".technical-details");
   const sections = panel.locator(".indicator-info");
-  await expect(sections).toHaveCount(9);
   for (const code of ["433", "432", "21084", "29037", "29034"]) {
     const card = page.locator('article[aria-labelledby="indicator-' + code + '"]');
     await expect(card.getByRole("heading", { level: 3 })).toBeVisible();
     await expect(card.locator("details, p")).toHaveCount(0);
     await expect(card).not.toContainText("SGS");
     const info = sections.and(page.locator('[data-code="' + code + '"]'));
-    await expect(info).toBeHidden();
-    await panel.locator(":scope > summary").focus();
-    await page.keyboard.press("Space");
+    await page.locator(".overview-details").focus();
+    await page.keyboard.press("Enter");
+    await expect(sections).toHaveCount(9);
     await expect(panel).toContainText("Pontos percentuais");
     await expect(info).toBeVisible();
     await expect(info).toContainText("SGS " + code);
@@ -80,6 +79,7 @@ test("Detalhes técnicos abrem a ficha certa e preservam a navegação por tecla
     await link.focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#dictionary-code")).toHaveValue(code);
+    await page.goBack();
     await page.goBack();
     await expect(page.locator("main h2")).toHaveText("Visão geral");
   }
@@ -93,6 +93,7 @@ test("Cartões únicos exibem valor, referência e direção com defasagem nos d
   // A meta Selic vigente traz o dia da pesquisa Focus e fica fora da defasagem mensal.
   const stamps = await cards.locator("time").evaluateAll(nodes => nodes.map(n => n.dateTime));
   const newest = new Date(Math.max(...stamps.filter(s => s.length === 7).map(s => Date.parse(s))));
+  const lags = [];
   for (const [i, stamp] of stamps.entries()) {
     const card = cards.nth(i), date = Date.parse(stamp);
     await expect(card.locator(".value")).toHaveText(/\d,\d{2}/);
@@ -100,14 +101,11 @@ test("Cartões únicos exibem valor, referência e direção com defasagem nos d
       await expect(card.locator("#indicator-432")).toHaveCount(1);
       await expect(card.locator("time")).toHaveText("Vigente em " + stamp.split("-").reverse().join("/"));
       await expect(card.locator(".monthly-trend")).toHaveCount(0);
-      await expect(page.locator(".indicator-info").nth(i)).not.toContainText("antes que a referência");
+      lags.push(0);
       continue;
     }
     const ref = new Date(date);
-    const lag = (newest.getUTCFullYear()-ref.getUTCFullYear())*12 + newest.getUTCMonth()-ref.getUTCMonth();
-    const info = page.locator(".indicator-info").nth(i);
-    if (lag) await expect(info).toContainText(lag === 1 ? "1 mês antes" : lag+" meses antes");
-    else await expect(info).not.toContainText("antes que a referência mais recente");
+    lags.push((newest.getUTCFullYear()-ref.getUTCFullYear())*12 + newest.getUTCMonth()-ref.getUTCMonth());
   }
   for (const code of [432, 21084, 29037, 29034]) {
     const trend = page.locator('article[aria-labelledby="indicator-' + code + '"] .monthly-trend');
@@ -117,6 +115,12 @@ test("Cartões únicos exibem valor, referência e direção com defasagem nos d
   }
   await expect(page.locator(".overview-chart .methodology-break")).toHaveCount(1);
   await expect(page.locator(".methodology-break a")).toHaveAttribute("href", /bcb\.gov\.br.*rpm202509b6p\.pdf/);
+  await page.locator(".overview-details").click();
+  for (const [i, lag] of lags.entries()) {
+    const info = page.locator(".indicator-info").nth(i);
+    if (lag) await expect(info).toContainText(lag === 1 ? "1 mês antes" : lag+" meses antes");
+    else await expect(info).not.toContainText("antes que a referência");
+  }
 });
 
 test("Controles em português com foco e contraste nos dois temas", async ({ page }) => {
