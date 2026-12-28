@@ -33,6 +33,8 @@ A cada mês, a dívida recebe os juros e depois o pagamento. Sem uma taxa inform
 - **Cartão:** taxa do rotativo no primeiro mês e do parcelado nos seguintes. A soma dos juros para no valor original da dívida, como manda a Lei 14.690/2023.
 - **Cheque especial:** uma taxa só. Acima de 8% ao mês, a tela avisa do limite da Resolução CMN 4.765/2019.
 
+A conta vai até 50 anos. Acima disso, a tela mostra "Mais de 50 anos". "Não quita" aparece só quando o pagamento não vence os juros, o que não ocorre no cartão, por causa do teto. O pagamento para quitar em 12 meses segue as mesmas taxas e o mesmo teto.
+
 Novas compras, multa por atraso e tarifas não entram.
 
 ## Trocar a dívida de banco

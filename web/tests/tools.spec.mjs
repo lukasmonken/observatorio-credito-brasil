@@ -100,6 +100,19 @@ test("Trocar de calculadora pelo seletor, compartilhar e voltar ao menu", async 
   await expect(page.locator(".tool-group a")).toHaveCount(17);
 });
 
+test("Dívida que demora décadas não aparece como impossível de quitar", async ({ page }) => {
+  // No cartão, os juros param no valor da dívida: 6.000 ÷ 5 = 1.200 meses.
+  await page.goto("#calculators?v=1&calculators-view=debt&debt-value=3.000%2C00&debt-payment=5%2C00");
+  const main = page.locator("main"), kpis = main.locator(".kpi .value");
+  await expect(kpis.first()).toHaveText("Mais de 50 anos");
+  await expect(main).toContainText("Para quitar em 12 meses, seria preciso pagar cerca de");
+  for (const text of ["Não quita", "não cobre os juros", "não termina"]) await expect(main).not.toContainText(text);
+  // Sem teto, um pagamento menor que os juros nunca acaba com a dívida.
+  await page.locator("#debt-type").selectOption("overdraft");
+  await expect(kpis.first()).toHaveText("Não quita");
+  await expect(main).toContainText("O pagamento não cobre os juros");
+});
+
 test("Calculadoras novas aparecem também nas abas dos temas", async ({ page }) => {
   for (const [route, view, name] of [["ifdata", "debt", "Dívida no cartão ou cheque"], ["ifdata", "switch", "Trocar a dívida de banco"],
     ["labor", "salary", "Salário e inflação"], ["activity", "rent", "Reajuste de aluguel"], ["inflation", "basket", "Minha inflação"]]) {
