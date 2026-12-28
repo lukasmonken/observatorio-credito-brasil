@@ -114,7 +114,8 @@ test("minha inflação pondera pelos gastos e com os pesos iguais repete o grupo
   near(both.parts.reduce((a, p) => a + p.more, 0), both.total - both.before);
   // Com os pesos do IBGE no início, o resultado é o próprio índice geral do mês.
   const table = JSON.parse(readFileSync(new URL("../../data/inflation/7060.json", import.meta.url)));
-  const month = "2026-06-01", rows = table.rows.filter(r => r[0] === month && r[1] === "1");
+  // O arquivo guarda só os últimos 36 meses. Um mês fixo sairia dele.
+  const month = table.rows.reduce((last, r) => r[0] > last ? r[0] : last, ""), rows = table.rows.filter(r => r[0] === month && r[1] === "1");
   const level = n => rows.filter(r => table.categories[r[2]].level === n).sort((a, b) => Number(a[2]) - Number(b[2]));
   const parts = level(1);
   assert.equal(parts.length, groups.length);
