@@ -599,6 +599,8 @@ function panelCharts(page, topic) {
   if (!topic.embed) return charts;
   let count = 0;
   return () => charts().then(c => ({ ...c, drawLines(plot, lines, units, meta) {
+    // O gráfico incorporado é achado pela posição. Um gráfico sem incorporação não entra na contagem.
+    if (meta.embed === false) return c.drawLines(plot, lines, units, meta);
     const index = count++;
     return c.drawLines(plot, lines, units, { ...meta, onEmbed: () => {
       const shown = readShare(pageHash(page)).state;

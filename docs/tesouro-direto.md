@@ -29,6 +29,16 @@ O mercado conta dias úteis. Nos prefixados à venda em 23/12/2026, a contagem e
 
 O gráfico mês a mês começa em janeiro de 2011. Em cada fim de mês, usa o prefixado sem juros semestrais de prazo mais próximo do escolhido (3 ou 5 anos) e o IPCA+ sem juros semestrais de vencimento mais próximo. Os dois precisam ter mais de um ano até o vencimento, porque perto do fim a taxa reflete poucos meses. O título usado muda com o tempo, e a tabela mostra qual foi. O arquivo guarda esses pares no campo `implied`, com os títulos que já venceram.
 
+## Curva de juros
+
+Mostra a taxa de compra de cada vencimento em três datas: a mais recente, o fim do mês anterior e o fim do mesmo mês do ano anterior. A curva usa um tipo de título por vez, inclusive os que já saíram de venda.
+
+Só entram taxas com mais de um ano até o vencimento. Como o arquivo guarda apenas títulos que ainda não venceram, essa regra garante que a curva de 12 meses antes esteja completa.
+
+**Juros embutidos em cada período** é a taxa por ano entre um vencimento e o seguinte: ((1 + taxa longa)^prazo longo ÷ (1 + taxa curta)^prazo curto)^(1 ÷ diferença de prazos) − 1, com prazos em dias corridos ÷ 365,25. Só vale para prefixados sem juros semestrais, que pagam tudo no fim. Em 23/12/2026, a conta com preços e dias úteis deu o mesmo resultado entre vencimentos: 13,40%, 13,91% e 14,19%.
+
+A curva não é uma previsão, porque as taxas embutem prêmio de risco. Ela não pode ser incorporada em outros sites e fica fora da numeração dos gráficos incorporados, que identifica cada um pela posição.
+
 ## Renda mensal
 
 **Inflação → Renda mensal**, também em **Calculadoras**, combina Educa+ (60 parcelas mensais) e Renda+ (240) para cobrir todos os anos escolhidos. Calcula quanto investir para uma renda ou a renda que um valor paga.
@@ -53,4 +63,4 @@ Não é uma renda vitalícia: termina no último pagamento dos títulos à venda
 
 `python scripts/update_treasury_direct.py` baixa os dois arquivos, cerca de 22 MB, e grava `data/extensions/treasury_direct.json`. A rotina `update-extensions.yml` executa a coleta todo dia útil. A publicação é recusada se faltar um dos três tipos principais, se o preço do prefixado não for compatível com a taxa (diferença acima de 3%), se os dois arquivos tiverem datas distantes ou se a data for anterior à publicada.
 
-O código está em `web/src/treasury-direct.js`, `web/src/bonds.js`, `web/src/income.js` e `observatorio/treasury_direct.py`.
+O código está em `web/src/treasury-direct.js`, `web/src/yield-curve.js`, `web/src/bonds.js`, `web/src/income.js` e `observatorio/treasury_direct.py`.

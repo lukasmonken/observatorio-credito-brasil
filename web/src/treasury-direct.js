@@ -1,6 +1,7 @@
 import { monthlyRates } from "./calculator.js";
 import { finite } from "./model.js";
 import { shareHash } from "./share.js";
+import { renderYieldCurve } from "./yield-curve.js";
 
 export const dataset = "https://www.tesourotransparente.gov.br/ckan/dataset/taxas-dos-titulos-ofertados-pelo-tesouro-direto";
 const later = kind => /^Tesouro (Renda|Educa)\+/.test(kind);
@@ -72,6 +73,8 @@ export function renderTreasuryDirect({ main, data, el, note, select, state, metr
   ...(base.unpriced.length ? [note("Também à venda, mas sem preço neste arquivo do Tesouro: " + base.unpriced.map(([kind, maturity]) => kind + " " + maturity.slice(0, 4)).join(", ") + ".")] : []),
   el("div", { class: "actions" }, el("a", { class: "text-link", href: shareHash("calculators", { "calculators-view": "bonds" }) }, "Simular um investimento até o vencimento"),
     el("a", { class: "text-link", href: shareHash("inflation", { "inflation-view": "income" }) }, "Montar uma renda mensal por muitos anos")));
+
+  if (state["direct-group"] !== "later") renderYieldCurve({ main, base, el, note, select, state, metric, table, details, number, message, charts, collectionDate, series });
 
   const implied = list.map(t => ({ t, ...impliedInflation(t, titles) })).filter(r => r.pair);
   if (implied.length) main.append(el("h3", {}, "Inflação implícita nos prefixados"),

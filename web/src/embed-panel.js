@@ -23,7 +23,7 @@ export async function loadPanel(hash, index) {
     if (!values.includes(state[key])) state[key] = values.includes(String(initial)) ? String(initial) : values[0];
     return el("label", { for: key }, label, el("select", { id: key }));
   };
-  const drawLines = (plot, series, units, meta) => { found.push({ series, units, meta }); };
+  const drawLines = (plot, series, units, meta) => { if (meta.embed !== false) found.push({ series, units, meta }); };
   show({ main: el("main"), el, note: blank, message: blank, select, state, metric: blank, table: blank, details: blank, download: blank,
     number, month, colors, series: Map.groupBy(support.rows, r => r.code), render() {}, charts: () => Promise.resolve({ drawLines }),
     collectionDate: stamp => new Date(stamp).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }),
