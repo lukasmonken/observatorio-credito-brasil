@@ -48,3 +48,12 @@ def test_quotes_run_apart_with_the_same_rules():
     for part in (r"concurrency:.*?group: (\S+ \S+ \S+)", r"(permissions:\n  contents: read)\n", r"( +- name: Autorizar publicação.+)\Z",
                  r"(uses: actions/setup-python.+?requirements-update\.txt)"):
         assert re.search(part, QUOTES, re.S).group(1) == re.search(part, WORKFLOW, re.S).group(1)
+
+
+@pytest.mark.parametrize("workflow,sources", [(WORKFLOW, 20), (QUOTES, 2)], ids=["extensions", "quotes"])
+def test_job_outlives_every_slow_source_and_the_publication(workflow, sources):
+    # Se o job for interrompido, as fontes já coletadas também se perdem.
+    limit, each = (int(re.search(p, workflow).group(1)) for p in (r"timeout-minutes: (\d+)", r"timeout --kill-after=15s (\d+)m"))
+    script = (FOLDER.parents[1] / "scripts/publish_collection_pr.sh").read_text(encoding="utf-8")
+    publication = int(re.search(r"attempt<(\d+)", script).group(1)) * 20 / 60
+    assert limit >= sources * (each + 0.25) + publication + 5
