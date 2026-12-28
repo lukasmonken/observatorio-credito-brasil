@@ -26,7 +26,7 @@ export const pageKeys = {
   overview: ["panorama-code", "overview-window"],
   ifdata: ["ifdata-view", "fees-bank", "fees-other", "fees-service", "fees-kind", "rates-segment", "rates-product", "rates-bank", "rates-period", "rates-month", ...toolKeys.loan, ...toolKeys.debt, ...toolKeys.switch, ...toolKeys.prepay, "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
-    "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
+    "accounts-date", "accounts-period", "accounts-price", "accounts-open", "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
   activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "pix-date", "pix-metric", "pix-state", "pix-other", "pix-local", ...toolKeys.home, ...toolKeys.rent, "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
   external: ["external-view", ...toolKeys.exchange, "comex-country", "comex-product", "comex-reference", "comex-rank", "external-code", "external-metric", "external-reference", ...periods("external")],
   labor: ["labor-view", "wage-index", ...periods("wage"), ...toolKeys.work, ...toolKeys.salary, "jobs-date", "jobs-sector", "jobs-metric", "informal-date", "informal-metric", "informal-quarter", "informal-place", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
@@ -64,6 +64,7 @@ function valid(key, value) {
   if (key === "period-view") return ["pair", "governments", "crises"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
+  if (key === "accounts-open") return /^\d{1,2}(\.\d{1,2}){0,6}$/.test(value) ? value : undefined;
   if (key === "calculators-view") return Object.hasOwn(toolKeys, value) ? value : undefined;
   if (["loan-rate", "prepay-rate", "home-rate", "home-inflation", "home-invest", "home-tr", "home-costs", "home-upkeep", "debt-rate", "switch-rate", "switch-offer", "bonds-selic", "bonds-ipca", "income-ipca"].includes(key)) return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
   if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial", "home-price", "home-down", "home-rent", "home-fees", "work-salary", "work-benefits", "work-value", "work-costs",

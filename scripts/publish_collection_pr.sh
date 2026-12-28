@@ -7,7 +7,7 @@ case "$1" in
   bacen) scope=('data/processed/'); title='Atualizar dados do Banco Central' ;;
   ibge) scope=('data/inflation/'); title='Atualizar inflação do IBGE' ;;
   regional) scope=('data/regional/'); title='Atualizar desocupação regional do IBGE' ;;
-  treasury) scope=('data/treasury/'); title='Atualizar contas do Governo Central pelo Tesouro Nacional' ;;
+  treasury) scope=('data/treasury/' 'data/extensions/public_accounts.json'); title='Atualizar contas do Governo Central pelo Tesouro Nacional' ;;
   focus) scope=('data/focus/'); title='Atualizar expectativas do Focus para juro real ex-ante' ;;
   extensions) scope=('data/extensions/'); title='Atualizar crédito, imóveis e comércio exterior' ;;
   ifdata) scope=('data/ifdata/'); title='Atualizar indicadores de capital das instituições financeiras pelo IFData' ;;

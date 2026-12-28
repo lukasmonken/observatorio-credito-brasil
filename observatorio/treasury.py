@@ -1,6 +1,7 @@
 """RTN da STN, tabela 1.1 mensal do Governo Central a preços correntes."""
 
 from datetime import date, datetime, timedelta, timezone
+from contextlib import contextmanager
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -122,7 +123,8 @@ def _sheet_rows(sheet):
     ]
 
 
-def parse_xlsx(content):
+@contextmanager
+def open_workbook(content):
     if not openpyxl.DEFUSEDXML:
         raise RuntimeError("A leitura do RTN requer defusedxml habilitado no openpyxl")
     if len(content) > MAX_FILE:
@@ -136,13 +138,18 @@ def parse_xlsx(content):
             BytesIO(content), read_only=True, data_only=True, keep_links=False
         )
         try:
-            if "1.1" not in workbook.sheetnames:
-                raise ValueError("Tabela 1.1 do RTN ausente")
-            rows = _sheet_rows(workbook["1.1"])
+            yield workbook
         finally:
             workbook.close()
     except BadZipFile as exc:
         raise ValueError("XLSX do RTN inválido") from exc
+
+
+def parse_xlsx(content):
+    with open_workbook(content) as workbook:
+        if "1.1" not in workbook.sheetnames:
+            raise ValueError("Tabela 1.1 do RTN ausente")
+        rows = _sheet_rows(workbook["1.1"])
     return _rows_checked(rows, datetime.now(timezone.utc).date())
 
 
@@ -202,7 +209,8 @@ def _download(session, url, limit):
     return bytes(content)
 
 
-def collect():
+def fetch():
+    """Planilha mensal e a data informada pela fonte."""
     retries = Retry(
         total=2, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504]
     )
@@ -227,16 +235,24 @@ def collect():
         url = _file_url(resource.get("url"))
         _timestamp(resource.get("last_modified"))
         content = _download(session, url, MAX_FILE)
+    return content, url, resource["last_modified"]
+
+
+def build(content, url, updated_at):
     return validate(
         {
             "source_url": SOURCE_URL,
             "file_url": url,
-            "source_updated_at": resource["last_modified"],
+            "source_updated_at": updated_at,
             "collected_at": datetime.now(timezone.utc).isoformat(),
             "sha256": sha256(content).hexdigest(),
             "rows": parse_xlsx(content),
         }
     )
+
+
+def collect():
+    return build(*fetch())
 
 
 def load_treasury(root: Path):

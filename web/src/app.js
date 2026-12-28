@@ -605,7 +605,7 @@ function panelCharts(page, topic) {
     return c.drawLines(plot, lines, units, { ...meta, onEmbed: () => {
       const shown = readShare(pageHash(page)).state;
       const kept = Object.fromEntries(Object.entries(shown).filter(([key]) =>
-        key === page + "-view" || document.getElementById(key) && !topic.embed.ignore?.includes(key)));
+        key === page + "-view" || topic.embed.keep?.includes(key) || document.getElementById(key) && !topic.embed.ignore?.includes(key)));
       return showEmbed(plot.closest(".chart-wrap"), { panel: shareHash(page, kept), index, title: meta.title, period: meta.period,
         fixed: Object.keys(kept).some(isTime), years: Number(lines[0].rows.at(-1).date.slice(0, 4)) - Number(lines[0].rows[0].date.slice(0, 4)) });
     } });
@@ -2192,7 +2192,8 @@ function render() {
       : page === "family"
       ? [["indicators", "Indicadores"], ["pressure", "Pressão financeira"]]
       : page === "fiscal"
-      ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"]]
+      ? [["bcb", "Dívidas e resultados · BCB"], ["tesouro", "Receitas e despesas · Tesouro"],
+        ...published.map(topic => [topic.key, topic.label])]
       : [[creditView, "Indicadores de crédito"], ["concessions", "Concessões de crédito"], ["focus", "Juro real ex-ante"],
          ["focus-actual", "Focus × realizado"]];
     const activeView = views.find(([key]) => key === state[page + "-view"])?.[0] || views[0][0];
