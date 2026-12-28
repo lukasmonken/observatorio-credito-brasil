@@ -57,17 +57,88 @@ test("Simulações não têm botão Incorporar e endereço de simulação é rec
   await expect(page.getByText("Não foi possível abrir este gráfico.")).toBeVisible();
 });
 
-test("Calculadoras abre cada ferramenta na tela certa", async ({ page }) => {
+test("Calculadoras abre cada ferramenta na própria página", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
   await page.goto("./");
   await page.locator("main").getByRole("link", { name: "Calculadoras" }).click();
   const links = page.locator(".tool-group a");
-  await expect(links).toHaveCount(7);
-  for (let i = 0; i < 7; i++) {
-    const href = await links.nth(i).getAttribute("href"), name = await links.nth(i).textContent();
-    await links.nth(i).click();
-    await expect(page.locator('.panel-views [aria-current="page"]')).toHaveText(name === "Corrigir um valor" ? "Calculadora" : name);
-    await expect(page).toHaveURL(new RegExp(href.split("?")[0]));
-    await page.goto("#calculators");
+  await expect(links).toHaveCount(14);
+  const names = await links.allTextContents();
+  for (const name of names) {
+    await page.locator(".tool-group").getByRole("link", { name, exact: true }).click();
+    await expect(page.locator("#calculators-view option:checked")).toHaveText(name);
+    await expect(page).toHaveTitle(name + " · Observatório Econômico do Brasil");
+    await expect(page.locator("main .kpi").first()).toBeVisible();
+    expect(await page.locator("main").innerText()).not.toMatch(/\b(null|undefined|NaN)\b/);
+    await expect(page.getByRole("button", { name: "Incorporar" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Todas as calculadoras" }).click();
+    await expect(links).toHaveCount(14);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("Trocar de calculadora pelo seletor, compartilhar e voltar ao menu", async ({ page }) => {
+  await page.goto("#calculators?v=1&calculators-view=debt&debt-value=1.000%2C00&debt-payment=600%2C00&debt-rate=10%2C00");
+  const kpis = page.locator("main .kpi .value");
+  await expect(kpis).toHaveText(["2 meses", "R$ 150,00", "R$ 2.000,00"]);
+  await page.locator("#debt-type").selectOption("overdraft");
+  await expect(page.getByText("O limite legal do cheque especial é de 8% ao mês")).toBeVisible();
+  await page.locator("#debt-payment").fill("50,00");
+  await expect(kpis.first()).toHaveText("Não quita");
+  await page.locator("#debt-value").fill("abc");
+  await expect(page.getByText("Informe a dívida e o pagamento em reais")).toBeVisible();
+  await page.locator("#calculators-view").selectOption("switch");
+  await page.locator("#switch-offer").fill("4,00");
+  await expect(page.getByRole("heading", { name: "A troca não compensa" })).toBeVisible();
+  await page.locator("#switch-offer").fill("2,00");
+  await expect(page.getByRole("heading", { name: "A troca compensa" })).toBeVisible();
+  await expect(page).toHaveURL(/calculators-view=switch.*switch-offer=2%2C00/);
+  expect(page.url()).not.toContain("debt-");
+  await page.locator('nav a[data-page="calculators"]').click();
+  await expect(page.locator(".tool-group a")).toHaveCount(14);
+});
+
+test("Calculadoras novas aparecem também nas abas dos temas", async ({ page }) => {
+  for (const [route, view, name] of [["ifdata", "debt", "Dívida no cartão ou cheque especial"], ["ifdata", "switch", "Trocar a dívida de banco"],
+    ["labor", "salary", "Salário e inflação"], ["activity", "rent", "Reajuste de aluguel"], ["inflation", "basket", "Minha inflação"]]) {
+    await page.goto("#" + route + "?v=1&" + route + "-view=" + view);
+    await expect(page.locator('.panel-views [aria-current="page"]')).toHaveText(name);
+    await expect(page.locator("main .kpi").first()).toBeVisible();
+  }
+});
+
+test("Salário, aluguel, compra, reserva e inflação pessoal respondem ao que é digitado", async ({ page }) => {
+  await page.goto("#calculators?v=1&calculators-view=salary&salary-before=1.000%2C00&salary-now=2.000%2C00&salarystart=2024-01-01&salaryend=2024-12-01&salary-index=433");
+  await expect(page.getByRole("heading", { name: "O salário subiu mais que a inflação" })).toBeVisible();
+  await expect(page.locator("main .kpi .value").nth(1)).toHaveText("R$ 1.048,31");
+  await page.goto("#calculators?v=1&calculators-view=rent&rent-value=1.000%2C00&rent-index=189&rent-month=2024-01-01&rent-asked=1.000%2C00");
+  await expect(page.getByText("O índice caiu no período.")).toBeVisible();
+  await expect(page.locator("main .kpi small").nth(2)).toContainText("acima do índice");
+  await page.goto("#calculators?v=1&calculators-view=cash&cash-price=1.000%2C00&cash-total=1.000%2C00&cash-count=10");
+  await expect(page.getByRole("heading", { name: "Parcelar e deixar o dinheiro rendendo sai mais barato" })).toBeVisible();
+  await page.goto("#calculators?v=1&calculators-view=reserve&reserve-spend=1.000%2C00&reserve-cover=3&reserve-initial=3.000%2C00&reserve-deposit=100%2C00");
+  await expect(page.locator("main .kpi .value")).toHaveText(["R$ 3.000,00", "R$ 0,00", "Já tem"]);
+  await page.goto("#calculators?v=1&calculators-view=basket");
+  for (const key of ["housing", "goods", "clothes", "transport", "health", "personal", "school", "phone"]) await page.locator("#basket-" + key).fill("");
+  await expect(page.locator("main .jobs-table tbody tr")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator("main .jobs-table tbody tr")).toHaveCount(1);
+  await page.locator("#basket-food").fill("");
+  await expect(page.getByText("Informe o gasto em pelo menos um grupo.")).toBeVisible();
+});
+
+test("Calculadoras novas cabem na tela do celular", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const view of ["debt", "switch", "cash", "reserve", "salary", "rent", "basket"]) {
+    await page.goto("#calculators?v=1&calculators-view=" + view);
+    await expect(page.locator("main .jobs-table table").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), view).toBe(true);
+    // A 375 px, a tabela principal aparece inteira.
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await page.locator("main .jobs-table .table-wrap").first().evaluate(n => n.scrollWidth - n.clientWidth), view).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 360, height: 800 });
   }
 });
 

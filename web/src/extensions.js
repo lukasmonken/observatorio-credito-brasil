@@ -1,3 +1,5 @@
+import { tools } from "./calculators.js";
+
 // Os dados e gráficos das abas adicionais só são baixados após uma escolha.
 // `embed` libera o botão Incorporar. `ignore` lista filtros que não mudam o gráfico. Simulações ficam de fora.
 const topics = {
@@ -19,14 +21,23 @@ const topics = {
   // Só depende do que a pessoa digita. Fica junto do simulador e segue a mesma base.
   { id: "bank_rates", dataset: "prepay_rates", key: "prepay", label: "Antecipar parcelas",
     source: "Simulação com os juros informados do contrato",
-    load: () => import("./prepay.js").then(m => m.renderPrepay) }],
+    load: () => import("./prepay.js").then(m => m.renderPrepay) },
+  { id: "bank_rates", dataset: "loan_rates", key: "debt", label: "Dívida no cartão ou cheque especial",
+    source: "Simulação com as taxas de juros por instituição do Banco Central",
+    load: () => import("./debt.js").then(m => m.renderDebt) },
+  { id: "bank_rates", dataset: "loan_rates", key: "switch", label: "Trocar a dívida de banco",
+    source: "Simulação com as taxas de juros por instituição do Banco Central",
+    load: () => import("./switch-debt.js").then(m => m.renderSwitch) }],
   activity: [{ id: "housing", key: "housing", label: "Imóveis e construção",
     base: "Indicadores de atividade", source: "Mercado imobiliário e custos da construção",
     embed: {}, load: () => import("./housing.js").then(m => m.renderHousing) },
   // Junta três bases já publicadas: preços de imóveis, juros por banco e CDI com TR.
   { id: "housing", also: ["bank_rates", "savings"], dataset: "home_base", key: "home", label: "Financiar ou alugar",
     source: "Simulação com dados do Banco Central, IBGE e FipeZAP",
-    load: () => import("./home.js").then(m => m.renderHome) }],
+    load: () => import("./home.js").then(m => m.renderHome) },
+  // Sem `id`: usa só as séries de inflação que já vêm com o site.
+  { key: "rent", label: "Reajuste de aluguel", source: "IPCA e INPC do IBGE, IGP-M da FGV · Distribuição pelo Banco Central",
+    load: () => import("./rent.js").then(m => m.renderRent) }],
   labor: [{ id: "jobs", key: "jobs", label: "Emprego com carteira",
     base: "Desocupação e renda", source: "Ministério do Trabalho e Emprego · Novo Caged · Distribuição pelo Banco Central",
     embed: {}, load: () => import("./jobs.js").then(m => m.renderJobs) },
@@ -36,7 +47,10 @@ const topics = {
   // Usa também o INPC, que já vem com a página de inflação.
   { id: "minimum_wage", key: "work", label: "CLT ou PJ",
     source: "Simulação com as regras do INSS, da Receita Federal e da CLT",
-    load: () => import("./work.js").then(m => m.renderWork) }],
+    load: () => import("./work.js").then(m => m.renderWork) },
+  { id: "minimum_wage", key: "salary", label: "Salário e inflação",
+    source: "IPCA e INPC do IBGE, e salário mínimo · Distribuição pelo Banco Central",
+    load: () => import("./salary.js").then(m => m.renderSalary) }],
   // A página Comparações já tem abas próprias. Esta entra ao lado delas e reaproveita a base de crédito.
   comparison: [{ id: "credit_states", dataset: "compare_states", key: "states", label: "Estados", inline: true,
     source: "Banco Central · Crédito por estado, e IBGE · PNAD Contínua trimestral",
@@ -52,14 +66,28 @@ const topics = {
     load: () => import("./savings.js").then(m => m.renderSavings) },
   { id: "savings", dataset: "goal_rates", key: "goal", label: "Quanto guardar por mês", inline: true,
     source: "Simulação com as taxas do Banco Central",
-    load: () => import("./goal.js").then(m => m.renderGoal) }],
+    load: () => import("./goal.js").then(m => m.renderGoal) },
+  { key: "basket", label: "Minha inflação", inline: true, source: "IBGE · IPCA por grupo · Distribuição pelo Banco Central",
+    load: () => import("./my-inflation.js").then(m => m.renderMyInflation) }],
+  // Só na página Calculadoras.
+  calculators: [{ id: "savings", dataset: "goal_rates", key: "cash", label: "À vista ou parcelado",
+    source: "Simulação com as taxas do Banco Central",
+    load: () => import("./cash.js").then(m => m.renderCash) },
+  { id: "savings", dataset: "goal_rates", key: "reserve", label: "Reserva de emergência",
+    source: "Simulação com as taxas do Banco Central",
+    load: () => import("./reserve.js").then(m => m.renderReserve) }],
   external: { id: "comex", key: "comex", label: "Comércio por parceiro e produto",
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
     embed: {}, load: () => import("./comex.js").then(m => m.renderComex) },
 };
 
 export const pageTopics = page => [].concat(topics[page] ?? []);
-export const activeTopic = (page, state) => pageTopics(page).find(topic => topic.key === state[page + "-view"]);
+export function activeTopic(page, state) {
+  const view = state[page + "-view"];
+  // Na página Calculadoras, a ferramenta abre ali mesmo, com a tela do assunto dela.
+  const home = page === "calculators" ? tools.find(tool => tool.view === view)?.page : page;
+  return pageTopics(home).find(topic => topic.key === view);
+}
 
 async function fetchDataset({ file, sha256 }) {
   if (!/^[a-f0-9]{64}$/.test(sha256) || file !== "extension-" + sha256.slice(0, 16) + ".json")
@@ -76,14 +104,14 @@ async function fetchDataset({ file, sha256 }) {
 const cache = new Map();
 export function renderTopic(topic, ui) {
   const { data, main, message, render, el } = ui;
-  const ids = [topic.id, ...(topic.also || [])], names = [topic.dataset || topic.id, ...(topic.also || [])];
+  const ids = [topic.id, ...(topic.also || [])].filter(Boolean), names = [topic.dataset || topic.id, ...(topic.also || [])].filter(Boolean);
   const descriptors = ids.map(id => data.extensions?.[id]);
   if (descriptors.includes(undefined)) {
     main.append(message("Esta edição ainda não inclui o detalhamento selecionado."));
     return;
   }
   // Duas abas podem usar a mesma base com telas diferentes.
-  const entry = names[0] + descriptors.map(d => d.sha256).join("");
+  const entry = topic.key + (names[0] || "") + descriptors.map(d => d.sha256).join("");
   const hit = cache.get(entry);
   if (hit?.show) {
     const collectionDate = stamp => new Date(stamp).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
