@@ -608,6 +608,8 @@ dialog.account::backdrop { background: #0b1f3f99; }
 .tool-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin: 20px 0 0; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
 .tool-bar a { padding: 10px 0; font-weight: 600; }
 .overview-tools { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; font-weight: 600; }
+.bulletin-facts { max-width: 80ch; margin: 20px 0; padding-left: 18px; }
+.bulletin-facts li + li { margin-top: 6px; }
 .bulletin-group h4 { margin: 24px 0 4px; }
 .bulletin-group table { table-layout: fixed; }
 .bulletin-group :is(th, td):first-child { width: 34%; }

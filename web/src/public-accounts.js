@@ -4,7 +4,7 @@ import { shareHash } from "./share.js";
 // Nome simples para o nome usado pela fonte. Uma conta nova aparece com o nome original.
 const court = "Sentenças judiciais e precatórios";
 const plain = new Map(Object.entries({
-  "RECEITA TOTAL": "Receita total", "Receita Administrada pela RFB": "Impostos e contribuições da Receita Federal", "IPI": "Imposto sobre produtos industrializados (IPI)",
+  "RECEITA TOTAL": "Receita total", "Receita Administrada pela RFB": "Impostos e contribuições da Receita Federal", "Imposto sobre a Importação": "Imposto de importação", "IPI": "Imposto sobre produtos industrializados (IPI)",
   "IPI - Fumo": "Fumo", "IPI - Bebidas": "Bebidas", "IPI - Automóveis": "Automóveis", "IPI - Vinculado à importação": "Produtos importados", "IPI - Outros": "Outros produtos",
   "Imposto sobre a Renda": "Imposto de renda", "I.R. - Pessoa Física": "Pago pelas pessoas físicas", "I.R. - Pessoa Jurídica": "Pago pelas empresas", "I.R. - Retido na fonte": "Retido na fonte",
   "IRRF - Rendimentos do Trabalho": "Salários e outros rendimentos do trabalho", "IRRF - Rendimentos do Capital": "Aplicações e outros rendimentos do capital",
@@ -164,5 +164,6 @@ export function renderPublicAccounts({ main, data, el, note, select, state, metr
     el("div", { class: "actions" }, el("a", { href: base.source_url, target: "_blank", rel: "noopener" }, "Tesouro Transparente"), el("a", { href: base.file_url, target: "_blank", rel: "noopener" }, "Planilha oficial · XLSX")));
   panel.className = "technical-details";
   main.append(el("div", { class: "actions" }, download("Baixar todas as contas do período · CSV", accounts.map(a => exact(line(a, latest(a, i)))), "contas-publicas.csv", undefined, k => headers[k]),
+    el("a", { class: "text-link", href: shareHash("bulletin", { "bulletin-view": "contas" }) }, "Boletim mensal em PDF"),
     ...(open && months.length ? [download("Baixar o histórico desta conta · CSV", months.map(({ j }) => exact(line(open, j))), "conta-" + open.code + ".csv", undefined, k => headers[k])] : [])), panel);
 }
