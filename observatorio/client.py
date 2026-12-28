@@ -59,13 +59,12 @@ class SGSClient:
             # Smaller daily Selic responses avoid large historical requests.
             intervals = windows(start, end, years=1 if code == 432 else 5)
         for a, b in intervals:
+            # Sempre com datas: em 28/12/2026, o pedido sem elas devolveu por horas uma edição antiga da série 20740.
             params = {
                 "formato": "json",
                 "dataInicial": a.strftime("%d/%m/%Y"),
                 "dataFinal": b.strftime("%d/%m/%Y"),
             }
-            if code in self.monthly_codes:
-                params = {"formato": "json"}
             url = f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{code}/dados"
             for attempt in range(self.attempts):
                 response = None
@@ -149,14 +148,6 @@ class SGSClient:
                         if retry_after.isdigit()
                         else 2**attempt
                     )
-                    # A full-history monthly response can fail while a bounded
-                    # request remains available. Keep the same requested coverage.
-                    if code in self.monthly_codes:
-                        params = {
-                            "formato": "json",
-                            "dataInicial": a.strftime("%d/%m/%Y"),
-                            "dataFinal": b.strftime("%d/%m/%Y"),
-                        }
                     self.sleep(delay)
         return all_rows
 

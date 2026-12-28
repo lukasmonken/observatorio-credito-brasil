@@ -138,6 +138,10 @@ def test_sinapi_sidra_fallback_keeps_values_and_provenance(monkeypatch):
         housing.source_urls(year)["sinapi"],
         housing.source_urls(year, sidra=True)["sinapi"],
     ]
+    # O pedido ao Banco Central leva as datas. A fonte publicada continua com o endereço da série.
+    banks = [url for url in calls if "bcb.gov.br" in url]
+    assert len(banks) == 2 and all("&dataInicial=01/01/2022&dataFinal=" in url for url in banks)
+    assert {result["sources"][code]["url"] for code in housing.CODES} == {url.split("&")[0] for url in banks}
     assert result["costs"] == data["costs"]
     assert result["sources"]["sinapi"] == {
         "url": calls[-1], "sha256": sha256(raw).hexdigest()
