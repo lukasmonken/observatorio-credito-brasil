@@ -21,6 +21,9 @@ LIMIT = 60 * 1024 * 1024
 NAMES = {"Tesouro RendA+": "Tesouro Renda+", "Tesouro Renda+ Aposentadoria Extra": "Tesouro Renda+"}
 # Um título está à venda se foi vendido em algum dos últimos dias com vendas.
 SALE_DAYS = 5
+# Inflação implícita: um ano e meio entre os vencimentos, no máximo, e mais de um ano até cada vencimento.
+# Perto do fim, a taxa reflete poucos meses e deixa de ser comparável.
+PAIR_DAYS, SHORT_DAYS = 548, 365
 
 
 def _iso(text: str) -> str:
@@ -51,6 +54,30 @@ def offered(rows: list[dict]) -> tuple[str, set[tuple[str, str]]]:
     if not recent:
         raise ValueError("Arquivo de vendas do Tesouro Direto vazio")
     return recent[-1], set.union(*(days[d] for d in recent))
+
+
+def implied(prices: list[dict], dates: dict[str, str]) -> list[list]:
+    """Prefixado e IPCA+ sem juros semestrais, de vencimento parecido, no último dia com preço de cada mês."""
+    last: dict[str, str] = {}
+    for day in {dates[row["Data Base"]] for row in prices}:
+        last[day[:7]] = max(day, last.get(day[:7], day))
+    days: dict[str, dict[str, list]] = {day: {"Tesouro Prefixado": [], "Tesouro IPCA+": []} for day in last.values()}
+    for row in prices:
+        kinds = days.get(dates[row["Data Base"]])
+        if kinds is None or row["Tipo Titulo"] not in kinds or _number(row["PU Compra Manha"]) <= 0:
+            continue
+        kinds[row["Tipo Titulo"]].append((dates[row["Data Vencimento"]], _number(row["Taxa Compra Manha"])))
+    rows = []
+    for day, kinds in sorted(days.items()):
+        for maturity, rate in sorted(kinds["Tesouro Prefixado"]):
+            end = date.fromisoformat(maturity)
+            gaps = [(abs((date.fromisoformat(other) - end).days), other, real) for other, real in kinds["Tesouro IPCA+"]
+                    if (date.fromisoformat(other) - date.fromisoformat(day)).days > SHORT_DAYS]
+            if (end - date.fromisoformat(day)).days <= SHORT_DAYS or not gaps or min(gaps)[0] > PAIR_DAYS:
+                continue
+            _, other, real = min(gaps)
+            rows.append([day, maturity, rate, other, real])
+    return rows
 
 
 def build(prices: list[dict], sales: list[dict], collected_at: str) -> dict:
@@ -85,6 +112,7 @@ def build(prices: list[dict], sales: list[dict], collected_at: str) -> dict:
                        "history": [[day, rate, value] for day, rate, _, _, value in rows]})
     priced = {(t["kind"], t["maturity"]) for t in titles}
     return validate({"schema_version": 1, "collected_at": collected_at, "date": last, "sold_until": sold_until, "titles": titles,
+                     "implied": implied(prices, dates),
                      # À venda, mas sem preço no arquivo diário, como o Tesouro Reserva.
                      "unpriced": sorted([kind, maturity] for kind, maturity in available - priced if maturity > last)})
 
@@ -118,6 +146,13 @@ def validate(data: dict) -> dict:
         if (not rows or months != sorted(set(months)) or rows[-1] != [data["date"], t["buy_rate"], t["sell_price"]]
                 or any(len(r) != 3 or not r[2] > 0 for r in rows)):
             raise ValueError(f"Histórico inválido em {label}")
+    # Arquivos anteriores à inflação implícita não têm o campo.
+    rows = data.get("implied", [])
+    if [(r[0], r[1]) for r in rows] != sorted({(r[0], r[1]) for r in rows}):
+        raise ValueError("Inflação implícita repetida ou fora de ordem")
+    for day, maturity, rate, _, real in rows:
+        if not day <= data["date"] or not day < maturity or not 0 < rate < 40 or not -5 < real < 25 or not -2 < 100 * ((1 + rate / 100) / (1 + real / 100) - 1) < 25:
+            raise ValueError(f"Inflação implícita fora do esperado em {day}")
     return data
 
 

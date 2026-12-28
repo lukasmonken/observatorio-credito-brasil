@@ -9,7 +9,7 @@ test("Tesouro Direto mostra taxas, tipos, histórico e arquivo", async ({ page }
   await page.goto("#inflation?v=1&inflation-view=direct");
   const main = page.locator("main"), rows = main.locator(".jobs-table").first().locator("tbody tr");
   const later = t => /Renda|Educa/.test(t.kind);
-  await expect(main.locator(".kpi .value")).toHaveCount(3);
+  await expect(main.locator(".kpis").first().locator(".value")).toHaveCount(3);
   await expect(rows).toHaveCount(base.titles.filter(t => t.offered && !later(t)).length);
   await page.locator("#direct-group").selectOption("later");
   await expect(rows).toHaveCount(base.titles.filter(t => t.offered && later(t)).length);
@@ -18,7 +18,10 @@ test("Tesouro Direto mostra taxas, tipos, histórico e arquivo", async ({ page }
   await expect(rows).toHaveCount(base.titles.length);
   await page.locator("#direct-metric").selectOption("price");
   await expect(main.getByText("quem vende antes do vencimento")).toBeVisible();
-  await expect(main.locator(".js-plotly-plot")).toBeVisible();
+  await expect(main.locator(".js-plotly-plot").last()).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Inflação implícita mês a mês" })).toBeVisible();
+  await page.locator("#direct-term").selectOption("5");
+  await expect(main.locator(".js-plotly-plot")).toHaveCount(2);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar todos os títulos e o histórico · CSV" }).click();
   expect((await readFile(await (await download).path(), "utf8")).trim().split("\n")).toHaveLength(1 + base.titles.reduce((n, t) => n + t.history.length, 0));
