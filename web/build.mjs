@@ -154,9 +154,9 @@ await writeFile(path.join(dist, "embed.html"), `<!doctype html>
 await mkdir(path.join(dist, "embed"));
 for (const [id, item] of Object.entries(extensions))
   await copyFile(path.join(root, "generated", item.file), path.join(dist, "embed", "base-" + id + ".json"));
-// O que as abas complementares usam da base principal: IPCA, INCC-M, saldos rural e imobiliário e desocupação por estado.
+// O que as abas complementares usam da base principal: IPCA, INPC, alimentos, INCC-M, saldos rural e imobiliário e desocupação por estado.
 await writeFile(path.join(dist, "embed", "apoio.json"), JSON.stringify({ manifest: { created_at: manifest.created_at, as_of: manifest.as_of },
-  regional_labor, rows: rows.filter(r => [433, 7456, 20609, 20612].includes(r.code)) }));
+  regional_labor, rows: rows.filter(r => [433, 188, 1635, 7456, 20609, 20612].includes(r.code)) }));
 const byCode = Map.groupBy(rows, r => r.code);
 for (const spec of catalog) {
   const own = byCode.get(spec.code);

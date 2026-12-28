@@ -26,9 +26,9 @@ export const pageKeys = {
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
   activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", ...toolKeys.home, ...toolKeys.rent, "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
   external: ["external-view", "comex-country", "comex-product", "comex-reference", "comex-rank", "external-code", "external-metric", "external-reference", ...periods("external")],
-  labor: ["labor-view", ...toolKeys.work, ...toolKeys.salary, "jobs-date", "jobs-sector", "jobs-metric", "informal-date", "informal-metric", "informal-quarter", "informal-place", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
+  labor: ["labor-view", "wage-index", ...periods("wage"), ...toolKeys.work, ...toolKeys.salary, "jobs-date", "jobs-sector", "jobs-metric", "informal-date", "informal-metric", "informal-quarter", "informal-place", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
   composition: ["composition-view", "detail-segment", "detail-metric", "detail-date", "detail-modality", "states-segment", "states-date", "states-place", "states-metric", "sector-date", "sector-group", "sector-item", "sector-metric", "composition-segment", "composition-month", "composition-metric", "composition-PF", "composition-PJ", ...periods("composition")],
-  inflation: ["inflation-view", ...toolKeys.calculator, ...toolKeys.savings, ...toolKeys.goal, ...toolKeys.basket, "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
+  inflation: ["inflation-view", "movers-scope", "movers-metric", "movers-index", "movers-date", "movers-common", "movers-item", ...toolKeys.calculator, ...toolKeys.savings, ...toolKeys.goal, ...toolKeys.basket, "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
   credit: ["segment", "credit-view", "credit-Total", "credit-PF", "credit-PJ", ...periods("credit"),
     "concessions-reference", "concessions-chart", ...periods("concessions"),
     "focus-reference", "focus-baseline", "focus-chart", ...periods("focus"),
@@ -65,6 +65,7 @@ function valid(key, value) {
   if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial", "home-price", "home-down", "home-rent", "home-fees", "work-salary", "work-benefits", "work-value", "work-costs",
     "debt-value", "debt-payment", "switch-payment", "switch-costs", "rent-value", "rent-asked", "salary-before", "salary-now",
     "cash-price", "cash-total", "reserve-spend", "reserve-initial", "reserve-deposit"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
+  if (key === "movers-item") return /^[\p{L}\d\s()/,.-]{1,60}$/u.test(value) ? value : undefined;
   // Um grupo sem gasto fica em branco, e o link precisa manter isso.
   if (key.startsWith("basket-")) return /^[\d.,]{0,20}$/.test(value) ? value : undefined;
   if (["prepay-left", "prepay-count", "switch-left", "cash-count"].includes(key)) return /^\d{1,3}$/.test(value) ? value : undefined;

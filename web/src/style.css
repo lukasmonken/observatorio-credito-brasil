@@ -383,7 +383,7 @@ td.short { white-space: nowrap; }
 :is(th, td).numeric { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :is(th, td):last-child { padding-right: 0; }
 :is(.chart-history, .states-table, .jobs-table) th.numeric { white-space: normal; }
-@media (max-width: 700px) { .jobs-table :is(th, td).numeric { padding-left: 4px; } }
+@media (max-width: 700px) { .jobs-table :is(th, td).numeric { padding-left: 4px; } .jobs-table :is(th, td):not(:last-child) { padding-right: 12px; } }
 tbody tr:hover > * { background: var(--surface-soft); }
 th button, th button:hover { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; }
 th button:hover { text-decoration: underline; }
@@ -590,6 +590,11 @@ dialog.account::backdrop { background: #0b1f3f99; }
 .embed-options { display: flex; flex-wrap: wrap; gap: 12px 24px; }
 
 /* Calculadoras: uma linha por ferramenta, com o que ela responde. */
+/* minmax(0, 1fr) deixa cada tabela encolher dentro da coluna. */
+.movers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin: 24px 0 0; }
+.movers h4 { margin: 0; }
+.movers .table-wrap { max-height: none; }
+@media (max-width: 700px) { .movers { grid-template-columns: minmax(0, 1fr); } }
 .tool-group { margin: 32px 0 0; }
 .tool-group ul { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--ink); }
 .tool-group li { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 2px 24px; padding: 12px 0; border-bottom: 1px solid var(--border); }

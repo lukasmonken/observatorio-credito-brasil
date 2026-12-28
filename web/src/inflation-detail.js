@@ -15,7 +15,7 @@ export function detailRows(dataset) {
     source: 'IBGE/SIDRA', source_url: dataset.source_url, collected_at: dataset.created_at,
   }));
 }
-async function load(descriptor) {
+export async function loadInflation(descriptor) {
   if (!cache.has(descriptor.file)) cache.set(descriptor.file, (async () => {
     if (!/^inflation-[a-f0-9]{16}\.json$/.test(descriptor.file)) throw new Error('Arquivo inválido');
     const response = await fetch(descriptor.file);
@@ -36,7 +36,7 @@ export async function renderInflationDetail(host, ui, files) {
   const target = el('section'); host.append(target);
   target.append(note('Carregando detalhamento oficial…'));
   let dataset;
-  try { dataset = await load(files[state['ibge-index']]); }
+  try { dataset = await loadInflation(files[state['ibge-index']]); }
   catch { if (target.isConnected) target.replaceChildren(message('Não foi possível carregar o detalhamento. Recarregue a página para tentar novamente.')); return; }
   if (!target.isConnected) return;
   target.replaceChildren();
@@ -52,7 +52,7 @@ export async function renderInflationDetail(host, ui, files) {
     const pending = note('Carregando a cesta da localidade…');
     target.append(pending);
     try {
-      const part = await load(descriptor);
+      const part = await loadInflation(descriptor);
       if (!target.isConnected) return;
       if (part.table !== dataset.table || part.location !== location || !part.rows?.length ||
           !part.rows.every(r => r[1] === location && dataset.categories[r[2]]?.level > 1))
