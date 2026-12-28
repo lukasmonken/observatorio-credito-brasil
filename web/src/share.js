@@ -24,7 +24,7 @@ export const toolKeys = {
 };
 export const pageKeys = {
   overview: ["panorama-code", "overview-window"],
-  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", "rates-period", "rates-month", ...toolKeys.loan, ...toolKeys.debt, ...toolKeys.switch, ...toolKeys.prepay, "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
+  ifdata: ["ifdata-view", "fees-bank", "fees-other", "fees-service", "fees-kind", "rates-segment", "rates-product", "rates-bank", "rates-period", "rates-month", ...toolKeys.loan, ...toolKeys.debt, ...toolKeys.switch, ...toolKeys.prepay, "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
   activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "pix-date", "pix-metric", "pix-state", "pix-other", "pix-local", ...toolKeys.home, ...toolKeys.rent, "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],

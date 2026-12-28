@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/update-extensions.yml'
+      - 'scripts/update_bank_fees.py'
       - 'scripts/update_bank_rates.py'
       - 'scripts/update_bank_rates_history.py'
       - 'scripts/update_credit_states.py'
@@ -27,6 +28,7 @@ on:
       - 'scripts/update_pix.py'
       - 'scripts/update_treasury_direct.py'
       - 'scripts/update_world.py'
+      - 'observatorio/bank_fees.py'
       - 'observatorio/bank_rates.py'
       - 'observatorio/bank_rates_history.py'
       - 'observatorio/credit_states.py'
@@ -66,7 +68,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements-update.txt
-      - name: Verificar as dezoito fontes de forma independente
+      - name: Verificar as dezenove fontes de forma independente
         id: data
         env:
           # Traz o cron de origem mesmo se a execução atrasar e virar o dia.
@@ -74,7 +76,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          keys=(comex housing credit_detail credit_states bank_rates bank_rates_history jobs informality savings ibge_calendar sector_credit world minimum_wage state_income state_gdp pix treasury_direct exchange_rates)
+          keys=(comex housing credit_detail credit_states bank_rates bank_rates_history bank_fees jobs informality savings ibge_calendar sector_credit world minimum_wage state_income state_gdp pix treasury_direct exchange_rates)
           if [[ "$SCHEDULE" == '51 16 * * 2,4' ]]; then keys=(treasury_direct exchange_rates); fi
           for key in "${keys[@]}"; do
             args=()

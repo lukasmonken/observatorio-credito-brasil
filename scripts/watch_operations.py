@@ -241,6 +241,9 @@ SOURCES = (
      lambda d: min(date.fromisoformat(d["week"][1]), month_end(d["month"])), "update-extensions.yml"),
     ("data/extensions/bank_rates_history.json", "Histórico de juros por banco", 45,
      lambda d: date.fromisoformat(d["until"]), "update-extensions.yml"),
+    # A fonte não informa a data. Vale a da última consulta, renovada toda semana.
+    ("data/extensions/bank_fees.json", "Tarifas dos bancos", 21,
+     lambda d: date.fromisoformat(d["collected_at"][:10]), "update-extensions.yml"),
     ("data/extensions/credit_detail.json", "Crédito livre", 75,
      lambda d: month_end(max(d["dates"])), "update-extensions.yml"),
     ("data/extensions/credit_states.json", "Crédito por estado", 75,

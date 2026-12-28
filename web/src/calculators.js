@@ -8,7 +8,7 @@ export const calculators = [
     ["Salário e inflação", "labor", "salary", "Se o seu salário ganhou ou perdeu poder de compra."],
   ] },
   { title: "Dívidas e empréstimos", items: [
-    ["Dívida no cartão ou cheque especial", "ifdata", "debt", "Em quanto tempo a dívida acaba e quanto custa em juros."],
+    ["Dívida no cartão ou cheque", "ifdata", "debt", "Em quanto tempo a dívida acaba e quanto custa em juros."],
     ["Trocar a dívida de banco", "ifdata", "switch", "Se compensa levar o empréstimo para outro banco."],
     ["Simulador de empréstimo", "ifdata", "loan", "Parcela e total de juros, com as taxas publicadas de cada banco."],
     ["Antecipar parcelas", "ifdata", "prepay", "Desconto ao pagar antes as parcelas de um contrato."],

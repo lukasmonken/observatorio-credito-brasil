@@ -6,7 +6,7 @@
 |---|---|---|
 | CLT ou PJ | Trabalho e renda | [Regras](clt-ou-pj.md) |
 | Salário e inflação | Trabalho e renda | Abaixo |
-| Dívida no cartão ou cheque especial | Instituições financeiras | Abaixo |
+| Dívida no cartão ou cheque | Instituições financeiras | Abaixo |
 | Trocar a dívida de banco | Instituições financeiras | Abaixo |
 | Simulador de empréstimo | Instituições financeiras | [Regras](simulador-emprestimo.md) |
 | Antecipar parcelas | Instituições financeiras | [Regras](antecipar-parcelas.md) |
@@ -26,7 +26,7 @@
 
 Corrige o salário antigo pelo INPC ou IPCA, do mês inicial ao final, com os dois incluídos, e compara com o atual. É a mesma regra da calculadora Corrigir um valor. Também mostra a variação do salário mínimo no período.
 
-## Dívida no cartão ou cheque especial
+## Dívida no cartão ou cheque
 
 A cada mês, a dívida recebe os juros e depois o pagamento. Sem uma taxa informada, usa a mediana entre as instituições na coleta de [juros por banco](juros-por-banco.md).
 
