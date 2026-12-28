@@ -117,6 +117,10 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
       await main.getByRole("link", { name: "Receitas e despesas · Tesouro" }).click();
       await expect(main.locator("#treasuryend")).toHaveValue(data.treasury.rows.at(-1).date);
       await expect(main.locator(".treasury-cards .value")).toHaveCount(3);
+      await main.getByRole("link", { name: "Contas em detalhe" }).click();
+      await main.getByRole("link", { name: "Despesa total", exact: true }).click();
+      await expect(main.locator(".accounts-table tbody tr")).toHaveCount(4);
+      await expect(main.locator(".js-plotly-plot")).toBeVisible();
     } else if (route === "labor") {
       await main.locator("#labor-view").selectOption("regional");
       await expect(main.locator("tbody tr")).toHaveCount(5);
@@ -169,7 +173,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
 
   const supplemental_files = [site.ifdata, site.history, ...site.inflation, ...Object.values(site.extensions),
     ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
-  expect(supplemental_files).toHaveLength(27);
+  expect(supplemental_files).toHaveLength(28);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
     snapshot_id, routes, supplemental_files, history_rows: revisions.events.length, comparisons,

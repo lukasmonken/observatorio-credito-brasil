@@ -1,22 +1,29 @@
-"""Atualiza os fluxos mensais da STN sem alterar o snapshot do Banco Central."""
+"""Atualiza as contas do Governo Central sem alterar o snapshot do Banco Central."""
 
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from observatorio.treasury import collect, publish
+from observatorio import public_accounts, treasury
 
 
 def main():
-    data = collect()
-    changed = publish(ROOT, data)
+    content, *origin = treasury.fetch()
+    data = treasury.build(content, *origin)
     rows = data["rows"]
-    status = "Atualizado" if changed else "Sem alterações"
-    print(
-        f"RTN · {status} · {len(rows)} meses · {rows[0]['date']} a {rows[-1]['date']}"
-    )
+    status = "Atualizado" if treasury.publish(ROOT, data) else "Sem alterações"
+    print(f"RTN · {status} · {len(rows)} meses · {rows[0]['date']} a {rows[-1]['date']}")
+    # Um problema só no detalhamento não segura a tabela resumida.
+    try:
+        detail = public_accounts.build(content, data)
+        status = "Atualizado" if public_accounts.publish(ROOT, detail) else "Sem alterações"
+    except (ValueError, KeyError, TypeError) as error:
+        print(f"Contas detalhadas · Coleta preservada: {error}", file=sys.stderr)
+        return 1
+    print(f"Contas detalhadas · {status} · {len(detail['accounts'])} contas")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

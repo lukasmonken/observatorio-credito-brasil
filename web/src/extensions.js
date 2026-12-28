@@ -2,7 +2,7 @@ import { tools } from "./calculators.js";
 import { resilient } from "./version.js";
 
 // Os dados e gráficos das abas adicionais só são baixados após uma escolha.
-// `embed` libera o botão Incorporar. `ignore` lista filtros que não mudam o gráfico. Simulações ficam de fora.
+// `embed` libera o botão Incorporar. `ignore` lista filtros que não mudam o gráfico, e `keep`, escolhas feitas por link, sem campo na tela. Simulações ficam de fora.
 const topics = {
   composition: [{ id: "credit_detail", key: "detail", label: "Juros e prazos por modalidade",
     base: "Saldos por segmento", source: "BCB · Crédito com recursos livres",
@@ -97,6 +97,9 @@ const topics = {
   { id: "savings", dataset: "goal_rates", key: "reserve", label: "Reserva de emergência",
     source: "Simulação com as taxas do Banco Central",
     load: () => import("./reserve.js").then(m => m.renderReserve) }],
+  fiscal: [{ id: "public_accounts", key: "contas", label: "Contas em detalhe", inline: true,
+    source: "Tesouro Nacional · Resultado do Tesouro Nacional",
+    embed: { ignore: ["accounts-date"], keep: ["accounts-open"] }, load: () => import("./public-accounts.js").then(m => m.renderPublicAccounts) }],
   external: [{ id: "comex", key: "comex", label: "Comércio por parceiro e produto",
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
     embed: {}, load: () => import("./comex.js").then(m => m.renderComex) },

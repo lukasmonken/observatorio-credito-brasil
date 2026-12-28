@@ -11,7 +11,7 @@ const panels = ["composition?v=1&composition-view=detail", "composition?v=1&comp
   "activity?v=1&activity-view=housing", "activity?v=1&activity-view=housing&housing-topic=incc", "activity?v=1&activity-view=housing&housing-topic=loans",
   "labor?v=1&labor-view=jobs", "labor?v=1&labor-view=informality", "comparison?v=1&comparison-view=states&compare-a=CE",
   "comparison?v=1&comparison-view=portrait&portrait-state=BA&portrait-metric=default_pf", "comparison?v=1&comparison-view=world&world-a=JPN",
-  "external?v=1&external-view=comex"];
+  "external?v=1&external-view=comex", "fiscal?v=1&fiscal-view=contas&accounts-open=4.4.1.2&accounts-price=nominal"];
 for (const hash of panels) test("Gráfico incorporado repete a tela · " + hash, async ({ page, context }) => {
   await page.goto("#" + hash);
   const buttons = page.getByRole("button", { name: "Incorporar" });

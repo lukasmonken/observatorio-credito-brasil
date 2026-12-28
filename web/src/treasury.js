@@ -143,6 +143,7 @@ export function renderTreasury(main, data, ui) {
     ["Composição da despesa total", expenses],
   ]) main.append(details(heading + " · R$ bilhões", table(breakdown.filter(r => keys.includes(r.key)), columns)));
   main.append(
+    el("div", { class: "actions" }, el("a", { class: "text-link", href: shareHash("fiscal", { "fiscal-view": "contas" }) }, "Abrir cada conta em detalhe")),
     download("Baixar receitas e despesas · CSV", treasuryExport(rows, mode, data), `governo-central-${mode}.csv`),
     note("O CSV contém as 13 rubricas no intervalo selecionado, em R$ milhões correntes, com a fonte e as datas de cada janela."),
     details("Fonte e metodologia · Tesouro Nacional",

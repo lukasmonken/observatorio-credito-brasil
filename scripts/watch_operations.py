@@ -280,6 +280,8 @@ SOURCES = (
     ("data/extensions/housing.json", "Imóveis", 75, housing_end, "update-extensions.yml"),
     ("data/treasury/central.json", "Contas do Tesouro", 90,
      lambda d: month_end(max(r["date"] for r in d["rows"])), "update-treasury.yml"),
+    ("data/extensions/public_accounts.json", "Contas do Tesouro em detalhe", 90,
+     lambda d: month_end(d["dates"][-1]), "update-treasury.yml"),
     ("data/regional/desocupacao.json", "Desocupação regional", 180,
      lambda d: quarter_end(max(q for r in d for q in r["rates"])), "update-regional.yml"),
     ("data/ifdata/ifdata.json", "Instituições financeiras (IFData)", 215, column_max, "update-ifdata.yml"),

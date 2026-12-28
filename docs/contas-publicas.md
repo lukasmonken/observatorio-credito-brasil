@@ -30,6 +30,19 @@ python -m pip install --only-binary=:all: --require-hashes -r requirements-treas
 python scripts/update_treasury.py
 ```
 
+## Contas em detalhe
+
+A visão [Contas em detalhe](https://lukasmonken.github.io/observatorio-credito-brasil/#fiscal?v=1&fiscal-view=contas) abre as contas do Governo Central em até seis níveis. Usa as tabelas 1.2 e 1.2-A da mesma planilha do RTN, mensais desde janeiro de 1997, guardadas em `data/extensions/public_accounts.json`.
+
+- **Valores.** A base guarda os valores correntes, em R$ milhões, e um fator mensal de correção. O fator vem da divisão entre a tabela corrigida pelo IPCA (1.2-A) e a nominal (1.2). O coletor confere esse fator em todas as contas.
+- **Períodos.** A tela soma o mês, o ano até o mês ou 12 meses. Uma soma incompleta fica sem valor. A variação de um ano só aparece quando a fonte já abria a conta em todos os meses comparados.
+- **Partes.** As partes somam a conta de origem. A coleta exige isso nos últimos 60 meses, com tolerância de R$ 20 mil. Nos anos antigos, a diferença aparece como "Sem detalhamento na fonte".
+- **Valor já incluído.** Quando a fonte lista uma única parte, trata-se de um "dos quais", como os precatórios. Ela aparece à parte e não é uma divisão.
+- **Juros.** Os ajustes, os juros nominais e o resultado nominal saem um mês depois. A tela usa o último mês publicado e informa a data.
+- **Nomes.** A tela usa nomes simples. O nome e o código da fonte ficam nos detalhes técnicos e no CSV. Uma conta nova aparece com o nome da fonte, sem exigir alteração no site.
+
+A coleta usa o mesmo download da tabela resumida e compara as 13 contas comuns às duas. Se só o detalhamento falhar, a tabela resumida segue publicada, a última versão válida do detalhamento permanece no ar e a rotina termina com erro para gerar o aviso.
+
 ## Banco Central em percentual do PIB
 
 Cinco séries mensais oficiais do Banco Central, com metadados conferidos em 26/11/2026.
