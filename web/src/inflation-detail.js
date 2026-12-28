@@ -1,3 +1,5 @@
+import { resilient } from "./version.js";
+
 const cache = new Map();
 const labels = {monthly: 'No mês (%)', ytd: 'No ano (%)', annual: 'Em 12 meses (%)', weight: 'Peso na cesta (%)'};
 export const levelLabels = ['Índice geral', 'Grupos', 'Subgrupos', 'Itens', 'Subitens'];
@@ -15,7 +17,9 @@ export function detailRows(dataset) {
     source: 'IBGE/SIDRA', source_url: dataset.source_url, collected_at: dataset.created_at,
   }));
 }
-export async function loadInflation(descriptor) {
+// Usada também em O que mais subiu. Uma aba antiga pede arquivos que saíram do ar.
+export const loadInflation = descriptor => resilient(() => fetchInflation(descriptor));
+async function fetchInflation(descriptor) {
   if (!cache.has(descriptor.file)) cache.set(descriptor.file, (async () => {
     if (!/^inflation-[a-f0-9]{16}\.json$/.test(descriptor.file)) throw new Error('Arquivo inválido');
     const response = await fetch(descriptor.file);

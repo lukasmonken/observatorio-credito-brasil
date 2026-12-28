@@ -1493,7 +1493,7 @@ function revisions() {
   }
   const file = data.history_file;
   if (revisionEvents?.hash !== file.sha256)
-    revisionEvents = { hash: file.sha256, pending: loadDataset(file, "history").then(payload => {
+    revisionEvents = { hash: file.sha256, pending: resilient(() => loadDataset(file, "history")).then(payload => {
       if (payload.schema_version !== 1 || payload.snapshot_id !== data.manifest.snapshot_id || !Array.isArray(payload.events))
         throw new Error("Histórico inválido");
       return payload.events;

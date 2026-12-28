@@ -39,6 +39,28 @@ test("Coleta que troca só os dados também atualiza a aba aberta", async ({ pag
   expect(loads()).toBe(1);
 });
 
+for (const [name, start, open, pattern, ready] of [
+  ["Histórico de revisões", "#credit", "#revisions", /\/history-[a-f0-9]{16}\.json$/, "text=Última comparação:"],
+  ["Inflação por região", "#inflation", "#inflation?v=1&inflation-view=detail", /\/inflation-[a-f0-9]{16}\.json$/, "#ibge-location"],
+  ["O que mais subiu", "#credit", "#inflation?v=1&inflation-view=movers", /\/inflation-[a-f0-9]{16}\.json$/, "#movers-date"],
+]) test(name + " também se recupera em uma aba antiga e em uma falha de rede", async ({ page }) => {
+  await page.goto(start);
+  await expect(page.locator("main .js-plotly-plot").first()).toBeVisible();
+  let failures = 0;
+  await page.route(pattern, route => { failures++; return route.abort(); }, { times: 1 });
+  await page.evaluate(hash => { location.hash = hash; }, open);
+  await expect(page.locator(ready)).toBeVisible();
+  expect(failures).toBe(1);
+  await page.goto("about:blank");
+  await page.goto(start);
+  await expect(page.locator("main .js-plotly-plot").first()).toBeVisible();
+  const loads = await publish(page, pattern, newData);
+  await page.evaluate(hash => { location.hash = hash; }, open);
+  await expect(page.locator(ready)).toBeVisible();
+  await expect(alert(page)).toHaveCount(0);
+  expect(loads()).toBe(1);
+});
+
 test("Falha passageira da rede é repetida sem recarregar nem mostrar erro", async ({ page }) => {
   await page.goto("#inflation");
   await expect(page.locator("main .js-plotly-plot").first()).toBeVisible();
