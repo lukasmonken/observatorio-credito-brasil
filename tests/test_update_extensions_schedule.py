@@ -6,13 +6,16 @@ import subprocess
 
 import pytest
 
-WORKFLOW = (Path(__file__).resolve().parents[1] / ".github/workflows/update-extensions.yml").read_text(encoding="utf-8")
+FOLDER = Path(__file__).resolve().parents[1] / ".github/workflows"
+WORKFLOW = (FOLDER / "update-extensions.yml").read_text(encoding="utf-8")
+QUOTES = (FOLDER / "update-quotes.yml").read_text(encoding="utf-8")
 FULL, QUICK, DAILY = "51 16 * * 1", "51 16 * * 3,5", "51 16 * * 2,4"
 
 
 def test_quick_condition_matches_a_declared_cron():
-    assert re.findall(r"- cron: '([^']+)'", WORKFLOW) == [FULL, QUICK, DAILY]
-    assert re.findall(r'"\$SCHEDULE" == \'([^\']+)\'', WORKFLOW) == [DAILY, QUICK]
+    assert re.findall(r"- cron: '([^']+)'", WORKFLOW) == [FULL, QUICK]
+    assert re.findall(r"- cron: '([^']+)'", QUOTES) == [DAILY]
+    assert re.findall(r'"\$SCHEDULE" == \'([^\']+)\'', WORKFLOW) == [QUICK]
     assert "SCHEDULE: ${{ github.event.schedule }}" in WORKFLOW
     assert "date -u" not in WORKFLOW
 
@@ -30,9 +33,18 @@ def test_condition_in_bash(schedule, key, quick):
     assert (result.returncode == 0) is quick
 
 
-@pytest.mark.parametrize("schedule,count", [(DAILY, 2), (QUICK, 20), (FULL, 20), ("", 20)])
-def test_daily_run_collects_only_daily_sources(schedule, count):
+@pytest.mark.parametrize("schedule,count", [(QUICK, 20), (FULL, 20), ("", 20)])
+def test_every_run_collects_all_sources(schedule, count):
+    # Uma execução parcial contaria como sucesso das vinte fontes e esconderia uma falha do vigia.
     lines = re.search(r"( +keys=\(.+?)\n +for key in", WORKFLOW, re.S).group(1)
     result = subprocess.run(["bash", "-c", lines + '\necho "${keys[@]}"'], env={"SCHEDULE": schedule}, capture_output=True, text=True)  # noqa: S603, S607
     keys = result.stdout.split()
     assert len(keys) == count and keys[-1] == "exchange_rates"
+
+
+def test_quotes_run_apart_with_the_same_rules():
+    assert re.search(r"for key in (.+); do", QUOTES).group(1).split() == ["treasury_direct", "exchange_rates"]
+    # Só o cabeçalho e a lista de fontes mudam. A fila de publicação é a mesma.
+    for part in (r"concurrency:.*?group: (\S+ \S+ \S+)", r"(permissions:\n  contents: read)\n", r"( +- name: Autorizar publicação.+)\Z",
+                 r"(uses: actions/setup-python.+?requirements-update\.txt)"):
+        assert re.search(part, QUOTES, re.S).group(1) == re.search(part, WORKFLOW, re.S).group(1)

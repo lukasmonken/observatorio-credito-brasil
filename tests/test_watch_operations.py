@@ -86,7 +86,7 @@ def test_failed_workflow_is_repeated_once(name):
 
 def test_retry_list_is_the_agreed_one():
     assert watch.RETRYABLE == {"update-focus.yml", "update-treasury.yml", "update-ifdata.yml",
-                               "update-extensions.yml", "update-inflation.yml", "update-regional.yml",
+                               "update-extensions.yml", "update-quotes.yml", "update-inflation.yml", "update-regional.yml",
                                "pages.yml", "backup-data.yml", "update-archive.yml"}
 
 
@@ -198,8 +198,20 @@ def test_limits_are_the_agreed_ones():
     assert {hours.pop(n) for n in ("update-focus.yml", "update-treasury.yml", "update-extensions.yml",
                                      "update-dependencies.yml")} == {120}
     assert hours.pop("update-ifdata.yml") == 240
+    assert hours.pop("update-quotes.yml") == 168
     assert hours.pop("update-archive.yml") == 960
     assert set(hours.values()) == {72} and len(hours) == 8
+
+
+def test_daily_quotes_do_not_hide_a_broken_source():
+    # Vinte fontes sem sucesso há seis dias, com câmbio e Tesouro Direto em dia.
+    api = Api({"update-extensions.yml": [run(1, "failure"), run(49, "failure"), run(144)],
+               "update-quotes.yml": [run(25), run(73)]})
+    info = {name: watch.workflow_info(api, name) for name in ("update-extensions.yml", "update-quotes.yml")}
+    assert keys(watch.workflow_alerts(info, NOW)) == ["sem-sucesso:update-extensions.yml"]
+    # O intervalo normal de quinta a terça, com seis horas de atraso, não gera aviso.
+    late = {"update-quotes.yml": watch.workflow_info(Api({"update-quotes.yml": [run(126)]}), "update-quotes.yml")}
+    assert watch.workflow_alerts(late, NOW) == []
 
 
 @pytest.mark.parametrize("created,expected", [(239, []), (241, ["sem-sucesso:update-ifdata.yml"])])

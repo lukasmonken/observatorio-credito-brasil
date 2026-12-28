@@ -14,7 +14,7 @@ Cotação PTAX de fechamento, venda, de dez moedas, pelo SGS do Banco Central, d
 
 ## Atualização
 
-`python scripts/update_exchange_rates.py` grava `data/extensions/exchange_rates.json`. A rotina `update-extensions.yml` coleta de segunda a sexta, às 13h51 de Brasília. Cada coleta relê os últimos 45 dias. Se algum valor mudou na fonte, baixa todo o histórico de novo.
+`python scripts/update_exchange_rates.py` grava `data/extensions/exchange_rates.json`. A coleta ocorre de segunda a sexta, às 13h51 de Brasília: `update-extensions.yml` às segundas, quartas e sextas e `update-quotes.yml` às terças e quintas. Cada coleta relê os últimos 45 dias. Se algum valor mudou na fonte, baixa todo o histórico de novo.
 
 Só entram dias com as dez moedas. Em cinco dias desde 1999 a fonte traz só o dólar, ou o dólar e parte das outras: 12/12/2012, 05/05/2014, 01/03/2017, 26/12/2018 e 10/12/2020. Nesses dias, a tela diz que o site não tem a cotação e usa o dia útil anterior com dados. A coleta recusa datas repetidas, cotações em fim de semana e variações de 25% ou mais em um dia.
 

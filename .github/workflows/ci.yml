@@ -16,6 +16,7 @@ on:
       - '.github/workflows/update-data.yml'
       - '.github/workflows/recover-data.yml'
       - '.github/workflows/update-extensions.yml'
+      - '.github/workflows/update-quotes.yml'
   workflow_dispatch:
 permissions:
   contents: read

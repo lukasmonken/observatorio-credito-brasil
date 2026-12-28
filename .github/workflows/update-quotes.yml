@@ -1,0 +1,63 @@
+name: Atualizar câmbio e Tesouro Direto
+# Separada da coleta das vinte fontes: um sucesso aqui não pode esconder a falha das outras.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '51 16 * * 2,4' # Terças e quintas, 13h51 em Brasília. Nos outros dias úteis, update-extensions.yml coleta as duas fontes
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-quotes.yml'
+permissions:
+  contents: read
+concurrency:
+  # O mesmo grupo de update-extensions.yml: as duas rotinas publicam em data/extensions, uma de cada vez.
+  group: extensions-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r requirements-update.txt
+      - name: Verificar as duas fontes de forma independente
+        id: data
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in treasury_direct exchange_rates; do
+            if timeout --kill-after=15s 8m python "scripts/update_${key}.py" && test -s "data/extensions/${key}.json"; then
+              git add -- "data/extensions/${key}.json"
+            else
+              echo "::error::Falha em ${key}. A última edição válida foi preservada."
+              echo "failed=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+          if ! git diff --cached --quiet; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Autorizar publicação de uma nova versão
+        if: steps.data.outputs.changed == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.COLLECTOR_APP_ID }}
+          private-key: ${{ secrets.COLLECTOR_APP_PRIVATE_KEY }}
+      - name: Submeter aos testes e publicar
+        if: steps.data.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash scripts/publish_collection_pr.sh extensions
+      - name: Sinalizar fontes indisponíveis
+        if: steps.data.outputs.failed == 'true'
+        run: exit 1

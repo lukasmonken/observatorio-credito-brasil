@@ -61,6 +61,6 @@ Não é uma renda vitalícia: termina no último pagamento dos títulos à venda
 
 ## Coleta
 
-`python scripts/update_treasury_direct.py` baixa os dois arquivos, cerca de 22 MB, e grava `data/extensions/treasury_direct.json`. A rotina `update-extensions.yml` executa a coleta todo dia útil. A publicação é recusada se faltar um dos três tipos principais, se o preço do prefixado não for compatível com a taxa (diferença acima de 3%), se os dois arquivos tiverem datas distantes ou se a data for anterior à publicada.
+`python scripts/update_treasury_direct.py` baixa os dois arquivos, cerca de 22 MB, e grava `data/extensions/treasury_direct.json`. A coleta ocorre todo dia útil: `update-extensions.yml` às segundas, quartas e sextas e `update-quotes.yml` às terças e quintas. A publicação é recusada se faltar um dos três tipos principais, se o preço do prefixado não for compatível com a taxa (diferença acima de 3%), se os dois arquivos tiverem datas distantes ou se a data for anterior à publicada.
 
 O código está em `web/src/treasury-direct.js`, `web/src/yield-curve.js`, `web/src/bonds.js`, `web/src/income.js` e `observatorio/treasury_direct.py`.
