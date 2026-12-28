@@ -64,7 +64,7 @@ test("Calculadoras abre cada ferramenta na própria página", async ({ page }) =
   await page.goto("./");
   await page.locator("main").getByRole("link", { name: "Calculadoras" }).click();
   const links = page.locator(".tool-group a");
-  await expect(links).toHaveCount(14);
+  await expect(links).toHaveCount(15);
   const names = await links.allTextContents();
   for (const name of names) {
     await page.locator(".tool-group").getByRole("link", { name, exact: true }).click();
@@ -74,7 +74,7 @@ test("Calculadoras abre cada ferramenta na própria página", async ({ page }) =
     expect(await page.locator("main").innerText()).not.toMatch(/\b(null|undefined|NaN)\b/);
     await expect(page.getByRole("button", { name: "Incorporar" })).toHaveCount(0);
     await page.getByRole("link", { name: "Todas as calculadoras" }).click();
-    await expect(links).toHaveCount(14);
+    await expect(links).toHaveCount(15);
   }
   expect(errors).toEqual([]);
 });
@@ -97,7 +97,7 @@ test("Trocar de calculadora pelo seletor, compartilhar e voltar ao menu", async 
   await expect(page).toHaveURL(/calculators-view=switch.*switch-offer=2%2C00/);
   expect(page.url()).not.toContain("debt-");
   await page.locator('nav a[data-page="calculators"]').click();
-  await expect(page.locator(".tool-group a")).toHaveCount(14);
+  await expect(page.locator(".tool-group a")).toHaveCount(15);
 });
 
 test("Calculadoras novas aparecem também nas abas dos temas", async ({ page }) => {

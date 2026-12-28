@@ -57,7 +57,9 @@ export function readable(value, unit) {
     return size < 999.5 ? number(value, 0) + " mil pessoas"
       : short(value / 1e3) + (size < 1995 ? " milhão de pessoas" : " milhões de pessoas");
   if (unit === "R$") return "R$ " + number(value, Number.isInteger(value) ? 0 : 2);
-  if (unit === "R$/US$") return "R$ " + number(value, 4);
+  // Cotações: "R$/US$", "US$/€".
+  const quote = /^(\S+)\/(R\$|US\$|€|£|¥|CHF|CAD|AUD|SEK|NOK|DKK)$/.exec(unit);
+  if (quote) return quote[1] + " " + number(value, 4);
   if (unit === "dias úteis") return number(value, 0) + " dias úteis";
   if (unit === "índice") return number(value) + " pontos";
   if (unit === "índice base 100") return number(value);

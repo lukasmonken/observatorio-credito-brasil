@@ -112,7 +112,7 @@ test("textos de prazo e valores vazios", () => {
 });
 
 test("cada calculadora abre na própria página e leva só os campos dela no link", () => {
-  assert.equal(tools.length, 14);
+  assert.equal(tools.length, 15);
   assert.deepEqual(tools.map(t => t.view).sort(), Object.keys(toolKeys).sort());
   for (const { view } of tools) {
     const hash = shareHash("calculators", { "calculators-view": view, "debt-value": "9.000,00", "rent-value": "800,00" });
