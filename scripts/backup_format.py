@@ -13,7 +13,8 @@ from zipfile import ZipFile
 INDEX = "backup.json"
 POINTER = "data/processed/latest.json"
 MAX_BYTES = 256 * 1024 * 1024
-MAX_FILES = 512
+# Só barra um ZIP absurdo. O tamanho total é limitado por MAX_BYTES.
+MAX_FILES = 2048
 ALLOWED = {
     "analytics.csv", "catalog.csv", "catalog.json", "coverage.csv",
     "latest.csv", "quality.csv", "manifest.json",
