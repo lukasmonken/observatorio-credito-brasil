@@ -101,7 +101,7 @@ test("Trocar de calculadora pelo seletor, compartilhar e voltar ao menu", async 
 });
 
 test("Calculadoras novas aparecem também nas abas dos temas", async ({ page }) => {
-  for (const [route, view, name] of [["ifdata", "debt", "Dívida no cartão ou cheque especial"], ["ifdata", "switch", "Trocar a dívida de banco"],
+  for (const [route, view, name] of [["ifdata", "debt", "Dívida no cartão ou cheque"], ["ifdata", "switch", "Trocar a dívida de banco"],
     ["labor", "salary", "Salário e inflação"], ["activity", "rent", "Reajuste de aluguel"], ["inflation", "basket", "Minha inflação"]]) {
     await page.goto("#" + route + "?v=1&" + route + "-view=" + view);
     await expect(page.locator('.panel-views [aria-current="page"]')).toHaveText(name);
