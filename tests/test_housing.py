@@ -202,6 +202,44 @@ def test_invalid_or_receding_data_never_overwrites(tmp_path, invalid):
     assert target.read_bytes() == before
 
 
+def drop(data, *cities, segments=housing.SEGMENTS):
+    changed = deepcopy(data)
+    for segment in segments:
+        for city in cities:
+            changed["prices"][segment].pop(city, None)
+    return changed
+
+
+def test_few_cities_may_leave_the_source(tmp_path, caplog):
+    data = housing.load_housing(ROOT)
+    small = [c for c in data["prices"]["sale"] if c not in (housing.INDEX, "São Paulo")]
+    changed = drop(data, *small[:3])
+    changed["loans"][-1][1] += 1
+    assert housing.publish(tmp_path, data)
+    assert housing.publish(tmp_path, changed)
+    # O resto da coleta segue, e o registro diz quem saiu.
+    saved = housing.load_housing(tmp_path)
+    assert saved["loans"] == changed["loans"] and not set(small[:3]) & saved["prices"]["sale"].keys()
+    assert all(city in caplog.text for city in small[:3])
+
+
+@pytest.mark.parametrize("case", ["four", "index", "sao_paulo", "shorter", "state"])
+def test_larger_losses_are_still_refused(tmp_path, case):
+    data = housing.load_housing(ROOT)
+    small = [c for c in data["prices"]["sale"] if c not in (housing.INDEX, "São Paulo")]
+    assert housing.publish(tmp_path, data)
+    before = (tmp_path / housing.TARGET).read_bytes()
+    changed = drop(data, *{"four": small[:4], "index": [housing.INDEX], "sao_paulo": ["São Paulo"]}.get(case, []),
+                   segments=["rent"] if case == "index" else housing.SEGMENTS)
+    if case == "shorter":
+        del changed["prices"]["sale"][small[0]][0]
+    if case == "state":
+        del changed["costs"]["Acre"]
+    with pytest.raises(ValueError, match="regrediu|incompleta|27 UFs"):
+        housing.publish(tmp_path, changed)
+    assert (tmp_path / housing.TARGET).read_bytes() == before
+
+
 def test_failure_during_write_keeps_last_valid_file(tmp_path, monkeypatch):
     data = housing.load_housing(ROOT)
     housing.publish(tmp_path, data)
