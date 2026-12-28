@@ -64,7 +64,7 @@ test("Calculadoras abre cada ferramenta na própria página", async ({ page }) =
   await page.goto("./");
   await page.locator("main").getByRole("link", { name: "Calculadoras" }).click();
   const links = page.locator(".tool-group a");
-  await expect(links).toHaveCount(16);
+  await expect(links).toHaveCount(17);
   const names = await links.allTextContents();
   for (const name of names) {
     await page.locator(".tool-group").getByRole("link", { name, exact: true }).click();
@@ -74,7 +74,7 @@ test("Calculadoras abre cada ferramenta na própria página", async ({ page }) =
     expect(await page.locator("main").innerText()).not.toMatch(/\b(null|undefined|NaN)\b/);
     await expect(page.getByRole("button", { name: "Incorporar" })).toHaveCount(0);
     await page.getByRole("link", { name: "Todas as calculadoras" }).click();
-    await expect(links).toHaveCount(16);
+    await expect(links).toHaveCount(17);
   }
   expect(errors).toEqual([]);
 });
@@ -97,7 +97,7 @@ test("Trocar de calculadora pelo seletor, compartilhar e voltar ao menu", async 
   await expect(page).toHaveURL(/calculators-view=switch.*switch-offer=2%2C00/);
   expect(page.url()).not.toContain("debt-");
   await page.locator('nav a[data-page="calculators"]').click();
-  await expect(page.locator(".tool-group a")).toHaveCount(16);
+  await expect(page.locator(".tool-group a")).toHaveCount(17);
 });
 
 test("Calculadoras novas aparecem também nas abas dos temas", async ({ page }) => {
@@ -131,7 +131,7 @@ test("Salário, aluguel, compra, reserva e inflação pessoal respondem ao que �
 
 test("Calculadoras novas cabem na tela do celular", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const view of ["bonds", "debt", "switch", "cash", "reserve", "salary", "rent", "basket"]) {
+  for (const view of ["income", "bonds", "debt", "switch", "cash", "reserve", "salary", "rent", "basket"]) {
     await page.goto("#calculators?v=1&calculators-view=" + view);
     await expect(page.locator("main .jobs-table table").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), view).toBe(true);

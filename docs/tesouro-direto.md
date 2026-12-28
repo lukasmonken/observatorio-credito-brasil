@@ -23,8 +23,24 @@ A Selic sugerida é a meta mais recente, e a inflação, o IPCA de 12 meses. As 
 
 O mercado conta dias úteis. Nos prefixados à venda em 23/12/2026, a contagem em dias corridos difere em até 1,5% do prazo. O prefixado não depende dela, porque usa o preço.
 
+## Inflação implícita
+
+É a inflação média que faria o prefixado render o mesmo que o IPCA+ de prazo parecido: (1 + taxa do prefixado) ÷ (1 + taxa do IPCA+) − 1. A comparação usa o título do mesmo tipo, com ou sem juros semestrais, e o vencimento mais próximo, com até um ano e meio de diferença. O IPCA+ usado pode já ter saído de venda. O número não é uma previsão, porque a taxa do prefixado também embute um prêmio de risco.
+
+## Renda mensal
+
+**Inflação → Renda mensal**, também em **Calculadoras**, combina Educa+ (60 parcelas mensais) e Renda+ (240) para cobrir todos os anos escolhidos. Calcula quanto investir para uma renda ou a renda que um valor paga.
+
+- **Parcela:** valor de referência ÷ número de parcelas. O valor de referência é R$ 1.000 em julho de 2000, corrigido pelo IPCA até o último mês publicado.
+- **Imposto:** alíquota do prazo sobre o rendimento de cada parcela. O preço pago é dividido em partes iguais entre as parcelas, em valores da época. A inflação informada só entra aqui. É uma estimativa: a instituição financeira calcula o valor exato.
+- **Quantidade:** renda desejada ÷ menor parcela líquida do título. Assim, nenhum mês fica abaixo do valor pedido.
+- **Combinação mais barata:** menor valor investido entre todas as que cobrem o período. **Menos anos em dobro:** primeiro reduz os anos com mais de um título e os pagos depois do fim escolhido, e depois o valor.
+- **Custódia:** quem não resgata antes é isento até 4 salários mínimos por mês no Educa+ e 6 no Renda+ ([Tesouro Direto](https://www.tesourodireto.com.br/como-investir/duvidas-frequentes/todas-as-duvidas)). Acima disso, a tela avisa, mas não desconta.
+
+Não é uma renda vitalícia: termina no último pagamento dos títulos à venda.
+
 ## Coleta
 
 `python scripts/update_treasury_direct.py` baixa os dois arquivos, cerca de 22 MB, e grava `data/extensions/treasury_direct.json`. A rotina `update-extensions.yml` executa a coleta todo dia útil. A publicação é recusada se faltar um dos três tipos principais, se o preço do prefixado não for compatível com a taxa (diferença acima de 3%), se os dois arquivos tiverem datas distantes ou se a data for anterior à publicada.
 
-O código está em `web/src/treasury-direct.js`, `web/src/bonds.js` e `observatorio/treasury_direct.py`.
+O código está em `web/src/treasury-direct.js`, `web/src/bonds.js`, `web/src/income.js` e `observatorio/treasury_direct.py`.

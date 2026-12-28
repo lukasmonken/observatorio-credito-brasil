@@ -22,6 +22,7 @@ export const calculators = [
   { title: "Guardar dinheiro", items: [
     ["Reserva de emergência", "calculators", "reserve", "Quanto guardar e em quanto tempo."],
     ["Tesouro Direto até o vencimento", "calculators", "bonds", "Quanto cada título paga no fim, após imposto e custódia."],
+    ["Renda mensal", "inflation", "income", "Quanto investir em Educa+ e Renda+ para receber todo mês, por muitos anos."],
     ["Quanto guardar por mês", "inflation", "goal", "Valor mensal para chegar a um objetivo no prazo."],
     ["CDI e poupança", "inflation", "savings", "Quanto um valor teria rendido no CDB e na poupança, frente à inflação."],
   ] },

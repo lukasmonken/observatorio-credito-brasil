@@ -2,7 +2,7 @@ import { monthlyRates, parseMoney } from "./calculator.js";
 import { parseRate } from "./loan.js";
 import { taxRate } from "./savings.js";
 import { toolKit } from "./tool-kit.js";
-import { choose, dataset, rateText, titleId, titleName } from "./treasury-direct.js";
+import { choose, dataset, impliedInflation, rateText, titleId, titleName } from "./treasury-direct.js";
 import { shareHash } from "./share.js";
 
 // Taxa da B3, em % ao ano. No Tesouro Selic, os primeiros R$ 10 mil são isentos.
@@ -48,6 +48,8 @@ export function renderBonds(ui) {
     note("O título paga " + rateText(me.t, me.t.buy_rate, number) + " ao ano, taxa de " + day(base.date) + ". Do valor bruto de " + money(me.gross) + ", saem " + money(me.tax) + " de imposto e " + money(me.fee) + " de custódia."),
     note(me.t.kind === "Tesouro Prefixado" ? "No prefixado, o valor bruto é conhecido desde a compra. A inflação só muda quanto ele vale em dinheiro de hoje."
       : "O resultado depende da " + (me.t.kind === "Tesouro Selic" ? "Selic" : "inflação") + " que você informou. Ninguém sabe qual será. Teste valores maiores e menores."));
+  const implied = impliedInflation(me.t, base.titles);
+  if (implied) main.append(note("Inflação implícita: " + number(implied.value) + "% ao ano. Se a inflação média ficar abaixo disso, este prefixado rende mais que o " + titleName(implied.pair) + ". Se ficar acima, rende menos."));
   main.append(el("h3", {}, "Os títulos lado a lado"), el("div", { class: "jobs-table" }, table(rows, [["name", "Título"],
     ["net", "Recebe (R$)", number], ["yearly", "Por ano (%)", number], ["yearlyReal", "Acima da inflação (%)", number]])),
   note("Valores após imposto e custódia. Os prazos são diferentes. Compare o rendimento ao ano, não o valor final. O melhor resultado depende da Selic e da inflação informadas."),
