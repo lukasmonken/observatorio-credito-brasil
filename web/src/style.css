@@ -383,6 +383,7 @@ td.short { white-space: nowrap; }
 :is(th, td).numeric { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :is(th, td):last-child { padding-right: 0; }
 :is(.chart-history, .states-table, .jobs-table) th.numeric { white-space: normal; }
+@media (max-width: 700px) { .jobs-table :is(th, td).numeric { padding-left: 4px; } }
 tbody tr:hover > * { background: var(--surface-soft); }
 th button, th button:hover { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; }
 th button:hover { text-decoration: underline; }
@@ -525,7 +526,8 @@ dialog.account::backdrop { background: #0b1f3f99; }
   :is(.external-kpis, .fiscal-kpis, .summary-cards) > .kpi .value { grid-area: 1 / 2; margin: 0; font-size: 21px; }
   :is(.external-kpis, .fiscal-kpis, .summary-cards) > .kpi small { grid-column: 1 / -1; }
   /* Nomes longos ocupam a linha inteira. */
-  .filters label:has(#labor-view, #inflation-view, #inflation-metric, #explorer-code, #explorer-metric, #activity-code, #activity-metric, #external-code, #external-metric, #fiscal-code, #fiscal-metric, #labor-code, #labor-metric) { flex-basis: 100%; }
+  .filters label:has(#labor-view, #inflation-view, #inflation-metric, #explorer-code, #explorer-metric, #activity-code, #activity-metric, #external-code, #external-metric, #fiscal-code, #fiscal-metric, #labor-code, #labor-metric, #switch-type) { flex-basis: 100%; }
+  .tool-bar label { flex: 1 1 100%; }
 }
 
 /* 13. Carregamento e impressão ---------------------------------------------- */
@@ -594,6 +596,8 @@ dialog.account::backdrop { background: #0b1f3f99; }
 .tool-group a { font-weight: 600; }
 .tool-group p { margin: 0; color: var(--muted); }
 @media (max-width: 700px) { .tool-group li { grid-template-columns: 1fr; } }
+.tool-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin: 20px 0 0; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
+.tool-bar a { padding: 10px 0; font-weight: 600; }
 .overview-tools { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; font-weight: 600; }
 .bulletin-group h4 { margin: 24px 0 4px; }
 .bulletin-group table { table-layout: fixed; }

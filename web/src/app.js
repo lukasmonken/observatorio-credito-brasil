@@ -15,7 +15,7 @@ import { historyPanel } from "./history-context.js";
 import { accountingChange, coversAccountingChange, cycleSource, inflationTarget, recessions } from "./credit-context.js";
 import { el } from "./dom.js";
 import { renderBulletin } from "./bulletin.js";
-import { renderCalculators } from "./calculators.js";
+import { renderCalculators, toolBar, tools } from "./calculators.js";
 import "./style.css";
 import { creditIndicators, defaultOverviewCode, familyIndicators, overviewRows, panoramaValue } from "./panorama.js";
 import { renderCalculator } from "./calculator.js";
@@ -1184,9 +1184,11 @@ function targetReading(rows, { start, low, high, source }) {
     " A meta contínua, em vigor desde 01/2025, é de 3%, com intervalo de 1,5% a 4,5% (faixa azul). ", link("Meta de inflação no Banco Central", source));
 }
 
+function correction() {
+  renderCalculator(main, data, { el, state, series, select, textInput, metric, month, number, note, message, details, charts, table, download, link });
+}
 function inflation() {
-  if (state["inflation-view"] === "calculator")
-    return renderCalculator(main, data, { el, state, series, select, textInput, metric, month, number, note, message, details, charts, table, download, link });
+  if (state["inflation-view"] === "calculator") return correction();
   const view = select("inflation-view", "Visão da inflação", [["general", "Índices e grupos nacionais"], ["detail", "Regiões e subitens · IBGE"]], "general");
   if (state["inflation-view"] === "detail") {
     renderInflationDetail(main, {view, el, select, state, note, message, table, number, month, download, charts}, data.inflation_files);
@@ -2047,20 +2049,20 @@ function ifdata() {
 }
 function ibgeSource(page) {
   if (page === "calendar") return "Agendas do Banco Central e do IBGE";
-  if (page === "calculators") return "Simulações com dados do Banco Central, IBGE e FipeZAP";
+  if (page === "calculators" && state["calculators-view"] !== "calculator") return "Simulações com dados do Banco Central, IBGE e FipeZAP";
   if (page === "bulletin") return "Dados do Banco Central e do IBGE · Coleta: " + data.manifest.as_of.split("-").reverse().join("/");
   if (page === "labor" && state["labor-view"] === "regional")
     return "IBGE · PNAD Contínua trimestral · Desocupação regional";
   if (page === "inflation" && state["inflation-view"] === "detail")
     return "IBGE · SIDRA · Inflação por localidade";
-  if (page === "inflation" && state["inflation-view"] === "calculator")
+  if (page === "calculators" || (page === "inflation" && state["inflation-view"] === "calculator"))
     return "IPCA e INPC do IBGE, IGP-M da FGV · Distribuição pelo Banco Central";
   return "";
 }
 function updateLinks() {
   const hash = pageHash(currentPage());
   if (location.hash !== hash) history.replaceState(null, "", hash);
-  for (const [key] of pages) document.querySelector(`nav a[data-page="${key}"]`).href = pageHash(key);
+  for (const [key] of pages) document.querySelector(`nav a[data-page="${key}"]`).href = key === "calculators" ? "#calculators" : pageHash(key);
   const field = document.getElementById("share-url");
   if (field) field.value = location.href;
 }
@@ -2089,7 +2091,7 @@ function render() {
     return;
   }
   const page = currentPage();
-  const published = pageTopics(page).filter(topic => data.extensions?.[topic.id]);
+  const published = (page === "calculators" ? [] : pageTopics(page)).filter(topic => !topic.id || data.extensions?.[topic.id]);
   const topics = published.filter(topic => !topic.inline);
   const extended = activeTopic(page, state);
   const pageTitle = titleOf(page);
@@ -2157,6 +2159,11 @@ function render() {
         "aria-current": key === activeView ? "page" : null,
       }, label))));
   }
+  const tool = page === "calculators" ? tools.find(item => item.view === state["calculators-view"]) : null;
+  if (tool) {
+    document.title = tool.name + " · Observatório Econômico do Brasil";
+    main.append(toolBar(tool.view, { el }));
+  }
   const exportSettings = details("Formato dos downloads",
     select("csv-profile", "Formato dos arquivos CSV", [["excel", "Excel em português"], ["analysis", "CSV para análise"]], "excel"),
     note("Excel em português: ponto e vírgula entre colunas, vírgula decimal e cabeçalhos em português. CSV para análise: vírgula entre colunas, ponto decimal e nomes de campos estáveis. Ambos preservam acentos, datas ISO e a precisão dos valores; células vazias indicam ausência."),
@@ -2183,7 +2190,7 @@ function render() {
       dictionary,
       quality,
       calendar,
-      calculators: () => renderCalculators(main, { el, note }),
+      calculators: () => tool ? correction() : renderCalculators(main, { el, note }),
       bulletin: () => renderBulletin(main, data, { el, select, state, note, details, table }),
     })[page]();
   } catch (error) {

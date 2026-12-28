@@ -37,7 +37,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Comparações → [Retrato do estado](docs/retrato-estado.md)** reúne renda, trabalho, crédito, construção e preços de imóveis de cada estado, ao lado do Brasil.
 - **[Imagem para redes sociais](docs/imagem-redes.md)**, no fim das páginas, gera um cartão com os números da tela, os filtros e a fonte.
 - **[Incorporar gráfico](docs/incorporar-grafico.md)**, ao lado dos gráficos, gera o código para mostrá-lo em outro site, com atualização automática.
-- **Análises → Calculadoras** reúne os links das simulações do site.
+- **Análises → [Calculadoras](docs/calculadoras.md)** reúne as 14 simulações do site, todas na mesma página.
 - **Análises → [Boletim mensal](docs/boletim-mensal.md)** traz um PDF por mês, gerado na publicação do site.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.
 - **[Entrar](docs/contas.md)** permite salvar filtros, favoritos, tema e preferências de CSV em uma conta opcional.

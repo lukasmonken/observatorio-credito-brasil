@@ -2,16 +2,33 @@ import { rollingWindows } from "./model.js";
 import { defaultOverviewCode, overviewIndicators } from "./panorama.js";
 // Only public, supported controls are serialized. No arbitrary application state.
 const periods = (prefix) => [prefix + "start", prefix + "end"];
+// Campos de cada calculadora. Valem na página do assunto e na página Calculadoras.
+export const toolKeys = {
+  loan: ["loan-value", "loan-type", "loan-months", "loan-rate", "loan-bank"],
+  prepay: ["prepay-payment", "prepay-rate", "prepay-left", "prepay-count"],
+  home: ["home-price", "home-down", "home-rent", "home-city", "home-years", "home-system", "home-product", "home-rate", "home-horizon", "home-inflation", "home-growth", "home-invest", "home-tr", "home-costs", "home-upkeep", "home-fees"],
+  work: ["work-salary", "work-benefits", "work-value", "work-type", "work-days", "work-costs", "work-tenure"],
+  calculator: ["calculator-value", "calculator-index", ...periods("calculator")],
+  savings: ["savings-value", "savings-share", ...periods("savings")],
+  goal: ["goal-value", "goal-months", "goal-initial", "goal-share", "goal-prices"],
+  debt: ["debt-type", "debt-value", "debt-payment", "debt-rate"],
+  switch: ["switch-payment", "switch-left", "switch-rate", "switch-type", "switch-offer", "switch-costs"],
+  rent: ["rent-value", "rent-index", "rent-month", "rent-asked"],
+  salary: ["salary-before", "salary-now", "salary-index", ...periods("salary")],
+  basket: ["basket-food", "basket-housing", "basket-goods", "basket-clothes", "basket-transport", "basket-health", "basket-personal", "basket-school", "basket-phone", "basket-window"],
+  cash: ["cash-price", "cash-total", "cash-count", "cash-first", "cash-share"],
+  reserve: ["reserve-spend", "reserve-cover", "reserve-initial", "reserve-deposit", "reserve-share"],
+};
 export const pageKeys = {
   overview: ["panorama-code", "overview-window"],
-  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", "loan-value", "loan-type", "loan-months", "loan-rate", "loan-bank", "prepay-payment", "prepay-rate", "prepay-left", "prepay-count", "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
+  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", ...toolKeys.loan, ...toolKeys.debt, ...toolKeys.switch, ...toolKeys.prepay, "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
-  activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", "home-price", "home-down", "home-rent", "home-city", "home-years", "home-system", "home-product", "home-rate", "home-horizon", "home-inflation", "home-growth", "home-invest", "home-tr", "home-costs", "home-upkeep", "home-fees", "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
+  activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", ...toolKeys.home, ...toolKeys.rent, "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
   external: ["external-view", "comex-country", "comex-product", "comex-reference", "comex-rank", "external-code", "external-metric", "external-reference", ...periods("external")],
-  labor: ["labor-view", "work-salary", "work-benefits", "work-value", "work-type", "work-days", "work-costs", "work-tenure", "jobs-date", "jobs-sector", "jobs-metric", "informal-date", "informal-metric", "informal-quarter", "informal-place", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
+  labor: ["labor-view", ...toolKeys.work, ...toolKeys.salary, "jobs-date", "jobs-sector", "jobs-metric", "informal-date", "informal-metric", "informal-quarter", "informal-place", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
   composition: ["composition-view", "detail-segment", "detail-metric", "detail-date", "detail-modality", "states-segment", "states-date", "states-place", "states-metric", "sector-date", "sector-group", "sector-item", "sector-metric", "composition-segment", "composition-month", "composition-metric", "composition-PF", "composition-PJ", ...periods("composition")],
-  inflation: ["inflation-view", "calculator-value", "calculator-index", ...periods("calculator"), "savings-value", "savings-share", ...periods("savings"), "goal-value", "goal-months", "goal-initial", "goal-share", "goal-prices", "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
+  inflation: ["inflation-view", ...toolKeys.calculator, ...toolKeys.savings, ...toolKeys.goal, ...toolKeys.basket, "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
   credit: ["segment", "credit-view", "credit-Total", "credit-PF", "credit-PJ", ...periods("credit"),
     "concessions-reference", "concessions-chart", ...periods("concessions"),
     "focus-reference", "focus-baseline", "focus-chart", ...periods("focus"),
@@ -26,7 +43,7 @@ export const pageKeys = {
   dictionary: ["dictionary-search", "dictionary-code"],
   quality: [],
   calendar: ["calendar-topic", "calendar-window"],
-  calculators: [],
+  calculators: ["calculators-view", ...Object.values(toolKeys).flat()],
   bulletin: ["bulletin-month"],
 };
 const arrays = new Set(["composition-PF", "composition-PJ", "inflation-codes", "inflation-groups", "credit-Total", "credit-PF", "credit-PJ", "comparison-codes", "revision-codes", "revision-types"]);
@@ -43,9 +60,14 @@ function valid(key, value) {
   if (key === "comparison-view") return ["base", "periods", "money", "states", "portrait", "world"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
-  if (["loan-rate", "prepay-rate", "home-rate", "home-inflation", "home-invest", "home-tr", "home-costs", "home-upkeep"].includes(key)) return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
-  if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial", "home-price", "home-down", "home-rent", "home-fees", "work-salary", "work-benefits", "work-value", "work-costs"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
-  if (key === "prepay-left" || key === "prepay-count") return /^\d{1,3}$/.test(value) ? value : undefined;
+  if (key === "calculators-view") return Object.hasOwn(toolKeys, value) ? value : undefined;
+  if (["loan-rate", "prepay-rate", "home-rate", "home-inflation", "home-invest", "home-tr", "home-costs", "home-upkeep", "debt-rate", "switch-rate", "switch-offer"].includes(key)) return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
+  if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial", "home-price", "home-down", "home-rent", "home-fees", "work-salary", "work-benefits", "work-value", "work-costs",
+    "debt-value", "debt-payment", "switch-payment", "switch-costs", "rent-value", "rent-asked", "salary-before", "salary-now",
+    "cash-price", "cash-total", "reserve-spend", "reserve-initial", "reserve-deposit"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
+  // Um grupo sem gasto fica em branco, e o link precisa manter isso.
+  if (key.startsWith("basket-")) return /^[\d.,]{0,20}$/.test(value) ? value : undefined;
+  if (["prepay-left", "prepay-count", "switch-left", "cash-count"].includes(key)) return /^\d{1,3}$/.test(value) ? value : undefined;
   if (key === "ifdata-date") return /^20\d{2}-(03|06|09|12)-01$/.test(value) ? value : undefined;
   if (key === "ifdata-kind") return ["group", "independent"].includes(value) ? value : undefined;
   if (key === "ifdata-code" || key === "ifdata-compare") return /^(C\d{7}|\d{8})$/.test(value) ? value : undefined;
@@ -85,7 +107,10 @@ export function shareHash(route, state) {
   const page = canonicalPage(route);
   if (!page) return "#overview";
   const params = new URLSearchParams({ v: "1" });
-  for (const key of pageKeys[page]) {
+  // O link de uma calculadora leva só os campos dela.
+  const tool = page === "calculators" ? valid("calculators-view", state["calculators-view"]) : undefined;
+  const keys = page !== "calculators" ? pageKeys[page] : tool ? ["calculators-view", ...toolKeys[tool]] : [];
+  for (const key of keys) {
     const value = valid(key, state[key]);
     if (key === "panorama-code" && value === String(defaultOverviewCode)) continue;
     if ((key === "overview-window" || key === "explorer-window") && value === "10") continue;

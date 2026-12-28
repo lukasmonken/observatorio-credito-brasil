@@ -48,7 +48,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
     await expect(main.locator("#page-heading")).toBeVisible();
     if (!["revisions", "dictionary", "quality", "calendar", "calculators", "bulletin"].includes(route))
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
-    if (route === "calculators") await expect(main.locator(".tool-group a")).toHaveCount(7);
+    if (route === "calculators") await expect(main.locator(".tool-group a")).toHaveCount(14);
     else if (route === "bulletin") {
       const file = await main.getByRole("link", { name: "Baixar boletim · PDF" }).getAttribute("href");
       expect((await (await page.request.get(file)).body()).subarray(0, 5).toString()).toBe("%PDF-");
