@@ -34,12 +34,13 @@ test("Contexto no resumo e no Explorador acompanha indicador, transformação, c
 });
 
 test("Nominal e real compara a mesma série no mesmo eixo e exporta os valores do recorte", async ({page}) => {
-  await page.goto("#explorer?v=1&explorer-code=20539&explorerstart=2022-01-01&explorerend=2022-06-01");
+  // Um início igual ao padrão, os últimos 60 meses, acompanharia a troca de indicador. Por isso, 2012.
+  await page.goto("#explorer?v=1&explorer-code=20539&explorerstart=2012-01-01&explorerend=2012-06-01");
   await page.getByRole("link", { name: "Comparar valores nominais e reais" }).click();
   await expect(page.locator("#money-code")).toHaveValue("20539");
-  await expect(page.locator("#moneyend")).toHaveValue("2022-06-01");
+  await expect(page.locator("#moneyend")).toHaveValue("2012-06-01");
   const chart = page.locator(".money-chart .js-plotly-plot");
-  const samples = data.rows.filter(r => r.code === 20539 && r.date >= "2022-01-01" && r.date <= "2022-06-01");
+  const samples = data.rows.filter(r => r.code === 20539 && r.date >= "2012-01-01" && r.date <= "2012-06-01");
   const traces = () => chart.evaluate(n => n.data.map(t => [t.yaxis, t.y]));
   await expect(chart).toBeVisible();
   expect(await traces()).toEqual([["y", samples.map(r => r.original)], ["y", samples.map(r => r.real)]]);
@@ -61,7 +62,7 @@ test("Nominal e real compara a mesma série no mesmo eixo e exporta os valores d
   expect(csv[0]).toContain("Nominal (R$ milhões)");
   expect(csv[1]).toContain(data.manifest.price_base_month);
   expect(csv[1]).toContain("Tesouro Nacional");
-  await page.locator("#moneystart").selectOption("2022-10-01");
+  await page.locator("#moneystart").selectOption("2012-10-01");
   await expect(page.locator(".message.alert").last()).toContainText("início antes do fim");
   await expect(chart).toHaveCount(0);
 });
