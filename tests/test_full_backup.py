@@ -59,6 +59,29 @@ def test_reject_wrong_commit_and_incomplete_inventory(backup, tmp_path):
             verify_index(dict(index, sha256=hashes), pointer, set(hashes) | {INDEX}, None)
 
 
+@pytest.mark.parametrize("total,accepted", [(1200, True), (2049, False)])
+def test_inventory_has_room_to_grow_and_still_has_a_ceiling(backup, tmp_path, total, accepted):
+    # O projeto tinha 487 arquivos em 28/12/2026, 120 a mais do que dois dias antes.
+    path, _, index, pointer = backup
+    extra = {f"docs/crescimento-{i}.md": b"texto" for i in range(total - len(index["sha256"]) - 1)}
+    hashes = {**index["sha256"], **{name: hashlib.sha256(text).hexdigest() for name, text in extra.items()}}
+    larger = tmp_path / "maior.zip"
+    with ZipFile(path) as original, ZipFile(larger, "w") as output:
+        for name in original.namelist():
+            output.writestr(name, json.dumps({**index, "sha256": hashes}) if name == INDEX else original.read(name))
+        for name, text in extra.items():
+            output.writestr(name, text)
+    digest = hashlib.sha256(larger.read_bytes()).hexdigest()
+    if accepted:
+        result = restore_backup(larger, tmp_path / "site", digest, expected_commit=index["commit"])
+        assert result["snapshot_id"] == pointer["snapshot_id"]
+        assert (tmp_path / "site/docs/crescimento-0.md").read_bytes() == b"texto"
+    else:
+        with pytest.raises(ValueError, match="quantidade inesperada"):
+            restore_backup(larger, tmp_path / "site", digest, expected_commit=index["commit"])
+        assert not (tmp_path / "site").exists()
+
+
 def test_reject_altered_code_even_with_new_outer_hash(backup, tmp_path):
     path, _, index, _ = backup
     broken = tmp_path / "alterado.zip"

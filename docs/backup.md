@@ -98,7 +98,7 @@ npm run bulletin
 ./node_modules/.bin/playwright test --config recovery/playwright.config.mjs
 ```
 
-O destino precisa ser inédito. O restaurador rejeita caminhos externos, links simbólicos, nomes repetidos, arquivos fora da lista permitida e ZIPs acima de 256 MiB compactados ou descompactados. O hash atesta integridade. A autenticidade depende de obter o hash por uma via confiável. A instalação requer acesso aos repositórios de pacotes. Cópias feitas até dezembro de 2026 incluem o painel local em Streamlit, já aposentado. O restaurador continua aceitando esses arquivos. Para recuperar o formato legado, omita `--expected-commit` e use apenas a etapa de restauração com o código compatível. Nada aqui substitui automaticamente o site em produção, suas configurações ou credenciais.
+O destino precisa ser inédito. O restaurador rejeita caminhos externos, links simbólicos, nomes repetidos, arquivos fora da lista permitida ZIPs acima de 256 MiB compactados ou descompactados e cópias com mais de 2.048 arquivos. Até dezembro de 2026, esse limite era de 512: uma cópia com mais arquivos precisa do restaurador novo, que vem dentro dela. O hash atesta integridade. A autenticidade depende de obter o hash por uma via confiável. A instalação requer acesso aos repositórios de pacotes. Cópias feitas até dezembro de 2026 incluem o painel local em Streamlit, já aposentado. O restaurador continua aceitando esses arquivos. Para recuperar o formato legado, omita `--expected-commit` e use apenas a etapa de restauração com o código compatível. Nada aqui substitui automaticamente o site em produção, suas configurações ou credenciais.
 
 ## Novas tentativas em falhas temporárias
 
