@@ -19,6 +19,8 @@ from urllib3.util.retry import Retry
 TARGET = Path("data/extensions/housing.json")
 START = "2022-01-01"
 INDEX = "Índice FipeZAP"
+# A Fipe pode deixar de acompanhar uma cidade. Mais do que isso, ou a falta da maior delas, indica planilha com problema.
+MAX_CITIES_LEFT, REQUIRED = 3, {INDEX, "São Paulo"}
 FIPE = "https://downloads.fipe.org.br/indices/fipezap/fipezap-serieshistoricas.xlsx"
 SINAPI = "https://servicodados.ibge.gov.br/api/v3/agregados/2296"
 SIDRA = "https://apisidra.ibge.gov.br/values/t/2296"
@@ -385,8 +387,15 @@ def publish(root: Path, data: dict) -> bool:
         if all(data[k] == old[k] for k in ("prices", "costs", "loans")):
             return False
         current = dict(_series(data))
+        gone = {path[-1] for path, _ in _series(old) if path[0] == "prices" and path not in current}
+        if len(gone) > MAX_CITIES_LEFT or gone & REQUIRED:
+            raise ValueError(f"A fonte regrediu a cobertura de cidades: {sorted(gone)}")
+        if gone:
+            logging.getLogger(__name__).warning("Cidades retiradas pela FipeZAP: %s.", ", ".join(sorted(gone)))
         for path, rows in _series(old):
             new = current.get(path)
+            if not new and path[0] == "prices":
+                continue
             if not new or new[0][0] > rows[0][0] or new[-1][0] < rows[-1][0]:
                 raise ValueError(f"A fonte regrediu a cobertura de {path}")
         if datetime.fromisoformat(data["collected_at"]) < datetime.fromisoformat(
