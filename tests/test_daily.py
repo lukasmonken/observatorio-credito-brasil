@@ -37,7 +37,7 @@ def test_monthly_request_filters_full_history_and_keeps_evidence(tmp_path):
             return json.loads(self.content)
     class Session:
         def get(self, url, params, timeout):
-            assert params == {'formato': 'json'}
+            assert params == {'formato': 'json', 'dataInicial': '01/01/2026', 'dataFinal': '31/01/2026'}
             return Response()
     client = SGSClient(tmp_path, 'test', session=Session(), monthly_codes=[433])
     assert client.fetch(433, date(2026, 1, 1), date(2026, 1, 31)) == [{'data': '01/01/2026', 'valor': '2'}]
@@ -71,7 +71,8 @@ def test_monthly_retry_uses_explicit_dates_and_preserves_evidence(tmp_path):
     client = SGSClient(tmp_path, 'bounded', session=Session(), sleeper=lambda _: None, monthly_codes=[189])
     rows = client.fetch(189,date(2010,1,1),date(2026,11,6))
     assert rows == [{'data':'01/01/2026','valor':'0'}]
-    assert calls == [{'formato':'json'},{'formato':'json','dataInicial':'01/01/2010','dataFinal':'06/11/2026'}]
+    # O pedido sem datas pode devolver uma edição antiga: nenhuma tentativa o usa.
+    assert calls == [{'formato':'json','dataInicial':'01/01/2010','dataFinal':'06/11/2026'}]*2
     envelopes = [json.loads(p.read_text()) for p in sorted((tmp_path/'bounded').glob('*.json'))]
     assert len(envelopes)==2 and envelopes[1]['params']==calls[1]
     assert all(e['start']=='2010-01-01' and e['end']=='2026-11-06' for e in envelopes)

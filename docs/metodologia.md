@@ -120,7 +120,9 @@ IBGE. Para os valores de crédito corrigidos pelo IPCA, vale o mês-base do defl
 calculado pelo Observatório. A data de conferência dos metadados e a data de
 atualização dos valores podem ser diferentes.
 
-A coleta diária consulta todo o período configurado. O modo incremental usa por
+A coleta diária consulta todo o período configurado, sempre com data inicial e
+final. Sem as datas, o Banco Central pode devolver por horas uma edição antiga da
+série, como ocorreu com a 20740 em 28/12/2026. O modo incremental usa por
 padrão uma janela de 18 meses para reconsultar o histórico, exceto nas séries
 configuradas para atualização integral. O histórico de revisões compara snapshots
 publicados e registra a data de detecção, não a data em que a fonte realizou a

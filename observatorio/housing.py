@@ -344,7 +344,9 @@ def collect(raw_dir: Path | None = None) -> dict:
             "ObservatorioBrasil/1.0 (+https://lukasmonken.github.io/observatorio-credito-brasil/)"
         )
         session.mount("https://", HTTPAdapter(max_retries=retry))
-        raw = {k: _fetch(session, url) for k, url in urls.items() if k != "sinapi"}
+        # Com datas, o Banco Central não devolve uma edição antiga da série. O endereço publicado continua sem elas.
+        dates = f"&dataInicial={START[8:]}/{START[5:7]}/{START[:4]}&dataFinal={stamp:%d/%m/%Y}"
+        raw = {k: _fetch(session, url + dates if k in CODES else url) for k, url in urls.items() if k != "sinapi"}
         try:
             raw["sinapi"] = _fetch(session, urls["sinapi"])
             parse_costs = parse_sinapi
