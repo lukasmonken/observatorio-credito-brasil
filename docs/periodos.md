@@ -10,7 +10,7 @@ O campo **Mostrar** troca a comparação de dois períodos por uma lista com tod
 - os mesmos 12 indicadores e só meses inteiros;
 - inflação, PIB e IBC-Br: acumulado do período e média equivalente em 12 meses, `(1 + acumulado) ^ (12 ÷ meses) − 1`. Com menos de 12 meses, não há taxa por ano;
 - demais indicadores: valor no início, no fim e média simples;
-- se faltar um mês, o valor fica vazio e a tela informa quando a série começa.
+- se faltar um mês, o valor fica vazio e a tela informa quando a série começa. Em um mandato que acabou de começar, a tela informa que o indicador ainda não tem dados suficientes.
 
 O gráfico mostra a série inteira, com linhas nas datas de troca ou faixas nas recessões. As recessões vêm do [CODACE](https://portalibre.fgv.br/codace): 2º trimestre de 2014 ao 4º de 2016, e 1º e 2º trimestres de 2020. Uma recessão nova precisa ser incluída em `web/src/credit-context.js`, porque o comitê divulga as datas em comunicados. As datas de posse estão em `web/src/all-periods.js`.
 

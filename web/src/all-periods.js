@@ -28,6 +28,14 @@ export function periodSummary(data, code, range) {
   return { ...base, first: values[0], last: values.at(-1), mean: values.reduce((a, b) => a + b, 0) / values.length };
 }
 
+// Falta de dados tem dois motivos: a série começa depois do período ou o período acabou de começar.
+const waiting = "ainda sem dados suficientes deste indicador.";
+export function missingNotes(rows, first) {
+  const listed = open => rows.filter(r => r.error && !!r.open === open).map(r => r.name).join(" e ");
+  const past = listed(false), current = listed(true);
+  return [past && past + ": sem todos os dados na base, que começa em " + first + ".", current && current + ": " + waiting].filter(Boolean);
+}
+
 const names = { 433: "IPCA", 432: "Meta Selic", 22109: "PIB", 24364: "IBC-Br", 24369: "Desocupação", 3698: "Dólar", 13762: "Dívida bruta", 4513: "Dívida líquida",
   20622: "Crédito em relação ao PIB", 21084: "Inadimplência das famílias", 188: "INPC", 189: "IGP-M" };
 
@@ -37,7 +45,7 @@ export function renderAllPeriods(main, data, view, { el, state, select, note, mo
   main.append(el("div", { class: "filters period-filters" }, select("period-code", "Indicador", measures.map(m => [m.code, names[m.code]]), 433)));
   const code = Number(state["period-code"]), spec = data.catalog.find(s => s.code === code), measure = measures.find(m => m.code === code);
   if (!spec) { main.append(message("Indicador indisponível nesta coleta.")); return; }
-  const rows = list.map(p => ({ id: p.id, ...periodSummary(data, code, p) }));
+  const rows = list.map(p => ({ id: p.id, open: p.open, ...periodSummary(data, code, p) }));
   const digits = code === 3698 ? 4 : 2, show = v => finite(v) ? number(v, digits) : "—", unit = spec.unit.startsWith("%") ? "%" : spec.unit;
   const signed = v => finite(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + number(Math.abs(v)) : "—";
   const columns = accumulates(code) ? [["total", "Acumulado (%)", signed], ["yearly", "Por ano (%)", signed]]
@@ -48,8 +56,8 @@ export function renderAllPeriods(main, data, view, { el, state, select, note, mo
       : measure.method === "growth" ? "É a variação do volume, sem o efeito dos preços e da época do ano. O acumulado depende da duração. A coluna por ano é a média equivalente em 12 meses."
         + (measure.quarterly && !crises ? " O PIB usa só trimestres inteiros. O 2º trimestre de 2016 fica fora, porque teve dois governos." : "")
       : "No início e no fim são o primeiro e o último " + (measure.rolling ? "trimestre móvel" : "mês") + " de cada período. Na média, todos têm o mesmo peso."));
-  const missing = rows.filter(r => r.error).map(r => r.name), partial = rows.filter(r => r.partial);
-  if (missing.length) main.append(note(missing.join(" e ") + ": sem todos os dados na base, que começa em " + month(data.rows.filter(r => r.code === code).map(r => r.date).sort()[0]) + "."));
+  const partial = rows.filter(r => r.partial);
+  main.append(...missingNotes(rows, month(data.rows.filter(r => r.code === code).map(r => r.date).sort()[0])).map(text => note(text)));
   if (partial.length) main.append(note(partial.map(r => r.name + ": dados até " + month(r.end)).join(". ") + "."));
   if (rows.some(r => finite(r.total) && !finite(r.yearly))) main.append(note("Períodos com menos de 12 meses não têm taxa por ano."));
   if (hasAccountingChange(code) && rows.some(r => r.end >= accountingChange.date)) main.append(el("a", { class: "methodology-break", href: accountingChange.source, target: "_blank", rel: "noopener" },
@@ -87,7 +95,7 @@ export function renderAllPeriods(main, data, view, { el, state, select, note, mo
   const exported = measures.flatMap(m => { const s = data.catalog.find(x => x.code === m.code);
     return s ? list.map(p => { const r = periodSummary(data, m.code, p); return { kind: first, name: p.name, code: m.code, indicator: names[m.code], unit: accumulates(m.code) ? "%" : s.unit,
       ...Object.fromEntries(["start", "end", "months", "total", "yearly", "first", "last", "mean"].map(k => [k, r[k] ?? null])),
-      caveat: r.error || (hasAccountingChange(m.code) && r.end >= accountingChange.date ? accountingChange.label : null), source: "BCB/SGS " + m.code }; }) : []; });
+      caveat: (r.error && p.open ? waiting[0].toUpperCase() + waiting.slice(1) : r.error) || (hasAccountingChange(m.code) && r.end >= accountingChange.date ? accountingChange.label : null), source: "BCB/SGS " + m.code }; }) : []; });
   const panel = details("Como as contas são feitas",
     note("A regra é a mesma para todos os períodos, que aparecem em ordem de data. A base do site começa em 2010. Por isso, a lista de governos começa em 2011 e a de recessões, em 2014."),
     note("Inflação: soma composta das taxas mensais. PIB e IBC-Br: do último valor antes do período até o último valor dentro dele. O PIB usa só trimestres inteiros."),
