@@ -230,6 +230,7 @@ def write_sources(root, month="2026-11-01", quarter="202603", survey="2026-12-18
         "data/focus/expectations.json": {"rows": [{"survey_date": survey}]},
         **{f"data/inflation/{n}.json": table for n in (7060, 7062, 7063)},
         "data/extensions/bank_rates.json": {"week": ["2026-11-24", "2026-11-30"], "month": month},
+        "data/extensions/bank_rates_history.json": {"until": "2026-11-30"},
         "data/extensions/comex.json": {"months": [month]},
         "data/extensions/credit_detail.json": {"dates": [month]},
         "data/extensions/credit_states.json": {"dates": [month]},
@@ -256,7 +257,7 @@ def write_sources(root, month="2026-11-01", quarter="202603", survey="2026-12-18
 LIMITS = {
     "data/focus/expectations.json": 15, "data/inflation/7060.json": 60, "data/inflation/7062.json": 60,
     "data/inflation/7063.json": 60, "data/extensions/comex.json": 60,
-    "data/extensions/bank_rates.json": 45,
+    "data/extensions/bank_rates.json": 45, "data/extensions/bank_rates_history.json": 45,
     "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/jobs.json": 90, "data/extensions/informality.json": 90, "data/extensions/savings.json": 60, "data/extensions/minimum_wage.json": 60, "data/extensions/state_income.json": 180, "data/extensions/exchange_rates.json": 10, "data/extensions/ibge_calendar.json": 10, "data/extensions/sector_credit.json": 75, "data/extensions/world.json": 600, "data/extensions/housing.json": 75,
     "data/treasury/central.json": 90, "data/regional/desocupacao.json": 180, "data/ifdata/ifdata.json": 215,
 }

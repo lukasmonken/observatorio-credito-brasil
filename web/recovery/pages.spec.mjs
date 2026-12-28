@@ -82,7 +82,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
       }[route];
       await main.getByRole("link", {name: label}).click();
       await expect(main.locator(filter)).toBeVisible();
-      if (route === "ifdata") await expect(main.locator("tbody tr").first()).toBeVisible();
+      if (route === "ifdata") await expect(main.locator(".rates-table tbody tr").first()).toBeVisible();
       else await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
       if (route === "ifdata") {
         await main.getByRole("link", { name: "Simulador de empréstimo" }).click();
@@ -155,7 +155,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
 
   const supplemental_files = [site.ifdata, site.history, ...site.inflation, ...Object.values(site.extensions),
     ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
-  expect(supplemental_files).toHaveLength(21);
+  expect(supplemental_files).toHaveLength(22);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
     snapshot_id, routes, supplemental_files, history_rows: revisions.events.length, comparisons,

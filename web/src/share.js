@@ -22,7 +22,7 @@ export const toolKeys = {
 };
 export const pageKeys = {
   overview: ["panorama-code", "overview-window"],
-  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", ...toolKeys.loan, ...toolKeys.debt, ...toolKeys.switch, ...toolKeys.prepay, "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
+  ifdata: ["ifdata-view", "rates-segment", "rates-product", "rates-bank", "rates-period", "rates-month", ...toolKeys.loan, ...toolKeys.debt, ...toolKeys.switch, ...toolKeys.prepay, "ifdata-date", "ifdata-kind", "ifdata-code", "ifdata-compare", "ifdata-metric"],
   fiscal: ["fiscal-view", "fiscal-code", "fiscal-metric", "fiscal-reference", ...periods("fiscal"),
     "treasury-period", "treasury-reference", "treasury-chart", ...periods("treasury")],
   activity: ["activity-view", "housing-topic", "housing-segment", "housing-city", "housing-region", "housing-metric", "housing-window", ...toolKeys.home, ...toolKeys.rent, "activity-code", "activity-metric", "activity-quarter", ...periods("activity")],
@@ -66,6 +66,8 @@ function valid(key, value) {
   if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial", "home-price", "home-down", "home-rent", "home-fees", "work-salary", "work-benefits", "work-value", "work-costs",
     "debt-value", "debt-payment", "switch-payment", "switch-costs", "rent-value", "rent-asked", "fx-value", "salary-before", "salary-now",
     "cash-price", "cash-total", "reserve-spend", "reserve-initial", "reserve-deposit"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
+  if (key === "rates-period") return ["week", "current", "1", "2", "3", "6", "12", "month"].includes(value) ? value : undefined;
+  if (key === "rates-month") return /^20\d{2}-(0[1-9]|1[0-2])-01$/.test(value) ? value : undefined;
   if (key === "movers-item") return /^[\p{L}\d\s()/,.-]{1,60}$/u.test(value) ? value : undefined;
   // Um grupo sem gasto fica em branco, e o link precisa manter isso.
   if (key.startsWith("basket-")) return /^[\d.,]{0,20}$/.test(value) ? value : undefined;
