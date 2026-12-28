@@ -137,7 +137,7 @@ def inspect_site(session, expected, now):
         raise CheckError('Descritores das bases complementares divergentes.')
     if extras and set(extras) != {'bank_rates', 'comex', 'housing', 'credit_detail', 'credit_states', 'jobs', 'informality',
                                  'savings', 'sector_credit', 'world', 'minimum_wage',
-                                 'state_income', 'state_gdp', 'treasury_direct', 'pix', 'exchange_rates', 'bank_rates_history', 'bank_fees'}:
+                                 'state_income', 'state_gdp', 'treasury_direct', 'pix', 'exchange_rates', 'bank_rates_history', 'bank_fees', 'state_retail'}:
         raise CheckError('Inventário incompleto de painéis complementares.')
     for item in extras.values():
         check_download(session, item, 'extension', 'json')

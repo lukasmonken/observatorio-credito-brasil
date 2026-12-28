@@ -17,6 +17,7 @@ from observatorio.savings import load_savings
 from observatorio.sector_credit import load_sector_credit
 from observatorio.state_gdp import load_state_gdp
 from observatorio.state_income import load_state_income
+from observatorio.state_retail import load_state_retail
 from observatorio.treasury_direct import load_treasury_direct
 from observatorio.world import load_world
 
@@ -27,7 +28,8 @@ LOADERS = {"bank_rates": load_bank_rates, "comex": load_comex, "credit_detail": 
            "world": load_world, "minimum_wage": load_minimum_wage,
            "state_income": load_state_income, "exchange_rates": load_exchange_rates,
            "bank_rates_history": load_bank_rates_history, "state_gdp": load_state_gdp,
-           "treasury_direct": load_treasury_direct, "pix": load_pix, "bank_fees": load_bank_fees}
+           "treasury_direct": load_treasury_direct, "pix": load_pix, "bank_fees": load_bank_fees,
+           "state_retail": load_state_retail}
 FILES = tuple(f"data/extensions/{key}.json" for key in LOADERS)
 # Cópias de segurança feitas antes desta base não trazem nem o arquivo nem o código que a lê.
 ADDED = {"data/extensions/bank_rates.json": "observatorio/bank_rates.py",
@@ -45,4 +47,5 @@ ADDED = {"data/extensions/bank_rates.json": "observatorio/bank_rates.py",
          "data/extensions/state_gdp.json": "observatorio/state_gdp.py",
          "data/extensions/treasury_direct.json": "observatorio/treasury_direct.py",
          "data/extensions/pix.json": "observatorio/pix.py",
-         "data/extensions/bank_fees.json": "observatorio/bank_fees.py"}
+         "data/extensions/bank_fees.json": "observatorio/bank_fees.py",
+         "data/extensions/state_retail.json": "observatorio/state_retail.py"}

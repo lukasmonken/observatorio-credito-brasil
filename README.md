@@ -39,6 +39,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Trabalho e renda → [Salário mínimo](docs/salario-minimo.md)** mostra o poder de compra desde 2000 e o ganho real de cada reajuste.
 - **Trabalho e renda → [CLT ou PJ](docs/clt-ou-pj.md)** compara quanto sobra por mês com carteira assinada e como empresa, com as regras do ano.
 - **Comparações → [Retrato do estado](docs/retrato-estado.md)** reúne renda, trabalho, crédito, construção e preços de imóveis de cada estado, ao lado do Brasil.
+- **Comparações → [Vendas do comércio](docs/comercio-por-estado.md)** mostra se as lojas de cada estado vendem mais ou menos do que antes, sem o efeito dos preços.
 - **Comparações → [PIB dos estados](docs/pib-estados.md)** mostra o tamanho da economia de cada estado, o valor por habitante e o que ele produz.
 - **Instituições financeiras → [Tarifas dos bancos](docs/tarifas-dos-bancos.md)** compara o que bancos e financeiras declaram cobrar por serviço.
 - **Crescimento e atividade → [Pix](docs/pix.md)** traz o uso do Pix no país e nos estados, as fraudes contestadas e a parte de cada meio de pagamento.
