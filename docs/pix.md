@@ -25,6 +25,6 @@ Os valores não descontam a inflação.
 
 `python scripts/update_pix.py` grava `data/extensions/pix.json`. A rotina `update-extensions.yml` consulta as fontes às segundas, quartas e sextas. A coleta relê todo o histórico, porque o Banco Central revisa meses anteriores.
 
-O mês corrente aparece incompleto na base por município e só entra depois que o total nacional é publicado. A publicação é recusada se faltar um estado ou um mês, se a soma por município ficar abaixo de 70% ou acima do total nacional, se o trimestre não bater com os meses (diferença acima de 2%) ou se o percentual devolvido não conferir com os valores.
+O mês corrente aparece incompleto na base por município e só entra depois que o total nacional é publicado. A publicação é recusada se faltar um estado ou um mês, se a soma por município ficar abaixo de 70% ou acima do total nacional, se o trimestre não bater com os meses (diferença acima de 2%) se o percentual devolvido não conferir com os valores ou se algum histórico, inclusive o de fraudes, vier menor que o publicado.
 
 O código está em `web/src/pix.js` e `observatorio/pix.py`.

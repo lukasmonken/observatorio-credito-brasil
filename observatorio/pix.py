@@ -175,6 +175,7 @@ def publish(root: Path, data: dict) -> bool:
         old = load_pix(root)
         if {**old, "collected_at": None} == {**data, "collected_at": None}:
             return False
-        if data["dates"][-1] < old["dates"][-1] or data["quarters"][-1] < old["quarters"][-1]:
-            raise ValueError("Coleta anterior à já publicada")
+        spans = [(base["dates"], base["quarters"], base["fraud"]["dates"]) for base in (data, old)]
+        if any(new[0] > kept[0] or new[-1] < kept[-1] for new, kept in zip(*spans)):
+            raise ValueError("Coleta anterior à já publicada ou com histórico menor")
     return replace(root / FILE, data, None)
