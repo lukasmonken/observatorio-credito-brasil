@@ -80,9 +80,11 @@ const topics = {
   { id: "savings", dataset: "goal_rates", key: "reserve", label: "Reserva de emergência",
     source: "Simulação com as taxas do Banco Central",
     load: () => import("./reserve.js").then(m => m.renderReserve) }],
-  external: { id: "comex", key: "comex", label: "Comércio por parceiro e produto",
+  external: [{ id: "comex", key: "comex", label: "Comércio por parceiro e produto",
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
     embed: {}, load: () => import("./comex.js").then(m => m.renderComex) },
+  { id: "exchange_rates", key: "exchange", label: "Conversor de moedas", source: "Banco Central · Cotações de fechamento (PTAX)",
+    load: () => import("./exchange.js").then(m => m.renderExchange) }],
 };
 
 export const pageTopics = page => [].concat(topics[page] ?? []);

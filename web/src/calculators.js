@@ -15,6 +15,7 @@ export const calculators = [
   ] },
   { title: "Compras e moradia", items: [
     ["À vista ou parcelado", "calculators", "cash", "Qual desconto compensa mais do que deixar o dinheiro rendendo."],
+    ["Conversor de moedas", "external", "exchange", "Dólar, euro e outras moedas em reais, hoje ou em uma data passada."],
     ["Reajuste de aluguel", "activity", "rent", "Novo valor pelo IPCA, INPC ou IGP-M."],
     ["Financiar ou alugar", "activity", "home", "Patrimônio de quem compra e de quem aluga e investe a diferença."],
   ] },

@@ -238,6 +238,7 @@ def write_sources(root, month="2026-11-01", quarter="202603", survey="2026-12-18
         "data/extensions/savings.json": {"dates": [month]},
         "data/extensions/minimum_wage.json": {"dates": [month]},
         "data/extensions/state_income.json": {"dates": ["2025-4", quarter[:4] + "-" + quarter[5:]]},
+        "data/extensions/exchange_rates.json": {"dates": ["2026-12-17", "2026-12-18"]},
         "data/extensions/ibge_calendar.json": {"events": [["2026-12-18", "ipca", month]]},
         "data/extensions/sector_credit.json": {"dates": [month]},
         "data/extensions/world.json": {"years": [2024, 2025]},
@@ -256,7 +257,7 @@ LIMITS = {
     "data/focus/expectations.json": 15, "data/inflation/7060.json": 60, "data/inflation/7062.json": 60,
     "data/inflation/7063.json": 60, "data/extensions/comex.json": 60,
     "data/extensions/bank_rates.json": 45,
-    "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/jobs.json": 90, "data/extensions/informality.json": 90, "data/extensions/savings.json": 60, "data/extensions/minimum_wage.json": 60, "data/extensions/state_income.json": 180, "data/extensions/ibge_calendar.json": 10, "data/extensions/sector_credit.json": 75, "data/extensions/world.json": 600, "data/extensions/housing.json": 75,
+    "data/extensions/credit_detail.json": 75, "data/extensions/credit_states.json": 75, "data/extensions/jobs.json": 90, "data/extensions/informality.json": 90, "data/extensions/savings.json": 60, "data/extensions/minimum_wage.json": 60, "data/extensions/state_income.json": 180, "data/extensions/exchange_rates.json": 10, "data/extensions/ibge_calendar.json": 10, "data/extensions/sector_credit.json": 75, "data/extensions/world.json": 600, "data/extensions/housing.json": 75,
     "data/treasury/central.json": 90, "data/regional/desocupacao.json": 180, "data/ifdata/ifdata.json": 215,
 }
 
@@ -266,7 +267,7 @@ def test_data_age_limits(tmp_path, path, limit):
     write_sources(tmp_path)
     end = {"focus": date(2026, 12, 18), "ifdata": date(2026, 9, 30),
            "regional": date(2026, 9, 30)}.get(path.split("/")[1], date(2026, 11, 30))
-    if path.endswith("ibge_calendar.json"):  # A data mais distante da agenda.
+    if path.endswith(("ibge_calendar.json", "exchange_rates.json")):  # A data mais distante da agenda e a última cotação.
         end = date(2026, 12, 18)
     if path.endswith("state_income.json"):  # Dados trimestrais.
         end = date(2026, 9, 30)

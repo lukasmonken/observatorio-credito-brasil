@@ -48,7 +48,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
     await expect(main.locator("#page-heading")).toBeVisible();
     if (!["revisions", "dictionary", "quality", "calendar", "calculators", "bulletin"].includes(route))
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
-    if (route === "calculators") await expect(main.locator(".tool-group a")).toHaveCount(14);
+    if (route === "calculators") await expect(main.locator(".tool-group a")).toHaveCount(15);
     else if (route === "bulletin") {
       const file = await main.getByRole("link", { name: "Baixar boletim · PDF" }).getAttribute("href");
       expect((await (await page.request.get(file)).body()).subarray(0, 5).toString()).toBe("%PDF-");
@@ -86,6 +86,11 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
       else await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
       if (route === "ifdata") {
         await main.getByRole("link", { name: "Simulador de empréstimo" }).click();
+        await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+      }
+      if (route === "external") {
+        await main.getByRole("link", { name: "Conversor de moedas" }).click();
+        await expect(main.locator("#fx-date")).toBeVisible();
         await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
       }
       if (route === "composition") {
@@ -150,7 +155,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
 
   const supplemental_files = [site.ifdata, site.history, ...site.inflation, ...Object.values(site.extensions),
     ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
-  expect(supplemental_files).toHaveLength(20);
+  expect(supplemental_files).toHaveLength(21);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
     snapshot_id, routes, supplemental_files, history_rows: revisions.events.length, comparisons,

@@ -1,6 +1,6 @@
 # Calculadoras
 
-**Análises → Calculadoras** reúne as 14 simulações do site. Cada uma abre na própria página. As que têm um assunto também continuam nas abas do tema. As contas são feitas no aparelho de quem usa. O site não recebe os valores digitados.
+**Análises → Calculadoras** reúne as 15 simulações do site. Cada uma abre na própria página. As que têm um assunto também continuam nas abas do tema. As contas são feitas no aparelho de quem usa. O site não recebe os valores digitados.
 
 | Calculadora | Também em | Cálculo |
 |---|---|---|
@@ -11,6 +11,7 @@
 | Simulador de empréstimo | Instituições financeiras | [Regras](simulador-emprestimo.md) |
 | Antecipar parcelas | Instituições financeiras | [Regras](antecipar-parcelas.md) |
 | À vista ou parcelado | — | Abaixo |
+| Conversor de moedas | Setor externo e câmbio | [Regras](conversor-moedas.md) |
 | Reajuste de aluguel | Crescimento e atividade | Abaixo |
 | Financiar ou alugar | Crescimento e atividade | [Regras](financiar-ou-alugar.md) |
 | Reserva de emergência | — | Abaixo |
