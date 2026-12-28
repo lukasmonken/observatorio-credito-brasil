@@ -44,7 +44,7 @@ O vigia mantém uma única issue aberta, com a etiqueta `operacao-automatica` e 
 | IFData sem sucesso | 240 horas |
 | Arquivamento mensal das coletas antigas sem sucesso | 960 horas |
 | Rotina desativada ou removida | Imediato |
-| Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; juros por banco 45; crédito por estado 75; empregos formais 90; informalidade 90; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215 |
+| Dado antigo na fonte, em dias após o fim do período | Focus 15, contados da pesquisa; juros por banco 45; crédito por estado 75; empregos formais 90; informalidade 90; inflação e comércio exterior 60; crédito livre e imóveis 75; Tesouro 90; desocupação regional 180; IFData 215; PIB dos estados 1.100, porque cada ano sai em novembro do segundo ano seguinte |
 | Arquivo de dados ausente ou ilegível | Imediato |
 
 A coleta de terça e quinta, só com câmbio e Tesouro Direto, fica em uma rotina própria. Assim, o sucesso dela não conta como sucesso das vinte fontes coletadas às segundas, quartas e sextas.
