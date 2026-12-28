@@ -34,6 +34,8 @@ As próximas ideias estão no [projeto do Todoist](https://app.todoist.com/app/p
 | 14 | Alertas personalizados |
 | 15 | Backup privado das contas e preferências |
 
+Ideia registrada em 28/12/2026, ainda sem data: **servidores públicos**. A tabela 4097 do IBGE (PNAD Contínua trimestral) separa empregados do setor público com carteira, sem carteira e militares ou estatutários, no país e nos estados. O [Painel Estatístico de Pessoal](https://www.gov.br/servidor/pt-br/observatorio-de-pessoal-govbr/painel-estatistico-de-pessoal-1) cobre o governo federal. Concursos abertos e previstos ficam de fora por enquanto. Não foi encontrada uma base oficial única, com estados e municípios, que permita coleta automática.
+
 ## Ampliações, contas e manutenção
 
 A [área pessoal](contas.md) permite cadastrar um usuário, recuperar o acesso com chave de uso único e guardar favoritos, preferências e filtros. O resumo econômico permanece público. A [calculadora de inflação](calculadora-inflacao.md) e a [pressão financeira das famílias](pressao-financeira.md) entraram em 24/12/2026. O [plano de paridade](paridade.md) define o papel do site e do painel local.
