@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { downturns, periodSummary, terms } from "../src/all-periods.js";
-import { governments } from "../src/periods.js";
+import { downturns, missingNotes, periodSummary, terms } from "../src/all-periods.js";
+import { availableGovernments, governments } from "../src/periods.js";
 import { monthDate, monthNumber } from "../src/model.js";
 import { readShare } from "../src/share.js";
 
@@ -42,4 +42,14 @@ test("Início, fim e média usam só o período, e a falta de dados não vira n�
   assert.ok(periodSummary(data, 13762, range("2019-11", "2020-03")).error);
   assert.equal(readShare("#comparison?v=1&comparison-view=periods&period-view=crises&period-code=22109").state["period-view"], "crises");
   assert.equal(readShare("#comparison?v=1&comparison-view=periods&period-view=outra").state["period-view"], undefined);
+});
+
+test("Um mandato novo sem dados não é confundido com o começo da base", () => {
+  // IPCA já tem janeiro de 2027. A desocupação só fecha o primeiro trimestre móvel do mandato em março.
+  const early = series(24369, Array(178).fill(8), "2012-03"), prices = series(433, Array(193).fill(1), "2011-01");
+  const data = { catalog: [...early.catalog, ...prices.catalog], rows: [...early.rows, ...prices.rows] };
+  const list = availableGovernments(data.rows).reverse(), notes = code => missingNotes(list.map(p => ({ open: p.open, ...periodSummary(data, code, p) })), "03/2012");
+  assert.equal(list.at(-1).id, "mandato-2027");
+  assert.deepEqual(notes(24369), ["Dilma I: sem todos os dados na base, que começa em 03/2012.", "Mandato iniciado em 2027: ainda sem dados suficientes deste indicador."]);
+  assert.deepEqual(notes(433), []);
 });
