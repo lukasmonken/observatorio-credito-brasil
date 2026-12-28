@@ -15,7 +15,7 @@ test("Próximas divulgações resume a primeira data e abre a lista com links", 
   expect(all.some(i => i.name === "Decisão do Copom")).toBe(meeting);
   await page.goto("#overview");
   const panel = page.locator(".overview-releases");
-  await expect(page.locator(".technical-details")).toBeVisible();
+  await expect(page.locator(".overview-details")).toBeVisible();
   await expect(panel).toHaveCount(items.length ? 1 : 0);
   if (!items.length) return;
   await expect(panel.locator(".change-count")).toContainText(items[0].name);

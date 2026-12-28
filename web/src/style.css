@@ -273,6 +273,8 @@ details[open] > summary::after { transform: rotate(225deg); vertical-align: 0; }
 .overview-updates { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding: 12px 0; border-block: 1px solid var(--border); }
 .overview-updates details { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
 .overview-updates details[open] { flex-basis: 100%; }
+.overview-details { min-height: 24px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.overview-details:hover { text-decoration: underline; }
 .overview-changes > summary, .overview-releases > summary { color: var(--ink); }
 .release-list { list-style: none; margin: 12px 0; padding: 0; }
 .release-list li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--border); }

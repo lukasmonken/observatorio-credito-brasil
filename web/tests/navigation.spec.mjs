@@ -13,7 +13,7 @@ test("Menu tem uma única Visão geral e revela a seção da página aberta", as
   await expect(nav.locator("#nav-edition")).toBeHidden();
   await expect(page.locator("#sidebar-meta time")).toHaveText(/\d{2}\/\d{2}\/\d{4}/);
   const details = page.locator("main .technical-details");
-  await details.locator(":scope > summary").click();
+  await page.locator("main").getByRole("link", { name: "Detalhes técnicos" }).click();
   await details.locator('a[href^="#dictionary"]').first().click();
   await expect(section).toHaveAttribute("aria-expanded", "true");
   await expect(current).toHaveAccessibleName("Dicionário e metodologia");

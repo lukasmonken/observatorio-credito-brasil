@@ -44,7 +44,7 @@ export const pageKeys = {
   relations: ["relation-x", "relation-y", "relation-xm", "relation-ym", "lag", "relation-window", ...periods("relations")],
   revisions: ["revision-codes", "revision-types", "revision-start", "revision-end", "compare-initial", "compare-final"],
   dictionary: ["dictionary-search", "dictionary-code"],
-  quality: [],
+  quality: ["quality-view"],
   calendar: ["calendar-topic", "calendar-window"],
   calculators: ["calculators-view", ...Object.values(toolKeys).flat()],
   bulletin: ["bulletin-view", "bulletin-month", "bulletin-fiscal"],
@@ -63,6 +63,7 @@ function valid(key, value) {
   if (key === "comparison-view") return ["base", "periods", "money", "states", "portrait", "gdp", "retail", "world"].includes(value) ? value : undefined;
   if (key === "period-view") return ["pair", "governments", "crises"].includes(value) ? value : undefined;
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
+  if (key === "quality-view") return value === "indicators" ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
   if (key === "accounts-open") return /^\d{1,2}(\.\d{1,2}){0,6}$/.test(value) ? value : undefined;
   if (key === "calculators-view") return Object.hasOwn(toolKeys, value) ? value : undefined;

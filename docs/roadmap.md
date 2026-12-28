@@ -34,6 +34,8 @@ As próximas ideias estão no [projeto do Todoist](https://app.todoist.com/app/p
 | 14 | Alertas personalizados |
 | 15 | Backup privado das contas e preferências |
 
+Nova seção do menu, **Socioeconômico**, planejada em 28/12/2026. Abre junto com a página de Educação (IBGE e, depois, INEP) e recebe depois servidores públicos e saúde, com nutrição. A seção só entra no menu quando tiver a primeira página pronta.
+
 Ideia registrada em 28/12/2026, ainda sem data: **servidores públicos**. A tabela 4097 do IBGE (PNAD Contínua trimestral) separa empregados do setor público com carteira, sem carteira e militares ou estatutários, no país e nos estados. O [Painel Estatístico de Pessoal](https://www.gov.br/servidor/pt-br/observatorio-de-pessoal-govbr/painel-estatistico-de-pessoal-1) cobre o governo federal. Concursos abertos e previstos ficam de fora por enquanto. Não foi encontrada uma base oficial única, com estados e municípios, que permita coleta automática.
 
 ## Ampliações, contas e manutenção
@@ -120,7 +122,7 @@ Comparações com mínimos regulatórios dependem da validação dos requisitos 
 
 A página inicial reúne nove cartões. Os seis indicadores da economia são a variação trimestral do PIB com ajuste sazonal, o IPCA em 12 meses, a meta Selic no fim do mês concluído, a desocupação no trimestre móvel, o dólar médio mensal e o saldo mensal de bens do balanço de pagamentos. Os outros três mostram inadimplência das pessoas físicas, endividamento das famílias e comprometimento da renda.
 
-Cada cartão tem sua própria referência. Se faltar o cálculo da última observação, o cartão informa a ausência. A seção **Detalhes técnicos** reúne fontes, códigos e explicações. A página mantém o histórico selecionável, a exportação de imagem, o resumo CSV e os atalhos aos módulos. Links antigos para `#panorama` abrem a Visão geral com a seleção preservada.
+Cada cartão tem sua própria referência. Se faltar o cálculo da última observação, o cartão informa a ausência. O link **Detalhes técnicos** leva a **Fontes e qualidade**, que reúne fontes, códigos e explicações. A página mantém o histórico selecionável, a exportação de imagem, o resumo CSV e os atalhos aos módulos. Links antigos para `#panorama` abrem a Visão geral com a seleção preservada.
 
 ## Revisão de qualidade — ciclo encerrado em 03/12/2026
 
@@ -180,6 +182,5 @@ A [avaliação com evidências e critérios de encerramento](auditoria-2026-12-1
 - O [backup completo](backup.md) inclui código e insumos da mesma revisão e testa a recuperação do Pages em pasta nova.
 - A [conferência do setor externo](conferencia-setor-externo-2026-12.md) identificou as revisões e inclusões. A verificação diária inclui as quatro séries.
 - A coleta e a publicação usam a versão atualizada de `filelock`.
-- A transição para a Visão geral interativa preserva a abertura e o foco em **Detalhes técnicos**.
 
 A [matriz de paridade](paridade.md) inclui os cálculos do Focus. Os avisos transitivos do ExcelJS continuam documentados para reavaliação na próxima atualização da biblioteca.

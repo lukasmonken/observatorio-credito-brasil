@@ -1,6 +1,6 @@
 # Observatório Econômico do Brasil
 
-Painel público de Lukas Monken para acompanhar a economia brasileira. A **Visão geral** reúne nove indicadores da economia e das finanças das famílias. Cada cartão mostra o valor e o período de referência. Abra **Detalhes técnicos** para consultar as fontes e entender cada medida.
+Painel público de Lukas Monken para acompanhar a economia brasileira. A **Visão geral** reúne nove indicadores da economia e das finanças das famílias. Cada cartão mostra o valor e o período de referência. O link **Detalhes técnicos** leva às fontes e à explicação de cada medida.
 
 O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, trabalho e renda, setor externo e contas públicas), **Crédito** (juros, composição, famílias e instituições financeiras), **Análises** e **Sobre**.
 

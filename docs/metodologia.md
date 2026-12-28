@@ -46,7 +46,7 @@ As faixas cinza da Visão geral representam recessões na [cronologia trimestral
 
 Na Visão geral, cada cartão traz o período a que o valor se refere. As setas indicam o sentido da mudança mensal. O vermelho indica aumento da inadimplência ou do peso das dívidas sobre a renda. O verde indica redução. A Selic e as variações estáveis usam cor neutra.
 
-Abra **Detalhes técnicos** para conferir os valores nas unidades originais, os códigos das séries, as fontes e as definições. A diferença em meses compara a data de cada indicador com a referência mais recente entre os nove cartões. As fontes têm calendários de divulgação próprios.
+Siga o link **Detalhes técnicos**, que abre **Sobre → Fontes e qualidade**, para conferir os valores nas unidades originais, os códigos das séries, as fontes e as definições. A diferença em meses compara a data de cada indicador com a referência mais recente entre os nove cartões. As fontes têm calendários de divulgação próprios.
 
 As estatísticas sofrem revisões históricas. A ficha SGS da 20539 registra revisão em fevereiro de 2017. O BCB descreve revisão anual ordinária em junho e, em 2026, alterações em financiamentos imobiliários, prazos do cartão na apuração do comprometimento e captura de inadimplência de instituições não bancárias.
 

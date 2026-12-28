@@ -28,16 +28,16 @@ test("O resumo sem JavaScript corresponde à Visão geral interativa", async ({ 
     await interactive.goto(page.url());
     await expect(interactive.locator("#panorama-code")).toBeVisible();
     await expect(interactive.locator("#public-summary")).toHaveCount(0);
-    const details = interactive.locator(".technical-details");
-    await expect(details).toContainText(date.slice(0, 10).split("-").reverse().join("/"));
-    await expect(details.locator(".indicator-info").first()).toBeHidden();
-    await details.locator(":scope > summary").click();
-    expect(await details.locator('.indicator-info a[href^="https://"]').evaluateAll(nodes => nodes.map(n => n.href)))
-      .toEqual(await links.evaluateAll(nodes => nodes.map(n => n.href)));
     const liveCards = interactive.locator(".overview-kpis .kpi");
     await expect(liveCards).toHaveCount(9);
     for (const field of [".label", ".value", ".card-reference"])
       await expect(cards.locator(field)).toHaveText(await liveCards.locator(field).allTextContents());
+    // Com JavaScript, as mesmas fontes ficam em Fontes e qualidade.
+    await interactive.locator("main").getByRole("link", { name: "Detalhes técnicos" }).click();
+    const details = interactive.locator(".technical-details");
+    await expect(details).toContainText(date.slice(0, 10).split("-").reverse().join("/"));
+    expect(await details.locator('.indicator-info a[href^="https://"]').evaluateAll(nodes => nodes.map(n => n.href)))
+      .toEqual(await links.evaluateAll(nodes => nodes.map(n => n.href)));
   } finally {
     await interactive.close();
   }

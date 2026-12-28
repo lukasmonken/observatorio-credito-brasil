@@ -665,8 +665,9 @@ function indicatorCard(row, linked = true) {
 const latestCards = items => el("div", { class: "kpis summary-cards latest-cards" },
   overviewRows(data.rows, data.catalog, data.focus, items).map(row => indicatorCard(row, false)));
 
+// Fica em Fontes e qualidade. A Visão geral só leva até aqui.
 function technicalDetails(rows) {
-  const panel = details("Detalhes técnicos",
+  const panel = details("Indicadores da Visão geral",
     note("Data-base da coleta: " + data.manifest.as_of.slice(0, 10).split("-").reverse().join("/") +
       ". Cada cartão usa a última referência publicada para o indicador. A diferença entre datas reflete o calendário de cada série."),
     note("As setas comparam as taxas com o mês anterior. Nos demais cartões, o texto traz a base da comparação. Pontos percentuais (p.p.) medem a diferença entre taxas. Passar de 10% para 11% é subir 1 p.p. SGS identifica a série no Banco Central."));
@@ -684,28 +685,6 @@ function technicalDetails(rows) {
   panel.append(note("As séries estão sujeitas a revisões. Uma medida indisponível na última referência não é substituída por um valor anterior ou por zero."));
   collectionBulletin(panel);
   return panel;
-}
-
-// O resumo HTML já permite usar os detalhes enquanto site.json está em trânsito.
-function restoreOverviewDetails(previous, active) {
-  const panel = main.querySelector(".technical-details");
-  if (!panel) return;
-  panel.open = previous.open;
-  let target;
-  for (const selector of [".collection-bulletin", ".collection-bulletin > details"]) {
-    const oldSection = previous.querySelector(selector);
-    const section = panel.querySelector(selector);
-    if (!oldSection || !section) continue;
-    section.open = oldSection.open;
-    if (active === oldSection.querySelector("summary")) target = section.querySelector("summary");
-  }
-  if (!previous.contains(active) || active.id) return;
-  if (active.matches("a")) {
-    const code = active.closest(".indicator-info")?.dataset.code;
-    target = [...panel.querySelectorAll("a")].find(link =>
-      link.href === active.href && link.closest(".indicator-info")?.dataset.code === code);
-  }
-  (target || panel.querySelector("summary")).focus({ preventScroll: true });
 }
 
 function indicatorHistory(rows) {
@@ -831,7 +810,7 @@ function overview() {
     );
   }
   const updates = el("section", { class: "overview-updates", "aria-label": "Última atualização" }, box);
-  updates.append(...[upcomingReleases(), technicalDetails(rows)].filter(Boolean));
+  updates.append(...[upcomingReleases(), el("a", { class: "overview-details", href: shareHash("quality", { "quality-view": "indicators" }) }, "Detalhes técnicos")].filter(Boolean));
   main.append(updates);
   indicatorHistory(rows);
   const grid = el("div", { class: "grid2" });
@@ -1899,6 +1878,9 @@ function brDate(date) {
 }
 const fact = (label, value) => el("div", {}, el("dt", {}, label), el("dd", {}, value));
 function quality() {
+  const panel = technicalDetails(overviewRows(data.rows, data.catalog, data.focus));
+  panel.open = state["quality-view"] === "indicators";
+  main.append(panel);
   if (data.focus?.rows?.length) {
     const last = data.focus.rows.at(-1);
     main.append(el("h3", {}, "Pesquisa Focus · Juro real ex-ante"),
@@ -2138,10 +2120,10 @@ function render() {
   const extended = activeTopic(page, state);
   const pageTitle = titleOf(page);
   const changedPage = main.dataset.page !== page;
+  const opened = selector => !changedPage && main.querySelector(selector)?.open;
+  const bulletinOpen = opened(".collection-bulletin"), panelOpen = opened(".technical-details");
   const contextOpen = !changedPage && main.querySelector(".history-context")?.open;
   const changedData = main.dataset.snapshot !== data.manifest.snapshot_id;
-  const previousDetails = page === "overview" && (!changedPage || !main.dataset.page)
-    ? main.querySelector(".technical-details") : null;
   main.dataset.page = page;
   main.dataset.snapshot = data.manifest.snapshot_id;
   document.title = pageTitle + " · Observatório Econômico do Brasil";
@@ -2272,7 +2254,11 @@ function render() {
     } }, "Copiar link da análise"),
     el("label", { for: "share-url" }, "Link com os filtros selecionados", field), status,
     note("O link preserva os filtros e usa a base disponível ao abrir. Revisões futuras podem alterar os valores; exporte os dados para guardar esta coleta."))));
-  if (previousDetails) restoreOverviewDetails(previousDetails, active);
+  if (page === "quality" && !changedPage) {
+    // Trocar o tema redesenha a página e mantém o que estava aberto.
+    main.querySelector(".technical-details").open = panelOpen;
+    if (bulletinOpen) main.querySelector(".collection-bulletin").open = true;
+  }
   if (contextOpen) main.querySelector(".history-context")?.setAttribute("open", "");
   if (focus) {
     const replacement = document.getElementById(focus);
