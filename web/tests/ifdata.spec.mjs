@@ -34,13 +34,18 @@ async function downloadCSV(page) {
 
 test("IFData recusa um arquivo alterado e permite repetir o download sem perder a seleção", async ({ page }) => {
   // Acrescentar um espaço preserva o JSON válido e altera apenas o conteúdo verificado pelo hash.
-  await page.route(/\/ifdata-[a-f0-9]{16}\.json$/, async request => {
+  const file = /\/ifdata-[a-f0-9]{16}\.json$/;
+  let attempts = 0;
+  await page.route(file, async request => {
+    attempts++;
     const response = await request.fetch();
     await request.fulfill({ response, body: (await response.text()) + " " });
-  }, { times: 1 });
+  });
   await page.goto(route + "&ifdata-code=C0080329");
-  await expect(page.getByRole("alert").filter({ hasText: "IFData" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "IFData" })).toBeVisible({ timeout: 15000 });
+  expect(attempts).toBe(3);
   await expect(page.locator(".ifdata-cards")).toHaveCount(0);
+  await page.unroute(file);
   await page.getByRole("button", { name: "Tentar novamente", exact: true }).click();
   await expect(page.locator("#ifdata-code")).toHaveAttribute("data-code", "C0080329");
   await expect(page.locator(".ifdata-cards .kpi")).toHaveCount(3);

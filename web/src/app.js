@@ -1,6 +1,7 @@
 import { averagesTable, lastMonths } from "./period-averages.js";
 import { activeTopic, pageTopics, renderTopic } from "./extensions.js";
 import { monthPicker } from "./month-picker.js";
+import { outdated, reloadTo, resilient } from "./version.js";
 import { renderInflationDetail } from "./inflation-detail.js";
 import { renderIfdata } from "./ifdata.js";
 import { unpackIfdata } from "./ifdata-format.js";
@@ -492,7 +493,7 @@ function table(rows, columns, counted = false) {
   return holder;
 }
 function charts() {
-  return (chartsPromise ??= import("./charts.js"));
+  return (chartsPromise ??= resilient(() => import("./charts.js")).catch(error => { chartsPromise = undefined; throw error; }));
 }
 // O fim fica em aberto quando a tela vai até o dado mais recente. Assim, o gráfico incorporado avança sozinho.
 function openEmbed(box, specs, metricName, dates) {
@@ -505,7 +506,7 @@ function openEmbed(box, specs, metricName, dates) {
 }
 function showEmbed(box, chart) {
   const theme = document.documentElement.dataset.theme;
-  return import("./embed-dialog.js").then(m => m.openEmbedDialog(box, { ...chart, theme }, { el, month })).catch(error => {
+  return resilient(() => import("./embed-dialog.js")).then(m => m.openEmbedDialog(box, { ...chart, theme }, { el, month })).catch(error => {
     console.error(error);
     if (box.isConnected) box.append(message("Não foi possível abrir esta ferramenta. Confira a conexão.", "error"));
   });
@@ -1451,7 +1452,7 @@ function explorer() {
         excel.disabled = true;
         excel.textContent = "Preparando Excel…";
         try {
-          const { excelFile } = await import("./excel.js");
+          const { excelFile } = await resilient(() => import("./excel.js"));
           const content = await excelFile({ ...data, labels }, rows, spec, metricName, [
             state.explorerstart,
             state.explorerend,
@@ -2041,7 +2042,7 @@ function ifdata() {
     return;
   }
   if (institutions?.hash !== file.sha256)
-    institutions = { hash: file.sha256, pending: loadInstitutions(file) };
+    institutions = { hash: file.sha256, pending: resilient(() => loadInstitutions(file)) };
   const current = institutions;
   if (current.result) {
     renderIfdata(main, current.result, { el, state, select, note, message, month, number, details,
@@ -2057,7 +2058,7 @@ function ifdata() {
     if (institutions === current) institutions = null;
     if (loading.isConnected) loading.replaceWith(
       message("Não foi possível validar a base do IFData.", "error"),
-      el("button", { type: "button", onclick: render }, "Tentar novamente"));
+      el("button", { type: "button", onclick: () => location.reload() }, "Tentar novamente"));
   });
 }
 function ibgeSource(page) {
@@ -2222,7 +2223,7 @@ function render() {
   const social = main.querySelector(".kpi") ? details("Imagem para redes sociais") : null;
   social?.addEventListener("toggle", () => {
     if (!social.open || social.children.length > 1) return;
-    import("./social.js").then(m => m.openSocial(social, main, { el, note }))
+    resilient(() => import("./social.js")).then(m => m.openSocial(social, main, { el, note }))
       .catch(() => social.append(message("Não foi possível abrir esta ferramenta. Confira a conexão.", "error")));
   });
   const field = el("input", { id: "share-url", type: "text", readonly: true, value: location.href, onclick: (e) => e.target.select() });
@@ -2350,7 +2351,7 @@ accountButton.addEventListener("click", async () => {
   accountButton.disabled = true;
   try {
     if (!account) {
-      const { setupAccount } = await import("./account.js");
+      const { setupAccount } = await resilient(() => import("./account.js"));
       account = setupAccount({
         el, note, button: accountButton,
         context: () => ({
@@ -2413,7 +2414,10 @@ document.querySelector(".skip").addEventListener("click", (event) => {
   main.focus();
   main.scrollIntoView({ block: "start" });
 });
+let newer = false;
 window.addEventListener("hashchange", () => {
+  // Com versão nova no ar, a troca de tela é o momento de atualizar a página.
+  if (newer && reloadTo(newer)) return;
   const restored = readShare(location.hash);
   for (const key of pageKeys[restored.page]) { delete state[key]; delete defaults[key]; }
   Object.assign(state, restored.state);
@@ -2421,7 +2425,7 @@ window.addEventListener("hashchange", () => {
   main.focus();
   main.scrollIntoView({ block: "start" });
 });
-load()
+resilient(load)
   .then(() => { render(); themeButton.before(accountButton); })
   .catch(() => {
     loadFailed = true;
@@ -2438,8 +2442,10 @@ setInterval(() => {
   if (data && shown && shown !== brDate(new Date())) render();
   else updateHealth();
 }, 60000);
+document.addEventListener("visibilitychange", async () => { if (!document.hidden && data) newer = await outdated(); });
 setInterval(async () => {
   try {
+    if ((newer = await outdated())) return;
     if (await load()) render();
   } catch {
     document

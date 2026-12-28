@@ -1,4 +1,5 @@
 import { tools } from "./calculators.js";
+import { resilient } from "./version.js";
 
 // Os dados e gráficos das abas adicionais só são baixados após uma escolha.
 // `embed` libera o botão Incorporar. `ignore` lista filtros que não mudam o gráfico. Simulações ficam de fora.
@@ -140,7 +141,7 @@ export function renderTopic(topic, ui) {
   }
   const loading = message("Carregando " + topic.label.toLowerCase() + "…");
   main.append(loading);
-  const pending = hit || Promise.all([topic.load(), ...descriptors.map(fetchDataset)]);
+  const pending = hit || Promise.all([topic.load, ...descriptors.map(d => () => fetchDataset(d))].map(action => resilient(action)));
   cache.set(entry, pending);
   pending.then(([show, ...loaded]) => {
     cache.set(entry, { show, datasets: Object.fromEntries(names.map((name, i) => [name, loaded[i]])) });
@@ -148,7 +149,7 @@ export function renderTopic(topic, ui) {
   }).catch(() => {
     cache.delete(entry);
     if (loading.isConnected) loading.replaceWith(
-      message("Não foi possível validar esta base. Confira a conexão.", "error"),
-      el("button", { type: "button", onclick: render }, "Tentar novamente"));
+      message("Não foi possível carregar estes dados. Confira a conexão.", "error"),
+      el("button", { type: "button", onclick: () => location.reload() }, "Tentar novamente"));
   });
 }
