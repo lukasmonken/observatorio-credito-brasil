@@ -16,7 +16,7 @@ Os [juros por modalidade](aberturas-credito.md#juros) são médias mensais do si
 
 ## Períodos e recorte
 
-A maioria das modalidades cobre cinco dias úteis, com divulgação cerca de duas semanas depois. O crédito para imóveis cobre um mês. São 17 modalidades: 11 para pessoas físicas e seis para empresas. As taxas são prefixadas, exceto nos imóveis, em que o painel usa os contratos corrigidos pela Taxa Referencial (TR), a forma com mais instituições. Ficam fora as modalidades com poucas instituições e as versões pós-fixadas para empresas.
+A maioria das modalidades cobre cinco dias úteis, com divulgação cerca de duas semanas depois. O crédito para imóveis cobre um mês. O [Banco Central](https://dadosabertos.bcb.gov.br/dataset/taxas-de-juros-de-operacoes-de-credito) informa um prazo habitual de 14 dias úteis para atualizar as taxas. São 17 modalidades: 11 para pessoas físicas e seis para empresas. As taxas são prefixadas, exceto nos imóveis, em que o painel usa os contratos corrigidos pela Taxa Referencial (TR), a forma com mais instituições. Ficam fora as modalidades com poucas instituições e as versões pós-fixadas para empresas.
 
 ## Escolha do período
 
