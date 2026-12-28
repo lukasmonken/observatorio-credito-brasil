@@ -40,6 +40,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **Trabalho e renda → [CLT ou PJ](docs/clt-ou-pj.md)** compara quanto sobra por mês com carteira assinada e como empresa, com as regras do ano.
 - **Comparações → [Retrato do estado](docs/retrato-estado.md)** reúne renda, trabalho, crédito, construção e preços de imóveis de cada estado, ao lado do Brasil.
 - **Comparações → [PIB dos estados](docs/pib-estados.md)** mostra o tamanho da economia de cada estado, o valor por habitante e o que ele produz.
+- **Crescimento e atividade → [Pix](docs/pix.md)** traz o uso do Pix no país e nos estados, as fraudes contestadas e a parte de cada meio de pagamento.
 - **[Imagem para redes sociais](docs/imagem-redes.md)**, no fim das páginas, gera um cartão com os números da tela, os filtros e a fonte.
 - **[Incorporar gráfico](docs/incorporar-grafico.md)**, ao lado dos gráficos, gera o código para mostrá-lo em outro site, com atualização automática.
 - **Análises → [Calculadoras](docs/calculadoras.md)** reúne as 16 simulações do site, todas na mesma página.

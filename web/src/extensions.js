@@ -31,6 +31,8 @@ const topics = {
   activity: [{ id: "housing", key: "housing", label: "Imóveis e construção",
     base: "Indicadores de atividade", source: "Mercado imobiliário e custos da construção",
     embed: {}, load: () => import("./housing.js").then(m => m.renderHousing) },
+  { id: "pix", key: "pix", label: "Pix", source: "Banco Central · Pix e meios de pagamento",
+    embed: { ignore: ["pix-date"] }, load: () => import("./pix.js").then(m => m.renderPix) },
   // Junta três bases já publicadas: preços de imóveis, juros por banco e CDI com TR.
   { id: "housing", also: ["bank_rates", "savings"], dataset: "home_base", key: "home", label: "Financiar ou alugar",
     source: "Simulação com dados do Banco Central, IBGE e FipeZAP",
