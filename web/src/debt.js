@@ -1,6 +1,6 @@
 import { median } from "./bank-rates.js";
 import { parseMoney } from "./calculator.js";
-import { installment, parseRate } from "./loan.js";
+import { parseRate } from "./loan.js";
 import { payOff, span, toolKit } from "./tool-kit.js";
 
 // Teto do cheque especial de pessoas físicas (Resolução CMN 4.765/2019).
@@ -12,6 +12,16 @@ export const debtRules = (type, value, first, later) => ({
   rate: n => type === "card" && n > 1 ? later : first,
   cap: type === "card" ? value : Infinity,
 });
+
+// Menor pagamento mensal, em centavos, que quita a dívida no prazo pela mesma conta da simulação.
+export function paymentFor(value, rate, months, options) {
+  let low = 0, high = Math.ceil(value * (100 + rate(1)));
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (payOff(value, rate, middle / 100, { ...options, limit: months }).months) high = middle; else low = middle;
+  }
+  return high / 100;
+}
 
 export function renderDebt(ui) {
   const { main, data, el, note, select, state, metric, table, details, number, collectionDate } = ui;
@@ -37,7 +47,7 @@ export function renderDebt(ui) {
       metric("Pagando " + money(payment) + " por mês", chosen.months ? span(chosen.months) : "Não quita", chosen.months ? "Tempo para quitar" : "O pagamento não cobre os juros"),
       metric("Juros pagos", chosen.months ? money(chosen.interest) : "—", chosen.months ? number(100 * chosen.interest / value, 0) + "% do valor da dívida" : "A dívida não termina"),
       metric("Sem pagar nada por 1 ano", money(year), number(year / value, 1) + " vezes a dívida de hoje")),
-    ...(chosen.months ? [] : [note("Para quitar em 12 meses, seria preciso pagar cerca de " + money(installment(value, first, 12)) + " por mês.")]),
+    ...(chosen.months ? [] : [note("Para quitar em 12 meses, seria preciso pagar cerca de " + money(paymentFor(value, rate, 12, { cap })) + " por mês.")]),
     note("Conta com juros de " + used + (own === null ? ", a taxa do meio entre as instituições." : ", a taxa informada.") + " Não inclui novas compras, multa por atraso nem outras tarifas."),
     ...(own > overdraftCap && !card ? [note("O limite legal do cheque especial é de 8% ao mês para pessoas físicas e MEI. Confira a taxa no extrato.")] : []));
 
