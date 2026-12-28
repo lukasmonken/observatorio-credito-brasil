@@ -103,7 +103,8 @@ test("Mês pelo teclado e indicador removido mantêm o foco", async ({ page }) =
 
 test("Revisões baixa o histórico à parte, aplica a data ao sair do campo e permite tentar de novo", async ({ page }) => {
   let requests = 0;
-  await page.route("**/history-*.json", route => ++requests === 1 ? route.abort() : route.continue());
+  // As duas repetições automáticas também falham. Só então aparece o erro.
+  await page.route("**/history-*.json", route => ++requests <= 3 ? route.abort() : route.continue());
   await page.goto("#credit");
   await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
   expect(requests).toBe(0);
@@ -126,5 +127,5 @@ test("Revisões baixa o histórico à parte, aplica a data ao sair do campo e pe
   await field.blur();
   await expect(count).toHaveText(all);
   expect(await timeKeys(page)).toEqual([]);
-  expect(requests).toBe(2);
+  expect(requests).toBe(4);
 });
