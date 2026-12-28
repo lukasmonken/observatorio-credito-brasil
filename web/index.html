@@ -29,7 +29,15 @@
     <script>if (/^#(?!overview|panorama|content)[a-z]/.test(location.hash)) document.documentElement.classList.add("other-page");</script>
     <link rel="stylesheet" href="{{CSS}}" />
     <script type="module" src="{{JS}}"></script>
-    <script>document.currentScript.previousElementSibling.onerror = () => document.documentElement.classList.remove("other-page");</script>
+    <script>document.currentScript.previousElementSibling.onerror = e => {
+      document.documentElement.classList.remove("other-page");
+      // A cópia guardada no navegador pode pedir um arquivo que a última publicação trocou. Recarrega uma vez.
+      try {
+        if (sessionStorage.getItem("observatorio-missing") === e.target.src) return;
+        sessionStorage.setItem("observatorio-missing", e.target.src);
+        location.reload();
+      } catch { /* O resumo continua visível. */ }
+    };</script>
   </head>
   <body>
     <a class="skip" href="#content">Ir para os dados</a>

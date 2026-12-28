@@ -23,6 +23,8 @@ O navegador baixa a base trimestral do [IFData](ifdata.md) apenas ao abrir **Ins
 
 Os links com filtros usam o fragmento da URL (`#`). Os links antigos para `#panorama` abrem a Visão geral (`#overview`) e preservam o indicador selecionado. Todos os links usam a prévia pública do Observatório, com a data da coleta na descrição e uma imagem institucional sem valores. A imagem publicada em `web/panorama.png` é uma captura de `web/share-card.html` em 1200 × 630 pixels.
 
+Cada publicação troca os arquivos do site. Uma aba aberta antes dela pode pedir um arquivo que não existe mais. Nesse caso, a página se recarrega sozinha, uma vez por versão, na mesma tela e com os mesmos filtros. Falhas de rede são repetidas duas vezes antes de aparecer uma mensagem. O código está em `web/src/version.js`.
+
 O site verifica novas versões a cada cinco minutos e verifica a idade da coleta a cada minuto, inclusive quando nenhum job executa. O checksum detecta corrupção de transporte/publicação, não substitui a segurança da conta GitHub. A publicação não contém banco, arquivos brutos, secrets ou credenciais de backup.
 
 ## Funcionalidades preservadas
