@@ -53,6 +53,14 @@ export function monthPicker({ input, label, options, el, announce }) {
     };
     const cell = (text, name, pressed, onclick) => el("button", { type: "button", class: "month-cell", "aria-label": name,
       "aria-pressed": String(pressed), disabled: !onclick, onclick }, text);
+    // Rola só o quadro. `scrollIntoView` moveria também a página, até o fim dela quando o quadro ainda não tem lugar.
+    function reveal() {
+      const grid = popup.querySelector(".month-grid"), cell = document.activeElement;
+      if (!grid.contains(cell)) return;
+      const box = grid.getBoundingClientRect(), item = cell.getBoundingClientRect();
+      if (item.top < box.top) grid.scrollTop -= box.top - item.top;
+      else if (item.bottom > box.bottom) grid.scrollTop += item.bottom - box.bottom;
+    }
     // `target` diz onde deixar o foco depois de redesenhar: a escolha atual, o início, o fim ou um botão do topo.
     function draw(target = "current") {
       const position = years.indexOf(year);
@@ -75,7 +83,7 @@ export function monthPicker({ input, label, options, el, announce }) {
       const button = popup.querySelector(`[data-step="${target}"]:not(:disabled)`);
       (button || (target === "last" ? usable.at(-1) : target === "first" ? usable[0]
         : usable.find(c => c.getAttribute("aria-pressed") === "true") || usable[0])).focus({ preventScroll: true });
-      if (choosingYear) document.activeElement.scrollIntoView({ block: "nearest" });
+      reveal();
     }
     popup.addEventListener("keydown", event => {
       if (event.key === "Escape") {
@@ -94,7 +102,9 @@ export function monthPicker({ input, label, options, el, announce }) {
         draw(by < 0 ? "last" : "first");
       };
       if (event.key === "PageUp" || event.key === "PageDown") turn(event.key === "PageUp" ? -1 : 1);
-      else if (move && at >= 0) cells[at + move] ? cells[at + move].focus() : turn(Math.sign(move));
+      else if (move && at >= 0) {
+        if (cells[at + move]) { cells[at + move].focus({ preventScroll: true }); reveal(); } else turn(Math.sign(move));
+      }
       else return;
       event.preventDefault();
     });

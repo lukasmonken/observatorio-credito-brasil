@@ -130,7 +130,7 @@ body:not(.interactive) :is(nav, .tools) { display: none; }
 
 /* 4. Página -------------------------------------------------------------- */
 .workspace { padding: 40px var(--gutter) 64px; }
-main { position: relative; }
+main { position: relative; overflow-anchor: none; }
 #metadata { margin: 8px 0 24px; font-size: 14px; color: var(--muted); }
 /* Formato dos arquivos e link ficam juntos, no fim de cada página. */
 .page-tools { display: flex; flex-wrap: wrap; gap: 4px 40px; margin-top: 48px; padding: 12px 0; border-block: 1px solid var(--border); }
