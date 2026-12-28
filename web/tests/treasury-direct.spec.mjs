@@ -7,7 +7,7 @@ test("Tesouro Direto mostra taxas, tipos, histórico e arquivo", async ({ page }
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto("#inflation?v=1&inflation-view=direct");
-  const main = page.locator("main"), rows = main.locator(".jobs-table tbody tr");
+  const main = page.locator("main"), rows = main.locator(".jobs-table").first().locator("tbody tr");
   const later = t => /Renda|Educa/.test(t.kind);
   await expect(main.locator(".kpi .value")).toHaveCount(3);
   await expect(rows).toHaveCount(base.titles.filter(t => t.offered && !later(t)).length);

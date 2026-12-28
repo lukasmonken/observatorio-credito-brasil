@@ -25,6 +25,16 @@ export function choose(titles, scope, group) {
     .sort((a, b) => rank(a) - rank(b) || a.kind.localeCompare(b.kind) || a.maturity.localeCompare(b.maturity));
 }
 
+// Inflação que faz o prefixado render o mesmo que o IPCA+ do mesmo tipo com o vencimento mais próximo.
+export function impliedInflation(title, titles) {
+  if (!title.kind.startsWith("Tesouro Prefixado")) return null;
+  const kind = title.kind.replace("Prefixado", "IPCA+"), gap = t => Math.abs(Date.parse(t.maturity) - Date.parse(title.maturity)) / 864e5;
+  const pair = titles.filter(t => t.kind === kind).sort((a, b) => gap(a) - gap(b))[0];
+  // Com mais de um ano e meio de diferença, a comparação deixa de valer.
+  if (!pair || gap(pair) > 548) return null;
+  return { pair, value: 100 * ((1 + title.buy_rate / 100) / (1 + pair.buy_rate / 100) - 1) };
+}
+
 export function renderTreasuryDirect({ main, data, el, note, select, state, metric, table, details,
   number, month, download, message, charts, colors, collectionDate }) {
   const base = data.treasury_direct, { titles, date } = base, day = d => d.split("-").reverse().join("/");
@@ -42,7 +52,15 @@ export function renderTreasuryDirect({ main, data, el, note, select, state, metr
     ["recent", "Taxa no fim de " + month(recent)], ["year", "Taxa no fim de " + month(year)]])),
   note("A taxa vale para quem compra e fica até o vencimento, antes do imposto e da custódia. Quem vende antes recebe o preço do dia, que pode ser menor do que o investido."),
   ...(base.unpriced.length ? [note("Também à venda, mas sem preço neste arquivo do Tesouro: " + base.unpriced.map(([kind, maturity]) => kind + " " + maturity.slice(0, 4)).join(", ") + ".")] : []),
-  el("div", { class: "actions" }, el("a", { class: "text-link", href: shareHash("calculators", { "calculators-view": "bonds" }) }, "Simular um investimento até o vencimento")));
+  el("div", { class: "actions" }, el("a", { class: "text-link", href: shareHash("calculators", { "calculators-view": "bonds" }) }, "Simular um investimento até o vencimento"),
+    el("a", { class: "text-link", href: shareHash("inflation", { "inflation-view": "income" }) }, "Montar uma renda mensal por muitos anos")));
+
+  const implied = list.map(t => ({ t, ...impliedInflation(t, titles) })).filter(r => r.pair);
+  if (implied.length) main.append(el("h3", {}, "Inflação implícita nos prefixados"),
+    el("div", { class: "jobs-table" }, table(implied.map(r => ({ name: titleName(r.t), rate: r.t.buy_rate, value: r.value, pair: titleName(r.pair) + ", " + rateText(r.pair, r.pair.buy_rate, number) })),
+      [["name", "Título"], ["rate", "Taxa (% ao ano)", number], ["value", "Inflação implícita (% ao ano)", number], ["pair", "Comparado com"]])),
+    note("É a inflação média, até o vencimento, que faria o prefixado render o mesmo que o IPCA+ de prazo parecido. Se a inflação ficar abaixo dela, o prefixado rende mais. Se ficar acima, o IPCA+ rende mais."),
+    note("Não é uma previsão. A taxa do prefixado também embute um prêmio pelo risco de a inflação subir."));
 
   const initial = list.find(t => t.kind === "Tesouro IPCA+" && t.offered) ?? list[0];
   main.append(el("div", { class: "filters" }, select("direct-title", "Histórico do título", list.map(t => [titleId(t), titleName(t)]), titleId(initial)),
@@ -68,6 +86,7 @@ export function renderTreasuryDirect({ main, data, el, note, select, state, metr
     note("O Tesouro publica as taxas e os preços da manhã de cada dia útil. Os valores mudam durante o dia, e o site oficial mostra os do momento."),
     note("Um título aparece como à venda quando foi vendido em pelo menos um dos últimos cinco dias com registro, até " + day(base.sold_until) + "."),
     note("O nome do Renda+ e do Educa+ traz o ano em que os pagamentos começam. O Renda+ paga por 20 anos, e o Educa+, por 5. A coluna Vencimento mostra o último pagamento."),
+    note("Inflação implícita: (1 + taxa do prefixado) ÷ (1 + taxa do IPCA+) − 1, antes do imposto. A comparação usa o título do mesmo tipo com o vencimento mais próximo, mesmo que já não esteja à venda, com até um ano e meio de diferença."),
     note("Títulos com juros semestrais pagam parte do rendimento a cada seis meses. Os outros pagam tudo no fim."),
     note("O histórico mostra o último dia com preço em cada mês e só inclui títulos que ainda não venceram."),
     el("div", { class: "actions" }, el("a", { href: dataset, target: "_blank", rel: "noopener" }, "Tesouro Transparente · Taxas e preços"),
