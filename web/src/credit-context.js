@@ -35,3 +35,10 @@ export function monthlyTrend(code, change) {
   return { tone, arrow: direction > 0 ? "↑" : "↓",
     text: direction > 0 ? "Alta" : "Queda", value: change };
 }
+
+// Meta contínua do Conselho Monetário Nacional para o IPCA em 12 meses.
+export const inflationTarget = {
+  start: "2025-01-01", center: 3, low: 1.5, high: 4.5,
+  label: "Faixa: meta contínua de 3% para o IPCA, com intervalo de 1,5% a 4,5%, em vigor desde 01/2025",
+  source: "https://www.bcb.gov.br/controleinflacao/metainflacao",
+};

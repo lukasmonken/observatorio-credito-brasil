@@ -105,6 +105,7 @@ export function attachExport(Plotly, node, traces, layout, meta) {
   const open = make("button", { type: "button", className: "export-open", textContent: "Baixar gráfico" });
   open.setAttribute("aria-haspopup", "dialog");
   const panel = make("div", { className: "chart-export" }, open, dialog);
+  if (meta.onEmbed) dialog.before(make("button", { type: "button", className: "export-open", textContent: "Incorporar", title: "Incorporar o gráfico em outro site", onclick: meta.onEmbed }));
   const form = make("div", { className: "export-controls" });
   const fields = {};
   function field(key, label, values, initial, type="text") {

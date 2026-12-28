@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { accountServer } from "./src/account-server.js";
+import { transformLabels, unit } from "./src/model.js";
 import { overviewRows, panoramaValue } from "./src/panorama.js";
 import { readFile, writeFile, mkdir, rm, copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -15,7 +16,7 @@ if (!/^data-[a-f0-9]{16}\.json$/.test(config.data))
 const source = await readFile(path.join(root, "generated", config.data));
 if (createHash("sha256").update(source).digest("hex") !== config.sha256)
   throw new Error("O conteúdo do JSON não corresponde ao manifesto.");
-const { rows, catalog, manifest, focus, extensions, inflation_files, history_file, ifdata_file: institutions } = JSON.parse(source);
+const { labels, rows, catalog, manifest, focus, extensions, inflation_files, history_file, ifdata_file: institutions } = JSON.parse(source);
 if (!institutions || !/^ifdata-[a-f0-9]{16}\.json$/.test(institutions.file) ||
     config.ifdata?.file !== institutions.file || config.ifdata.sha256 !== institutions.sha256)
   throw new Error("Identificação inválida da base IFData");
@@ -85,7 +86,7 @@ if (!inputs.some(file => file.includes("/uuid/dist/")) ||
   throw new Error("O ExcelJS deve usar o uuid instalado e excluir os módulos de arquivos do Node.");
 const result = await build({
   absWorkingDir: root,
-  entryPoints: ["src/app.js"],
+  entryPoints: ["src/app.js", "src/embed.js"],
   outdir: "dist/assets",
   entryNames: "[name]-[hash]",
   chunkNames: "[name]-[hash]",
@@ -99,11 +100,11 @@ const result = await build({
   loader: { ".woff2": "file" },
   legalComments: "linked",
 });
-const entry = Object.entries(result.metafile.outputs).find(
-  ([, v]) => v.entryPoint === "src/app.js",
-);
-const js = path.relative("dist", entry[0]),
-  css = path.relative("dist", entry[1].cssBundle);
+const assets = source => {
+  const [file, { cssBundle }] = Object.entries(result.metafile.outputs).find(([, v]) => v.entryPoint === source);
+  return [file, cssBundle].map(name => path.relative("dist", name));
+};
+const [js, css] = assets("src/app.js");
 const html = (await readFile(path.join(root, "index.html"), "utf8"))
   .replace("{{JS}}", js)
   .replace("{{CSS}}", css)
@@ -126,10 +127,43 @@ const policy = [
   "font-src 'self'",
   "img-src 'self' data: blob:",
   `connect-src 'self' ${accountServer}`,
+  "frame-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");
 await writeFile(path.join(dist, "index.html"), html.replace("{{CSP}}", () => policy));
+// Página enxuta para outros sites. Não tem conta nem formulário, e só lê os arquivos das séries escolhidas.
+const [embedJs, embedCss] = assets("src/embed.js");
+await writeFile(path.join(dist, "embed.html"), `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Gráfico · Observatório Econômico do Brasil</title>
+    <link rel="stylesheet" href="${embedCss}" />
+    <script type="module" src="${embedJs}"></script>
+  </head>
+  <body class="embed">
+    <main><p class="note" role="status">Carregando gráfico…</p><noscript>Ative o JavaScript para ver o gráfico.</noscript></main>
+  </body>
+</html>
+`);
+// Endereços fixos, sem hash: o gráfico incorporado precisa continuar valendo depois de cada coleta.
+await mkdir(path.join(dist, "embed"));
+const byCode = Map.groupBy(rows, r => r.code);
+for (const spec of catalog) {
+  const own = byCode.get(spec.code);
+  // A página Comparações põe em base 100 toda série que não é variação. O índice é calculado na tela, conforme o período.
+  const metrics = [...new Set([...spec.allowed_transforms, ...(spec.measure_type === "variation" ? [] : ["base100"])])];
+  await writeFile(path.join(dist, "embed", spec.code + ".json"), JSON.stringify({
+    schema_version: 1, code: spec.code, name: spec.name, short_name: spec.short_name, as_of: asOf,
+    metrics: Object.fromEntries(metrics.map(m => [m, { label: transformLabels(labels, spec.code)[m], group: labels[m], unit: unit(spec, m, manifest) }])),
+    dates: own.map(r => r.date), periods: own.map(r => r.reference_period),
+    values: Object.fromEntries([...new Set(["original", ...metrics])].filter(m => m !== "base100").map(m => [m, own.map(r => r[m] ?? null)])),
+  }));
+}
 await copyFile(path.join(root, "panorama.png"), path.join(dist, "panorama.png"));
 await writeFile(path.join(dist, config.data), source);
 await writeFile(path.join(dist, institutions.file), ifdata);

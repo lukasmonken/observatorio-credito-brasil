@@ -12,7 +12,7 @@ import { nextReleases, dataText } from "./releases.js";
 import { renderCalendar } from "./calendar.js";
 import { renderMoney, supportsMoney } from "./money.js";
 import { historyPanel } from "./history-context.js";
-import { accountingChange, coversAccountingChange, cycleSource, recessions } from "./credit-context.js";
+import { accountingChange, coversAccountingChange, cycleSource, inflationTarget, recessions } from "./credit-context.js";
 import "./style.css";
 import { creditIndicators, defaultOverviewCode, familyIndicators, overviewRows, panoramaValue } from "./panorama.js";
 import { renderCalculator } from "./calculator.js";
@@ -36,6 +36,9 @@ import {
   rebase,
   compareBase100,
   unit,
+  embedTitle,
+  incomeCommitmentCode,
+  transformLabels as labelsFor,
   priceBaseMonth,
   timeTreatment,
   compareCollections,
@@ -81,17 +84,7 @@ const titleOf = page => pages.find(([key]) => key === page)[1];
 const pickerUI = {};
 // Fica dentro de main e é recolocado a cada renderização.
 const metadata = document.getElementById("metadata");
-// O BCB já publica o comprometimento de renda como média móvel trimestral.
-const incomeCommitmentCode = 29034;
-function transformLabels(code) {
-  if (code === incomeCommitmentCode) return {
-    ...data.labels,
-    original: "Original do BCB · média móvel de 3 meses",
-    ma3: "Média móvel adicional de 3 meses",
-  };
-  if (code === 432) return { ...data.labels, ma3: "Média dos 3 últimos fechamentos mensais" };
-  return data.labels;
-}
+const transformLabels = code => labelsFor(data.labels, code);
 const state = readShare(location.hash).state,
   main = document.querySelector("main");
 // Último padrão de cada controle de tempo. O link omite o que for igual a ele,
@@ -510,6 +503,18 @@ function table(rows, columns, counted = false) {
 function charts() {
   return (chartsPromise ??= import("./charts.js"));
 }
+// O fim fica em aberto quando a tela vai até o dado mais recente. Assim, o gráfico incorporado avança sozinho.
+function openEmbed(box, specs, metricName, dates) {
+  const all = specs.flatMap(s => series.get(s.code).map(r => r.date)).sort();
+  return import("./embed-dialog.js").then(m => m.openEmbedDialog(box, {
+    codes: specs.map(s => s.code), metric: metricName, theme: document.documentElement.dataset.theme,
+    title: embedTitle(specs, transformLabels(specs.length === 1 ? specs[0].code : null)[metricName]),
+    start: dates[0] === all[0] ? undefined : dates[0], end: dates.at(-1) === all.at(-1) ? undefined : dates.at(-1),
+  }, { el, note, month })).catch(error => {
+    console.error(error);
+    if (box.isConnected) box.append(message("Não foi possível abrir esta ferramenta. Confira a conexão.", "error"));
+  });
+}
 function chart(
   parent,
   codes,
@@ -568,6 +573,7 @@ function chart(
     ),
   );
   parent.append(box);
+  const embeddable = chartDates.length && specs.every(s => s.allowed_transforms.includes(metricName) || metricName === "base100");
   charts()
     .then((c) => c.drawLines(plot, selected, units, {
       ...meta,
@@ -577,6 +583,7 @@ function chart(
       source: `Fonte: BCB/SGS ${codes.join(", ")} · ${transformLabels(specs.length === 1 ? specs[0].code : null)[metricName]}`,
       period: chartDates.length ? month(chartDates[0]) + "–" + month(chartDates.at(-1)) : "",
       asOf: data.manifest.as_of,
+      onEmbed: embeddable ? () => openEmbed(box, specs, metricName, chartDates) : undefined,
     }))
     .catch((error) => {
       console.error(error);
@@ -1155,11 +1162,6 @@ function labor() {
 }
 
 // Regime de meta contínua. Antes de 01/2025 valiam metas por ano-calendário.
-const inflationTarget = {
-  start: "2025-01-01", center: 3, low: 1.5, high: 4.5,
-  label: "Faixa: meta contínua de 3% para o IPCA, com intervalo de 1,5% a 4,5%, em vigor desde 01/2025",
-  source: "https://www.bcb.gov.br/controleinflacao/metainflacao",
-};
 function targetReading(rows, { start, low, high, source }) {
   const latest = rows.findLast(r => r.code === 433 && r.date >= start && finite(r.inflation12));
   if (!latest) return null;
