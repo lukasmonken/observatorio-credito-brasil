@@ -10,7 +10,7 @@ test("Conversor usa a cotação da data, avisa feriado e inverte as moedas", asy
   await expect(values(page).first()).toHaveText("R$ 550,24");
   await expect(values(page).nth(1)).toHaveText("R$ 5,5024");
   await page.locator("#fx-date").fill("2025-12-25");
-  await expect(page.getByText("Em 25/12/2025 não houve cotação. Vale a do dia útil anterior, 24/12/2025.")).toBeVisible();
+  await expect(page.getByText("O site não tem a cotação de 25/12/2025. Vale a do dia útil anterior com dados, 24/12/2025.")).toBeVisible();
   await expect(page).toHaveURL(/fx-date=2025-12-25/);
   await page.locator("#fx-date").fill("2025-12-31");
   await page.getByRole("button", { name: "Inverter moedas" }).click();
@@ -21,6 +21,13 @@ test("Conversor usa a cotação da data, avisa feriado e inverte as moedas", asy
   await page.locator("#fx-to").selectOption("BRL");
   await page.locator("#fx-value").fill("abc");
   await expect(page.getByText("Informe o valor em números.")).toBeVisible();
+});
+
+test("Dia com cotação que falta na base não é tratado como dia sem cotação", async ({ page }) => {
+  // O Banco Central publicou só parte das moedas em 01/03/2017.
+  await page.goto(route + "&fx-date=2017-03-01");
+  await expect(page.getByText("O site não tem a cotação de 01/03/2017. Vale a do dia útil anterior com dados, 24/02/2017.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("não houve cotação");
 });
 
 test("Sem data escolhida, vale a cotação mais recente, e o link acompanha as próximas", async ({ page }) => {

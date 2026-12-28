@@ -14,7 +14,7 @@ export const currencies = new Map(list.map(([code, name, symbol, one, many]) => 
 const spans = [["1", "1 ano"], ["5", "5 anos"], ["10", "10 anos"], ["all", "Desde 1999"]];
 const day = date => date.split("-").reverse().join("/");
 
-// Último dia com cotação até a data pedida. Fim de semana e feriado usam o dia útil anterior.
+// Último dia com cotação na base até a data pedida. Fim de semana, feriado e dia incompleto na fonte usam o anterior.
 export function quoteDay(dates, date) {
   let low = 0, high = dates.length;
   while (low < high) {
@@ -78,7 +78,7 @@ export function renderExchange(ui) {
       metric("Um " + from.one, to.symbol + "\u00a0" + exact(rate), "Fechamento do dia"),
       metric("Em 12 meses", year ? (change > 0 ? "+" : "") + number(change, 1) + "%" : "—",
         year ? "Em " + day(year.date) + ", o mesmo valor dava " + money(value * year.rate, to) : "Sem cotação um ano antes")),
-    ...(used === wanted ? [] : [note("Em " + day(wanted) + " não houve cotação. Vale a do dia útil anterior, " + day(used) + ".")]),
+    ...(used === wanted ? [] : [note("O site não tem a cotação de " + day(wanted) + ". Vale a do dia útil anterior com dados, " + day(used) + ".")]),
     note((state["fx-date"] ? "" : "É a cotação mais recente do site. ") + "Bancos, cartões e casas de câmbio cobram mais do que a cotação oficial e somam o IOF."));
 
   // Moedas de valor baixo aparecem por 100 unidades, para o gráfico não arredondar demais.
