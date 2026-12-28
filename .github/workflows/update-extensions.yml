@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '51 16 * * 1' # Segundas, 13h51 em Brasília: varredura integral do crédito livre
     - cron: '51 16 * * 3,5' # Quartas e sextas: varredura rápida
-    - cron: '51 16 * * 2,4' # Terças e quintas: só o câmbio, que muda todo dia útil
+    - cron: '51 16 * * 2,4' # Terças e quintas: só o câmbio e o Tesouro Direto, que mudam todo dia útil
   push:
     branches: [main]
     paths:
@@ -24,6 +24,7 @@ on:
       - 'scripts/update_sector_credit.py'
       - 'scripts/update_state_gdp.py'
       - 'scripts/update_state_income.py'
+      - 'scripts/update_treasury_direct.py'
       - 'scripts/update_world.py'
       - 'observatorio/bank_rates.py'
       - 'observatorio/bank_rates_history.py'
@@ -41,6 +42,7 @@ on:
       - 'observatorio/sector_credit.py'
       - 'observatorio/state_gdp.py'
       - 'observatorio/state_income.py'
+      - 'observatorio/treasury_direct.py'
       - 'observatorio/world.py'
 permissions:
   contents: read
@@ -62,7 +64,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements-update.txt
-      - name: Verificar as dezesseis fontes de forma independente
+      - name: Verificar as dezessete fontes de forma independente
         id: data
         env:
           # Traz o cron de origem mesmo se a execução atrasar e virar o dia.
@@ -70,8 +72,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          keys=(comex housing credit_detail credit_states bank_rates bank_rates_history jobs informality savings ibge_calendar sector_credit world minimum_wage state_income state_gdp exchange_rates)
-          if [[ "$SCHEDULE" == '51 16 * * 2,4' ]]; then keys=(exchange_rates); fi
+          keys=(comex housing credit_detail credit_states bank_rates bank_rates_history jobs informality savings ibge_calendar sector_credit world minimum_wage state_income state_gdp treasury_direct exchange_rates)
+          if [[ "$SCHEDULE" == '51 16 * * 2,4' ]]; then keys=(treasury_direct exchange_rates); fi
           for key in "${keys[@]}"; do
             args=()
             if [[ "$SCHEDULE" == '51 16 * * 3,5' && "$key" == credit_* ]]; then

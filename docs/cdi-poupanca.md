@@ -13,7 +13,7 @@ Em **Inflação → CDI e poupança**, informe o valor, o mês do depósito, o m
 
 O CDB paga imposto de renda sobre o rendimento, conforme o prazo: 22,5% até 180 dias, 20% de 181 a 360, 17,5% de 361 a 720 e 15% acima de 720 ([Lei 11.033/2004](https://www2.camara.leg.br/legin/fed/lei/2004/lei-11033-21-dezembro-2004-535177-normaatualizada-pl.pdf)). Essas alíquotas valem para aplicações feitas a partir de 01/01/2005, início do histórico desta tela. A Medida Provisória 1.303/2025, que as mudaria, perdeu a validade em outubro de 2025. Se uma nova lei mudar as alíquotas, a função `taxRate`, em `web/src/savings.js`, precisa ser atualizada.
 
-A poupança é isenta para pessoas físicas. O IOF, cobrado em resgates com menos de 30 dias, não entra na conta. Isso só afeta uma aplicação de um único mês em fevereiro.
+A poupança é isenta para pessoas físicas. LCI e LCA emitidas até 31/12/2026 também são. As emitidas a partir de 01/01/2027 pagam 5% do rendimento ([Lei 15.588/2026](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm)). A tabela do CDB não mudou. O IOF, cobrado em resgates com menos de 30 dias, não entra na conta. Isso só afeta uma aplicação de um único mês em fevereiro.
 
 ## Conferência
 

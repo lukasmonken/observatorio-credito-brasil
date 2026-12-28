@@ -91,7 +91,7 @@ export function renderSavings({ main, data, el, note, select, textInput, state, 
     note(old ? "Este depósito segue a regra antiga da poupança, de até 03/05/2012: 0,5% ao mês mais a TR."
       : "Este depósito segue a regra atual da poupança, em vigor desde 04/05/2012. Com a meta da Selic acima de 8,5% ao ano, rende 0,5% ao mês mais a TR. Com a meta em 8,5% ou menos, rende 70% da Selic mais a TR."),
     note("O imposto do CDB é cobrado sobre o rendimento, conforme o prazo: 22,5% até 180 dias, 20% de 181 a 360, 17,5% de 361 a 720 e 15% acima de 720. Resgates com menos de 30 dias também pagam IOF, que não entra na conta."),
-    note("LCI e LCA são isentas de imposto para pessoas físicas. Para elas, use o valor antes do imposto. Taxas e custos da instituição não entram na conta."),
+    note("LCI e LCA emitidas até 31/12/2026 são isentas de imposto para pessoas físicas. Para elas, use o valor antes do imposto. As emitidas a partir de 01/01/2027 pagam 5% do rendimento, conforme a Lei 15.588/2026. Taxas e custos da instituição não entram na conta."),
     note("O CDI usa a taxa acumulada em cada mês. O resultado pode diferir em centavos da Calculadora do Cidadão, que usa a taxa de cada dia."),
     el("div", { class: "actions" }, el("a", { href: official + "5", target: "_blank", rel: "noopener" }, "Conferir CDI no Banco Central"),
       el("a", { href: official + "3", target: "_blank", rel: "noopener" }, "Conferir poupança no Banco Central")));

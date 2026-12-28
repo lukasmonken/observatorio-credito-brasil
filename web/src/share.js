@@ -18,6 +18,7 @@ export const toolKeys = {
   salary: ["salary-before", "salary-now", "salary-index", ...periods("salary")],
   basket: ["basket-food", "basket-housing", "basket-goods", "basket-clothes", "basket-transport", "basket-health", "basket-personal", "basket-school", "basket-phone", "basket-window"],
   cash: ["cash-price", "cash-total", "cash-count", "cash-first", "cash-share"],
+  bonds: ["bonds-value", "bonds-title", "bonds-selic", "bonds-ipca"],
   reserve: ["reserve-spend", "reserve-cover", "reserve-initial", "reserve-deposit", "reserve-share"],
 };
 export const pageKeys = {
@@ -29,7 +30,7 @@ export const pageKeys = {
   external: ["external-view", ...toolKeys.exchange, "comex-country", "comex-product", "comex-reference", "comex-rank", "external-code", "external-metric", "external-reference", ...periods("external")],
   labor: ["labor-view", "wage-index", ...periods("wage"), ...toolKeys.work, ...toolKeys.salary, "jobs-date", "jobs-sector", "jobs-metric", "informal-date", "informal-metric", "informal-quarter", "informal-place", "regional-quarter", "regional-level", "labor-reference", "labor-code", "labor-metric", ...periods("labor")],
   composition: ["composition-view", "detail-segment", "detail-metric", "detail-date", "detail-modality", "states-segment", "states-date", "states-place", "states-metric", "sector-date", "sector-group", "sector-item", "sector-metric", "composition-segment", "composition-month", "composition-metric", "composition-PF", "composition-PJ", ...periods("composition")],
-  inflation: ["inflation-view", "movers-scope", "movers-metric", "movers-index", "movers-date", "movers-common", "movers-item", ...toolKeys.calculator, ...toolKeys.savings, ...toolKeys.goal, ...toolKeys.basket, "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
+  inflation: ["inflation-view", "movers-scope", "movers-metric", "movers-index", "movers-date", "movers-common", "movers-item", "direct-scope", "direct-group", "direct-title", "direct-metric", ...toolKeys.calculator, ...toolKeys.savings, ...toolKeys.goal, ...toolKeys.basket, "ibge-index", "ibge-location", "ibge-level", "ibge-category", "ibge-month", "ibge-metric", "inflation-codes", "inflation-groups", "inflation-metric", "inflation-group-month", ...periods("inflation")],
   credit: ["segment", "credit-view", "credit-Total", "credit-PF", "credit-PJ", ...periods("credit"),
     "concessions-reference", "concessions-chart", ...periods("concessions"),
     "focus-reference", "focus-baseline", "focus-chart", ...periods("focus"),
@@ -62,10 +63,10 @@ function valid(key, value) {
   if (key === "relation-window") return rollingWindows.some(m => String(m) === value) ? value : undefined;
   if (typeof value !== "string" || value.length > 200) return undefined;
   if (key === "calculators-view") return Object.hasOwn(toolKeys, value) ? value : undefined;
-  if (["loan-rate", "prepay-rate", "home-rate", "home-inflation", "home-invest", "home-tr", "home-costs", "home-upkeep", "debt-rate", "switch-rate", "switch-offer"].includes(key)) return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
+  if (["loan-rate", "prepay-rate", "home-rate", "home-inflation", "home-invest", "home-tr", "home-costs", "home-upkeep", "debt-rate", "switch-rate", "switch-offer", "bonds-selic", "bonds-ipca"].includes(key)) return /^[\d.,%\s]{0,8}$/.test(value) ? value : undefined;
   if (["calculator-value", "loan-value", "savings-value", "prepay-payment", "goal-value", "goal-initial", "home-price", "home-down", "home-rent", "home-fees", "work-salary", "work-benefits", "work-value", "work-costs",
     "debt-value", "debt-payment", "switch-payment", "switch-costs", "rent-value", "rent-asked", "fx-value", "salary-before", "salary-now",
-    "cash-price", "cash-total", "reserve-spend", "reserve-initial", "reserve-deposit"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
+    "cash-price", "cash-total", "bonds-value", "reserve-spend", "reserve-initial", "reserve-deposit"].includes(key)) return /^[\d.,]{1,20}$/.test(value) ? value : undefined;
   if (key === "rates-period") return ["week", "current", "1", "2", "3", "6", "12", "month"].includes(value) ? value : undefined;
   if (key === "rates-month") return /^20\d{2}-(0[1-9]|1[0-2])-01$/.test(value) ? value : undefined;
   if (key === "movers-item") return /^[\p{L}\d\s()/,.-]{1,60}$/u.test(value) ? value : undefined;

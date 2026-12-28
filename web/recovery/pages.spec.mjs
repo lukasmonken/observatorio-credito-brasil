@@ -48,7 +48,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
     await expect(main.locator("#page-heading")).toBeVisible();
     if (!["revisions", "dictionary", "quality", "calendar", "calculators", "bulletin"].includes(route))
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
-    if (route === "calculators") await expect(main.locator(".tool-group a")).toHaveCount(15);
+    if (route === "calculators") await expect(main.locator(".tool-group a")).toHaveCount(16);
     else if (route === "bulletin") {
       const file = await main.getByRole("link", { name: "Baixar boletim · PDF" }).getAttribute("href");
       expect((await (await page.request.get(file)).body()).subarray(0, 5).toString()).toBe("%PDF-");
@@ -134,6 +134,9 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
       await main.getByRole("link", { name: "CDI e poupança" }).click();
       await expect(main.locator("#savings-value")).toBeVisible();
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
+      await main.getByRole("link", { name: "Tesouro Direto", exact: true }).click();
+      await expect(main.locator("#direct-title")).toBeVisible();
+      await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
       await main.getByRole("link", { name: "Quanto guardar por mês" }).click();
       await expect(main.locator("#goal-value")).toBeVisible();
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
@@ -157,7 +160,7 @@ test("O site restaurado abre as 19 páginas sem consultar fontes externas", asyn
 
   const supplemental_files = [site.ifdata, site.history, ...site.inflation, ...Object.values(site.extensions),
     ...site.inflation.map(item => item.regional["3501"])].map(item => item.file);
-  expect(supplemental_files).toHaveLength(23);
+  expect(supplemental_files).toHaveLength(24);
   for (const file of [site.data, ...supplemental_files]) expect(loaded).toContain(file);
   await writeFile(join(info.project.outputDir, "pages.json"), JSON.stringify({
     snapshot_id, routes, supplemental_files, history_rows: revisions.events.length, comparisons,
