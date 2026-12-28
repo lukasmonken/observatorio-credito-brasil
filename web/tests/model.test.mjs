@@ -27,8 +27,7 @@ import {
   csv,
   readable,
   axisScale,
-  decimalText,
-} from "../src/model.js";
+  decimalText, uncertainty } from "../src/model.js";
 // Quando deepEqual falha em listas longas, o relatório do Node pode ocupar gigabytes.
 // Comparar linha a linha e parar na primeira diferença.
 function sameRows(actual, expected) {
@@ -281,6 +280,30 @@ test("Série decimal constante preserva a contagem e deixa a correlação ausent
     assert.deepEqual(rollingPearson(pairs, pairs[0].date, pairs.at(-1).date, 12),
       [{ start: "2020-01-01", date: "2020-12-01", n: 12, r: null }]);
   }
+});
+test("Degraus iguais com sujeira de ponto flutuante contam como série constante", () => {
+  const pairs = Array.from({ length: 24 }, (_, i) => ({ date: monthlyDate(i), x: (3 + (i + 1) / 10) - (3 + i / 10), y: Math.sin(i) }));
+  assert.ok(new Set(pairs.map(p => p.x)).size > 1);
+  assert.equal(pearson(pairs), null);
+  assert.equal(uncertainty(pairs), null);
+  assert.equal(pearson(pairs.map((p, i) => ({ ...p, x: 1e6 + i / 100 }))) === null, false);
+});
+test("Faixa de incerteza confere com o cálculo feito em NumPy", () => {
+  const pairs = Array.from({ length: 120 }, (_, t) => ({ date: monthlyDate(t), x: Math.sin(t / 5) + Math.cos(t * 1.7), y: Math.sin(t / 5 + 0.4) + Math.sin(t * 2.9) }));
+  const result = uncertainty(pairs);
+  for (const [value, expected] of [[pearson(pairs), 0.4726300847725466], [result.effective, 19.400078668100832], [result.low, 0.029465532705832014], [result.high, 0.7605122695161559]])
+    assert.ok(Math.abs(value - expected) < 1e-9, value + " " + expected);
+  assert.deepEqual(result.slow, [false, false]);
+  // Um mês faltando impede medir a semelhança entre meses vizinhos.
+  assert.equal(uncertainty(pairs.toSpliced(50, 1)), null);
+  assert.equal(uncertainty(pairs.slice(0, 35)).low, null);
+});
+test("Séries com tendência ficam sem faixa e com aviso", () => {
+  const pairs = Array.from({ length: 100 }, (_, t) => ({ date: monthlyDate(t), x: t + Math.sin(t), y: 2 * t + Math.cos(t * 3) }));
+  const result = uncertainty(pairs);
+  assert.deepEqual(result.slow, [true, true]);
+  assert.equal(result.low, null);
+  assert.ok(result.effective < 12);
 });
 test("Decimais exatos, adições, revisões anuladas e continuidade", () => {
   assert.equal(subtract("9007199254740993.001", "9007199254740993"), "0.001");

@@ -75,8 +75,33 @@ para taxas e crescimento real em 12 meses para crédito quando disponíveis.
 Séries em nível com tendência podem gerar associações espúrias. A sazonalidade
 e a autocorrelação também podem influenciar o resultado. Janelas móveis
 consecutivas de 36 meses compartilham 35 pares. O número n conta pares
-observados. O painel não estima o tamanho efetivo de uma amostra independente
-nem testa significância estatística. A associação observada não comprova causalidade.
+observados. A associação observada não comprova causalidade.
+
+### Faixa provável
+
+A correlação no período vem com uma faixa aproximada de 95%. Meses vizinhos
+parecidos trazem menos informação, então a conta usa uma amostra efetiva:
+
+- n efetivo = n ÷ [1 + 2 Σ (1 − k/n) · a(k) · b(k)], com k de 1 a n/3, em que
+  a(k) e b(k) são as autocorrelações de X e Y. O resultado não passa de n.
+- Faixa = tanh(atanh(r) ± 1,96 ÷ √(n efetivo − 3)).
+
+A faixa só aparece com ao menos 36 pares seguidos e n efetivo de 12 ou mais. Em
+42 cenários simulados, com 4.000 repetições cada, ela conteve o valor verdadeiro
+em 88% a 96% das vezes. Nas séries sem tendência de retorno à média, ficou entre
+84% e 88%. A conta que ignora a dependência ficou entre 16% e 95%. A faixa supõe
+relação linear estável, sem valores extremos, e não corrige a escolha entre várias
+defasagens.
+
+A tela avisa quando a autocorrelação de um mês chega a 0,9 em X ou Y e quando a
+medida é de 12 meses. Uma série é constante se a diferença entre o maior e o menor
+valor não passa de um bilionésimo do maior valor absoluto.
+
+### Auditoria de 28/12/2026
+
+Um recálculo independente cobriu 792.100 correlações no período, com defasagens de
+0 a 24 meses, e cerca de 130 milhões de janelas móveis, em seis defasagens. A maior
+diferença absoluta foi de 2 × 10⁻¹³. Os arquivos exportados não entraram na auditoria.
 
 ## Dicionário no painel
 

@@ -171,11 +171,15 @@ export function lagPairs(x, y, lag, start, end) {
         : [];
     });
 }
+// Degraus iguais, como 3,0; 3,1; 3,2, viram diferenças que só mudam na última casa do computador.
+export function constant(values) {
+  let low = Infinity, high = -Infinity;
+  for (const v of values) { low = Math.min(low, v); high = Math.max(high, v); }
+  return high - low <= 1e-9 * Math.max(Math.abs(low), Math.abs(high));
+}
 export function pearson(pairs) {
   if (pairs.length < 12) return null;
-  // A média de valores decimais idênticos pode diferir do valor por arredondamento.
-  if (pairs.every(p => p.x === pairs[0].x) || pairs.every(p => p.y === pairs[0].y))
-    return null;
+  if (constant(pairs.map(p => p.x)) || constant(pairs.map(p => p.y))) return null;
   const n = pairs.length,
     ax = pairs.reduce((a, p) => a + p.x, 0) / n,
     ay = pairs.reduce((a, p) => a + p.y, 0) / n;
@@ -192,6 +196,28 @@ export function pearson(pairs) {
   return xx > 0 && yy > 0
     ? Math.max(-1, Math.min(1, xy / Math.sqrt(xx * yy)))
     : null;
+}
+// Autocorrelação de 1 até `last` meses.
+function autocorrelation(values, last) {
+  const n = values.length, mean = values.reduce((a, v) => a + v, 0) / n, gap = values.map(v => v - mean);
+  const total = gap.reduce((a, v) => a + v * v, 0);
+  return Array.from({ length: last }, (_, k) => {
+    let sum = 0;
+    for (let i = k + 1; i < n; i++) sum += gap[i] * gap[i - k - 1];
+    return sum / total;
+  });
+}
+// Meses vizinhos parecidos trazem menos informação do que meses independentes. A amostra efetiva
+// desconta isso (Bartlett), e a faixa de 95% usa a transformação de Fisher. Regras em docs/metodologia.md.
+export function uncertainty(pairs) {
+  const r = pearson(pairs), n = pairs.length;
+  if (r === null || pairs.some((p, i) => i && monthNumber(p.date) !== monthNumber(pairs[i - 1].date) + 1)) return null;
+  const last = Math.floor(n / 3), x = autocorrelation(pairs.map(p => p.x), last), y = autocorrelation(pairs.map(p => p.y), last);
+  const factor = 1 + 2 * x.reduce((sum, v, i) => sum + (1 - (i + 1) / n) * v * y[i], 0);
+  const effective = n / Math.max(1, factor), slow = [x[0] >= 0.9, y[0] >= 0.9];
+  if (n < 36 || effective < 12 || Math.abs(r) === 1) return { effective, slow, low: null, high: null };
+  const z = Math.atanh(r), half = 1.959963984540054 / Math.sqrt(effective - 3);
+  return { effective, slow, low: Math.tanh(z - half), high: Math.tanh(z + half) };
 }
 export const rollingWindows = [12, 24, 36, 60];
 // Os pares de lagPairs já estão datados pelo mês de Y. Cada ponto fecha uma
