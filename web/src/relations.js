@@ -1,9 +1,10 @@
 import {
-  finite, lagPairs, monthDate, monthNumber, pearson, rollingPearson, rollingWindows, unit,
+  finite, lagPairs, monthDate, monthNumber, pearson, rollingPearson, rollingWindows, uncertainty, unit,
 } from "./model.js";
 import { accountingChange, coversAccountingChange } from "./credit-context.js";
 
 const preference = ["diff_pp", "diff12_pp", "real_yoy_pct", "yoy_pct", "mom_pct", "original"];
+const yearly = new Set(["diff12_pp", "real_yoy_pct", "yoy_pct"]);
 const csvLabels = {
   window_start: "Início de Y", window_end: "Fim de Y", window_months: "Janela (meses)",
   lag_months: "Defasagem de X (meses)", n: "Pares válidos", r: "Correlação de Pearson",
@@ -61,6 +62,18 @@ function exportName(spec) {
   return name.length > 74 ? name.slice(0, 73) + "…" : name;
 }
 
+// Situações em que uma correlação alta pode não significar ligação entre as séries.
+function cautions(x, y, range) {
+  const slow = [["X", x], ["Y", y]].filter((_, i) => range?.slow[i]).map(([name]) => name);
+  const long = [["X", x], ["Y", y]].filter(([, axis]) => yearly.has(axis.measure)).map(([name]) => name);
+  const list = names => names.join(" e ") + (names.length > 1 ? " mudam" : " muda");
+  return [
+    slow.length ? list(slow) + " devagar de um mês para o outro. Duas séries que só sobem ou só descem no período parecem ligadas mesmo sem relação." +
+      (slow.length === 2 || !long.length ? " Compare também com a variação mensal, quando houver." : "") : null,
+    long.length ? "Na medida em 12 meses de " + long.join(" e ") + ", meses vizinhos repetem 11 dos 12 meses. Isso aumenta a chance de coincidência." : null,
+  ].filter(Boolean).join(" ");
+}
+
 function rollingExport(rows, x, y, meta, snapshotId) {
   return rows.map(row => ({
     window_start: row.start, window_end: row.date, window_months: meta.months, lag_months: meta.lag,
@@ -86,7 +99,7 @@ function movingChart(main, data, ui, x, y, pairs, rows, meta) {
   const panel = el("section", { id: "rolling-correlation", class: "chart-wrap", "aria-labelledby": "rolling-title" });
   main.append(panel);
   const latest = rows.findLast(row => finite(row.r));
-  const r = pearson(pairs);
+  const r = pearson(pairs), range = uncertainty(pairs);
   const format = value => number(value, 3);
   const span = (start, end) => month(start) + " a " + month(end);
   const overall = pairs.length ? span(pairs[0].date, pairs.at(-1).date) : "Sem pares no período";
@@ -102,9 +115,14 @@ function movingChart(main, data, ui, x, y, pairs, rows, meta) {
         el("h3", {}, "Correlação no período"), " ",
         el("strong", {}, format(r)), " ",
         el("span", {}, overall + " · n = " + pairs.length + (pairs.length === 1 ? " par" : " pares")), " ",
-        finite(r) ? null : el("small", {}, pairs.length < 12 ? "São necessários 12 pares." : "Série constante."))),
+        el("small", { id: "correlation-range" }, !finite(r) ? pairs.length < 12 ? "São necessários 12 pares." : "Série constante."
+          : finite(range?.low) ? "Faixa provável (95%): " + number(range.low) + " a " + number(range.high) + "." +
+            (range.low <= 0 && range.high >= 0 ? " Inclui zero: pode não haver relação linear." : "")
+            : "Sem faixa de incerteza: há pouca informação independente no período."))),
     note(align + " Cada ponto mostra a correlação de Pearson nos " + months + " meses terminados na data indicada para Y."),
   );
+  const warning = finite(r) ? cautions(x, y, range) : "";
+  if (warning) panel.append(message(warning, "alert"));
   if (!rows.length) {
     panel.append(message("Amplie o período para pelo menos " + months + " meses ou escolha uma janela menor."));
     return;
@@ -164,7 +182,7 @@ export function renderRelations(main, data, ui) {
     el("h3", {}, "Como interpretar"),
     el("p", {}, "Perto de +1, as séries tendem a variar na mesma direção. Perto de −1, em direções opostas. Perto de zero, a relação linear é fraca."),
     note("O filtro delimita os meses de Y. X pode começar antes. A janela exige um par válido por mês e variação nas duas séries. Uma lacuna indica que o cálculo ficou indisponível. O PIB trimestral fica fora da comparação mensal."),
-    note("O número de pares (n) conta observações válidas. A dependência entre meses e a sobreposição de janelas podem reduzir o tamanho efetivo da amostra. A correlação não demonstra causalidade ou significância estatística."),
+    note("O número de pares (n) conta observações válidas. A faixa provável é uma aproximação: desconta a semelhança entre meses vizinhos e supõe uma relação linear estável, sem valores extremos. Vale para a correlação no período, não para cada ponto da janela móvel. A correlação não demonstra causalidade."),
   );
   const affected = [x, y].some((axis, index) => coversAccountingChange(axis.spec.code,
     pairs.map(p => ({ date: index ? p.date : shift(p.date, lag), value: index ? p.y : p.x })), "value"));
@@ -175,7 +193,7 @@ export function renderRelations(main, data, ui) {
     main.append(panel);
     plot(panel, "Dispersão dos pares mensais de X e Y", ui,
       (charts, node) => charts.drawScatter(node, pairs, x.unit, y.unit, {
-        source: meta.source, subtitle: meta.subtitle, title: "Relações e defasagens", asOf: meta.asOf,
+        source: meta.source, subtitle: meta.subtitle, title: "Relações e defasagens", lag, asOf: meta.asOf,
         period: ui.month(pairs[0].date) + "–" + ui.month(pairs.at(-1).date),
       }));
   }
@@ -184,6 +202,7 @@ export function renderRelations(main, data, ui) {
     return { lag: k, start: sample[0]?.date, end: sample.at(-1)?.date, n: sample.length, r: pearson(sample) };
   });
   main.append(el("h3", {}, "Defasagens no período selecionado"),
+    note("Escolha a defasagem por um motivo econômico antes de olhar a tabela. Entre 25 opções, a maior correlação pode ser coincidência."),
     note("A tabela usa o período inteiro de Y. O número de pares pode mudar conforme a defasagem. Tendência, sazonalidade e autocorrelação podem influenciar os resultados."),
     table(lags, [["lag", "Defasagem (meses)"], ["start", "Primeiro Y", ui.month], ["end", "Último Y", ui.month],
       ["n", "Pares válidos"], ["r", "Pearson (r)", v => number(v, 3)]]));

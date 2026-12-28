@@ -258,7 +258,11 @@ export async function drawScatter(node, pairs, xunit, yunit, meta = {}) {
         mode: "markers",
         x: pairs.map((p) => p.x),
         y: pairs.map((p) => p.y),
-        text: pairs.map((p) => p.date.slice(0, 7)),
+        // Com defasagem, X e Y são de meses diferentes. A etiqueta mostra os dois.
+        text: pairs.map((p) => {
+          const month = date => date.slice(5, 7) + "/" + date.slice(0, 4);
+          return meta.lag ? "Y de " + month(p.date) + " · X de " + month(monthDate(monthNumber(p.date) - meta.lag)) : month(p.date);
+        }),
         marker: { color: themeColor(colors[0]), size: 6, opacity: 0.75 },
         hovertemplate: "%{text}<br>X: %{x:,.3f}<br>Y: %{y:,.3f}<extra></extra>",
       },

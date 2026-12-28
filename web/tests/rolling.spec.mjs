@@ -114,3 +114,22 @@ test("Trocar de série sugere a transformação adequada e respeita a escolha ex
   await x.selectOption("433");
   await expect(metric).toHaveValue("original");
 });
+
+test("Dispersão mostra os meses de X e Y, e a faixa de incerteza acompanha o resultado", async ({ page }) => {
+  await page.goto("#relations?v=1&relation-x=432&relation-y=21084&relation-xm=diff_pp&relation-ym=diff_pp&lag=6");
+  const scatter = page.locator(".relation-scatter .js-plotly-plot");
+  await expect(scatter).toBeVisible();
+  expect(await scatter.evaluate(p => p.data[0].text)).toContain("Y de 08/2013 · X de 02/2013");
+  await expect(page.locator("#correlation-range")).toHaveText(/^Faixa provável \(95%\): −?0,\d{2} a 0,\d{2}\./);
+  await expect(page.getByText("Entre 25 opções, a maior correlação pode ser coincidência.")).toBeVisible();
+  await expect(page.locator("#rolling-correlation .message")).toHaveCount(0);
+  await page.goto("#relations?v=1&relation-x=432&relation-y=21084&relation-xm=original&relation-ym=original&lag=0");
+  await expect(scatter).toBeVisible();
+  expect(await scatter.evaluate(p => p.data[0].text)).toContain("08/2013");
+  await expect(page.locator("#rolling-correlation .message")).toContainText("X e Y mudam devagar");
+  await expect(page.locator("#correlation-range")).toContainText("Sem faixa de incerteza");
+  await page.goto("#relations?v=1&relation-x=20539&relation-y=21084&relation-xm=real_yoy_pct&relation-ym=diff_pp&lag=0");
+  await expect(page.locator("#rolling-correlation .message")).toContainText("repetem 11 dos 12 meses");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

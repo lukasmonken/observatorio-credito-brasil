@@ -152,6 +152,17 @@ def test_empty_correlations_are_defined():
     assert result.n.eq(0).all() and result.correlation.isna().all()
 
 
+def test_equal_steps_are_a_constant_series():
+    index = pd.date_range("2020-01-01", periods=24, freq="MS")
+    level = pd.Series([3 + i / 10 for i in range(25)])
+    steps = pd.Series(level.diff().dropna().to_numpy(), index=index)
+    assert steps.nunique() > 1
+    moving = pd.Series(range(24), index=index, dtype=float) % 5
+    assert correlations(steps, moving, 0).correlation.isna().all()
+    assert correlations(pd.Series(0.1, index=index), moving, 0).correlation.isna().all()
+    assert correlations(moving, moving, 0).correlation.round(12).eq(1).all()
+
+
 def test_sqlite_parent_created_and_concurrent_pipeline_rejected(tmp_path):
     engine = engine_for("sqlite:///" + str(tmp_path / "nested/database.sqlite"))
     try:

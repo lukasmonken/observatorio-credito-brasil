@@ -158,13 +158,18 @@ def lag_pairs(x, y, lag):
     ).dropna()
 
 
+def _varies(values):
+    """Ignora diferenças que só existem na última casa do ponto flutuante."""
+    return values.max() - values.min() > 1e-9 * values.abs().max()
+
+
 def correlations(x, y, max_lag=12):
     rows = []
     for lag in range(max_lag + 1):
         pairs = lag_pairs(x, y, lag)
         r = (
             pairs.x.corr(pairs.y)
-            if len(pairs) >= 12 and pairs.x.std() > 0 and pairs.y.std() > 0
+            if len(pairs) >= 12 and _varies(pairs.x) and _varies(pairs.y)
             else np.nan
         )
         rows.append(
