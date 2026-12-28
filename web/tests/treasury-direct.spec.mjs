@@ -21,7 +21,7 @@ test("Tesouro Direto mostra taxas, tipos, histórico e arquivo", async ({ page }
   await expect(main.locator(".js-plotly-plot").last()).toBeVisible();
   await expect(main.getByRole("heading", { name: "Inflação implícita mês a mês" })).toBeVisible();
   await page.locator("#direct-term").selectOption("5");
-  await expect(main.locator(".js-plotly-plot")).toHaveCount(2);
+  await expect(main.locator(".js-plotly-plot")).toHaveCount(3);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar todos os títulos e o histórico · CSV" }).click();
   expect((await readFile(await (await download).path(), "utf8")).trim().split("\n")).toHaveLength(1 + base.titles.reduce((n, t) => n + t.history.length, 0));
@@ -42,4 +42,28 @@ test("Simulação responde à inflação e recusa valores inválidos", async ({ 
   await page.locator("#bonds-selic").fill("abc");
   await page.locator("#bonds-selic").press("Tab");
   await expect(page.getByText("Informe a Selic e a inflação em porcentagem")).toBeVisible();
+});
+
+test("Curva de juros troca de título e não muda os gráficos incorporados", async ({ page }) => {
+  await page.goto("#inflation?v=1&inflation-view=direct");
+  const main = page.locator("main"), plots = main.locator(".js-plotly-plot");
+  await expect(plots).toHaveCount(3);
+  expect(await plots.first().evaluate(n => [n.data.length, n.data.every(t => t.mode === "lines+markers")])).toEqual([3, true]);
+  await expect(main.getByRole("heading", { name: "Juros embutidos em cada período" })).toBeVisible();
+  // A curva não tem incorporação. A inflação implícita continua a ser o primeiro gráfico incorporado.
+  await expect(main.locator(".chart-wrap").first().getByRole("button", { name: "Incorporar" })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Incorporar" })).toHaveCount(2);
+  // A tabela inteira cabe no celular, sem rolagem lateral.
+  await page.setViewportSize({ width: 360, height: 800 });
+  const wrap = main.locator(".jobs-table").nth(1).locator(".table-wrap");
+  await expect(wrap).toContainText("Até 0");
+  await expect.poll(() => wrap.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+  await page.locator("#direct-curve").selectOption("ipca");
+  await expect(main.getByText("ganho além da inflação que o mercado exige")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Juros embutidos em cada período" })).toHaveCount(0);
+  await expect(plots).toHaveCount(3);
+  // Endereço criado antes da curva: precisa abrir o mesmo gráfico de sempre.
+  await page.goto("embed.html#inflation?v=1&inflation-view=direct");
+  await expect(page.getByRole("heading", { name: "Inflação implícita e IPCA" })).toBeVisible();
+  await expect(page.locator(".js-plotly-plot")).toBeVisible();
 });

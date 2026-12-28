@@ -130,6 +130,7 @@ export async function drawLines(node, series, units, meta = {}) {
     layout.xaxis = { ...layout.xaxis, type: "linear", tickformat: "d", tick0: 1,
       dtick: Math.max(1, Math.ceil(count / 10)), title: { text: meta.axisTitle || meta.elapsedUnit + " do período" } };
   }
+  else if (meta.axisTitle) layout.xaxis = { ...layout.xaxis, title: { text: meta.axisTitle, font: { size: 12 } } };
   layout.shapes = meta.elapsedUnit ? [] : contextShapes(series, meta);
   const axes = units.map((unit, i) => {
     const values = series.filter(s => s.unit === unit).flatMap(s => s.rows.map(r => r[s.metric])).filter(finite);
@@ -140,7 +141,7 @@ export async function drawLines(node, series, units, meta = {}) {
   });
   const traces = series.map((s) => ({
     type: "scatter",
-    mode: lineMode(s.rows.map(r => r[s.metric])),
+    mode: s.markers ? "lines+markers" : lineMode(s.rows.map(r => r[s.metric])),
     name: s.name,
     x: s.rows.map((r, i) => meta.elapsedUnit ? i + 1 : r.date),
     meta: { unit: s.unit },
