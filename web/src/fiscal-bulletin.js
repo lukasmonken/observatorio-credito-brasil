@@ -14,8 +14,8 @@ const shownParts = 10;
 
 export const bn = v => finite(v) ? number(v / 1000) : "—";
 export const signed = (v, digits = 1) => finite(v) ? (Number(v.toFixed(digits)) > 0 ? "+" : "") + number(v, digits) : "—";
-// Variação grande dispensa a casa decimal e cabe no celular.
-export const percent = v => signed(v, Math.abs(v) >= 100 ? 0 : 1);
+// Variação grande dispensa a casa decimal. Acima de 999%, a conta partiu de quase zero e o número exato não informa.
+export const percent = v => v > 999 ? "> 999" : signed(v, Math.abs(v) >= 100 ? 0 : 1);
 export const amount = v => !finite(v) ? "—" : Math.abs(v) >= 999950 ? "R$ " + number(v / 1e6) + " tri" : Math.abs(v) >= 999.95 ? "R$ " + number(v / 1000, 1) + " bi" : "R$ " + number(v, 1) + " mi";
 
 export function buildFiscal(base, index, edition) {

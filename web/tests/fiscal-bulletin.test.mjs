@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { indexRows } from "../src/bulletin-data.js";
 import { chartSvg, fiscalHtml } from "../src/bulletin-pdf.js";
-import { buildFiscal, fiscalEditions } from "../src/fiscal-bulletin.js";
+import { buildFiscal, fiscalEditions, percent } from "../src/fiscal-bulletin.js";
 
 const read = name => JSON.parse(readFileSync(new URL("../generated/" + name, import.meta.url)));
 const site = read("site.json"), base = read(site.extensions.public_accounts.file), index = indexRows(read(site.data).rows), months = fiscalEditions(base);
@@ -37,6 +37,10 @@ test("Valores ficam em reais do mês da edição", () => {
   const month = "2026-03-01", i = base.dates.indexOf(month), bulletin = buildFiscal(base, index, month), row = bulletin.main.find(r => r.code === "4");
   near(row.month, values("4")[i], 1e-6);
   near(row.twelve, Array.from({ length: 12 }, (_, k) => values("4")[i - k] * base.factors[i - k] / base.factors[i]).reduce((a, b) => a + b, 0), 1e-6);
+});
+
+test("Variação que parte de quase zero não mostra número sem sentido", () => {
+  assert.deepEqual([132635, 274.1, 55.8, -60].map(percent), ["> 999", "+274", "+55,8", "\u221260,0"]);
 });
 
 test("Frases acompanham o sinal do resultado e da variação", () => {
