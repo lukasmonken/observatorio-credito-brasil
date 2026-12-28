@@ -1,4 +1,5 @@
 import { accountingChange } from "./credit-context.js";
+import { averagesTable } from "./period-averages.js";
 import { shareHash } from "./share.js";
 
 const measures = {
@@ -118,6 +119,8 @@ export function renderCreditDetail({ main, data, el, note, select, state, table,
       if (plot.isConnected) plot.replaceChildren(message("Gráfico indisponível. Consulte o histórico em tabela.", "error"));
     });
   }
+  main.append(averagesTable({ el, note, table, number }, items.map(item => ({ name: item.name, values: detail.series[item.rate].slice(0, dates.length), yearly: true })),
+    { period: month(dates.at(-1)), first: "Juros (% a.a.)", text: "A média é feita com a taxa ao mês e depois convertida ao ano." }));
   const total = detail.totals[segment];
   const sourceLinks = [["Saldo", item.balance], ["Total livre", total], ["Inadimplência", item.default], ["Prazo", item.term], ["Juros", item.rate]]
     .filter(([, code]) => code).map(([name, code]) =>

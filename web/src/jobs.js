@@ -1,3 +1,4 @@
+import { averagesTable } from "./period-averages.js";
 const sourceURL = code => "https://api.bcb.gov.br/dados/serie/bcdata.sgs." + code + "/dados?formato=json";
 const press = "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/estatisticas-trabalho/novo-caged";
 
@@ -60,6 +61,8 @@ export function renderJobs({ main, data, el, note, select, state, metric, table,
       if (plot.isConnected) plot.replaceChildren(message("Gráfico indisponível. Consulte o histórico em tabela.", "error"));
     });
   }
+  main.append(averagesTable({ el, note, table, number }, [{ code: total, name: "Total" }, ...sectors].map(o => ({ name: o.name, values: dates.slice(0, i + 1).map((_, j) => balances(dataset, o.code, j).month) })),
+    { period: month(dates[i]), first: "Saldo de vagas por mês", format: signed, text: "Saldo médio de vagas por mês. A média de 12 meses reduz o efeito das épocas do ano." }));
 
   const headers = { date: "Competência", level: "Nível", name: "Setor", stock: "Empregos", month: "Saldo no mês",
     year: "Saldo no ano", twelve: "Saldo em 12 meses", sgs: "SGS", source: "Fonte", collected_at: "Coleta" };

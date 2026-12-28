@@ -1,5 +1,6 @@
 import { position } from "./compare-states.js";
 import { finite } from "./model.js";
+import { averagesTable } from "./period-averages.js";
 import { shareHash } from "./share.js";
 
 export const means = { pix: "Pix", credit: "Cartão de crédito", debit: "Cartão de débito", prepaid: "Cartão pré-pago", direct: "Débito direto", boleto: "Boleto",
@@ -99,6 +100,8 @@ export function renderPix({ main, data, el, note, select, state, metric, table, 
   const pick = (j, id) => id === "BR" ? history[j].brazil : history[j].states.find(s => s.id === id), me = pick(i, chosen[0].id);
   chart(spec[0] + " · " + chosen.map(c => c.name).join(" e "), chosen.map(c => ({ name: c.name, rows: dates.map((date, j) => ({ date, value: pick(j, c.id)[field] })) })), spec[1], spec[2], spec[3],
     [note(me.name + " em " + month(dates[i]) + ": " + number(me[field], spec[3]) + (spec[1] === "%" ? "%" : "") + ", " + position(states, field, me[field]) + "º entre os estados.")]);
+  main.append(averagesTable({ el, note, table, number }, [["Número (bilhões)", "quantity"], ["Valor (R$ bilhões)", "value"], ["Valor médio (R$)", "average"]].map(([name, k]) => ({ name, values: country.slice(0, i + 1).map(r => r[k]) })),
+    { period: month(dates[i]), first: "Pix no Brasil", text: "São médias por mês, sem descontar a inflação." }));
 
   const headers = { date: "Mês", id: "Sigla", name: "Localidade", sent_people: "Pix enviados por pessoas", value_people: "Valor enviado por pessoas (R$)", payers: "Pessoas que enviaram",
     sent_firms: "Pix enviados por empresas", value_firms: "Valor enviado por empresas (R$)", received: "Pix recebidos por pessoas", received_firms: "Pix recebidos por empresas", source: "Fonte" };

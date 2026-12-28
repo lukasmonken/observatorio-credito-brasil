@@ -1,3 +1,4 @@
+import { averagesTable, lastMonths } from "./period-averages.js";
 import { activeTopic, pageTopics, renderTopic } from "./extensions.js";
 import { monthPicker } from "./month-picker.js";
 import { renderInflationDetail } from "./inflation-detail.js";
@@ -934,6 +935,13 @@ function credit() {
   } else
     for (const code of selected)
       chart(main, [code], "original", rows);
+  // A meta Selic é diária e muda por decisão do Copom. As demais taxas são mensais.
+  const monthly = available.filter(s => s.frequency === "M" && ["Juros", "Spread", "Custo do crédito"].includes(s.classification));
+  const end = rows.reduce((max, r) => r.date > max ? r.date : max, "");
+  const known = monthly.map(s => ({ s, last: (series.get(s.code) || []).findLast(r => finite(r.original) && r.date <= end)?.date })).filter(x => x.last);
+  const recent = known.map(x => x.last).sort().at(-1), late = known.filter(x => x.last < recent);
+  if (recent) main.append(averagesTable({ el, note, table, number }, known.map(({ s, last }) => ({ name: s.name.replaceAll(" - ", " · ") + " (" + s.unit + ")", values: lastMonths(series.get(s.code), last), yearly: s.unit === "% a.a." })),
+    { period: month(recent), first: "Taxa", text: late.map(x => (x.s.short_name || x.s.name) + ": até " + month(x.last) + ". ").join("") + "Os juros são somados pela taxa mensal e devolvidos ao ano." }));
   if (state.segment === "Total")
     main.append(note("Crédito/PIB relaciona o saldo do SFN ao PIB nominal acumulado em 12 meses. O ICC mede o custo da carteira ativa, incluindo contratos anteriores; juros de novas concessões medem os contratos do período."));
   main.append(
@@ -1096,6 +1104,11 @@ function external() {
   const measure = state["external-metric"];
   chart(main, [code], measure, rows, `${spec.short_name || spec.name} · ${data.labels[measure]}`);
   main.append(note(spec.description), note("Acumulados somam apenas fluxos: exigem todos os meses desde janeiro ou os 12 meses consecutivos. São calculados antes do filtro. Saldos negativos indicam déficit. A alta do dólar em R$/US$ indica desvalorização do real."));
+  // Reservas são um saldo de fim de mês. A média vale para o dólar e para os fluxos.
+  const flows = specs.filter(s => s.measure_type !== "stock"), billions = s => s.unit === "US$ milhões";
+  main.append(averagesTable({ el, note, table, number }, flows.map(s => ({ name: (s.short_name || s.name).replace(" — média mensal", "") + (billions(s) ? " (US$ bi)" : " (R$)"),
+    values: lastMonths(series.get(s.code) || [], ref).map(v => finite(v) && billions(s) ? v / 1000 : v) })),
+    { period: month(ref), first: "Indicador", text: "No comércio e nas transações correntes, é o valor médio por mês." }));
   const exported = rows.map(r => {
     const s = byCode.get(r.code);
     return {date:r.date, code:r.code, indicator:s.short_name || s.name, value:r.original, unit:s.unit, year_to_date:r.sum_ytd ?? null, trailing_12_months:r.sum12 ?? null, monthly_change_pct:r.mom_pct ?? null, annual_change_pct:r.yoy_pct ?? null, source:s.source, source_url:s.source_url, snapshot_id:data.manifest.snapshot_id};
