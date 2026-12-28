@@ -16,7 +16,7 @@ if (!/^data-[a-f0-9]{16}\.json$/.test(config.data))
 const source = await readFile(path.join(root, "generated", config.data));
 if (createHash("sha256").update(source).digest("hex") !== config.sha256)
   throw new Error("O conteúdo do JSON não corresponde ao manifesto.");
-const { labels, rows, catalog, manifest, focus, extensions, inflation_files, history_file, ifdata_file: institutions } = JSON.parse(source);
+const { labels, regional_labor, rows, catalog, manifest, focus, extensions, inflation_files, history_file, ifdata_file: institutions } = JSON.parse(source);
 if (!institutions || !/^ifdata-[a-f0-9]{16}\.json$/.test(institutions.file) ||
     config.ifdata?.file !== institutions.file || config.ifdata.sha256 !== institutions.sha256)
   throw new Error("Identificação inválida da base IFData");
@@ -152,6 +152,11 @@ await writeFile(path.join(dist, "embed.html"), `<!doctype html>
 `);
 // Endereços fixos, sem hash: o gráfico incorporado precisa continuar valendo depois de cada coleta.
 await mkdir(path.join(dist, "embed"));
+for (const [id, item] of Object.entries(extensions))
+  await copyFile(path.join(root, "generated", item.file), path.join(dist, "embed", "base-" + id + ".json"));
+// O que as abas complementares usam da base principal: IPCA, INCC-M, saldos rural e imobiliário e desocupação por estado.
+await writeFile(path.join(dist, "embed", "apoio.json"), JSON.stringify({ manifest: { created_at: manifest.created_at, as_of: manifest.as_of },
+  regional_labor, rows: rows.filter(r => [433, 7456, 20609, 20612].includes(r.code)) }));
 const byCode = Map.groupBy(rows, r => r.code);
 for (const spec of catalog) {
   const own = byCode.get(spec.code);

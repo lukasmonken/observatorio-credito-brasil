@@ -2,6 +2,15 @@
 export const embedLimit = 12;
 const month = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value || "") ? value + "-01" : undefined;
 
+export function embedAddress(chart) {
+  if (!chart.panel) return "embed.html?" + embedQuery(chart);
+  const query = new URLSearchParams();
+  if (chart.index) query.set("grafico", chart.index + 1);
+  if (chart.years) query.set("anos", chart.years);
+  if (chart.theme === "dark") query.set("tema", "escuro");
+  return "embed.html" + (query.size ? "?" + query : "") + chart.panel;
+}
+
 export function embedQuery({ codes, metric, start, end, years, theme }) {
   const query = new URLSearchParams({ series: codes.join("."), medida: metric });
   if (years) query.set("anos", years);
@@ -13,13 +22,23 @@ export function embedQuery({ codes, metric, start, end, years, theme }) {
   return query.toString();
 }
 
-export function readEmbed(search) {
+const yearsOf = query => {
+  const years = Number(query.get("anos"));
+  return Number.isInteger(years) && years > 0 && years <= 50 ? years : undefined;
+};
+const themeOf = query => query.get("tema") === "escuro" ? "dark" : "light";
+
+export function readEmbed(search, hash = "") {
   const query = new URLSearchParams(search), text = query.get("series") || "";
+  if (!query.has("series") && hash.length > 1) {
+    const index = Number(query.get("grafico") || 1) - 1;
+    return Number.isInteger(index) && index >= 0 && index < 10 ? { panel: hash, index, years: yearsOf(query), theme: themeOf(query) } : null;
+  }
   if (!/^\d{1,6}(\.\d{1,6})*$/.test(text)) return null;
-  const codes = [...new Set(text.split(".").map(Number))], metric = query.get("medida") || "original", years = Number(query.get("anos"));
+  const codes = [...new Set(text.split(".").map(Number))], metric = query.get("medida") || "original";
   if (codes.length > embedLimit || !/^[a-z0-9_]{1,20}$/.test(metric)) return null;
   return { codes, metric, start: month(query.get("inicio")), end: month(query.get("fim")),
-    years: Number.isInteger(years) && years > 0 && years <= 50 ? years : undefined, theme: query.get("tema") === "escuro" ? "dark" : "light" };
+    years: yearsOf(query), theme: themeOf(query) };
 }
 
 export function embedPeriod(dates, { start, end, years }) {

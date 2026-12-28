@@ -32,7 +32,7 @@ test("Menu tem uma única Visão geral e revela a seção da página aberta", as
 const sections = {
   "Economia": ["inflation", "activity", "labor", "external", "fiscal", "calendar"],
   "Crédito": ["credit", "composition", "family", "ifdata"],
-  "Análises": ["comparison", "explorer", "relations"],
+  "Análises": ["comparison", "explorer", "relations", "calculators", "bulletin"],
   "Sobre": ["quality", "dictionary", "revisions"],
 };
 test("Cada rota abre e marca a sua seção do menu", async ({ page }) => {

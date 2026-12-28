@@ -59,6 +59,8 @@ cd web
 npm ci --ignore-scripts
 npm test
 npm run build
+npx playwright install chromium
+npm run bulletin
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 

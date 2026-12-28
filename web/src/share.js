@@ -26,6 +26,8 @@ export const pageKeys = {
   dictionary: ["dictionary-search", "dictionary-code"],
   quality: [],
   calendar: ["calendar-topic", "calendar-window"],
+  calculators: [],
+  bulletin: ["bulletin-month"],
 };
 const arrays = new Set(["composition-PF", "composition-PJ", "inflation-codes", "inflation-groups", "credit-Total", "credit-PF", "credit-PJ", "comparison-codes", "revision-codes", "revision-types"]);
 function valid(key, value) {

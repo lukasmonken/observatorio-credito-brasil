@@ -7,10 +7,10 @@ const read = async path => JSON.parse(await readFile(new URL(path, import.meta.u
 const routes = [
   "overview", "credit", "composition", "ifdata", "inflation", "labor", "external",
   "activity", "fiscal", "comparison", "family", "explorer", "relations", "revisions",
-  "dictionary", "quality", "calendar",
+  "dictionary", "quality", "calendar", "calculators", "bulletin",
 ];
 
-test("O site restaurado abre as 17 páginas sem consultar fontes externas", async ({ page, baseURL }, info) => {
+test("O site restaurado abre as 19 páginas sem consultar fontes externas", async ({ page, baseURL }, info) => {
   const { snapshot_id } = await read("../../data/processed/latest.json");
   expect(snapshot_id).toMatch(/^[\w-]+$/);
   const history = await read(`../../data/processed/${snapshot_id}/revision_history.json`);
@@ -46,9 +46,13 @@ test("O site restaurado abre as 17 páginas sem consultar fontes externas", asyn
     const main = page.locator(`main[data-page="${route}"]`);
     await expect(main).toHaveAttribute("data-snapshot", snapshot_id);
     await expect(main.locator("#page-heading")).toBeVisible();
-    if (!["revisions", "dictionary", "quality", "calendar"].includes(route))
+    if (!["revisions", "dictionary", "quality", "calendar", "calculators", "bulletin"].includes(route))
       await expect(main.locator(".js-plotly-plot").first()).toBeVisible();
-    if (route === "credit") {
+    if (route === "calculators") await expect(main.locator(".tool-group a")).toHaveCount(7);
+    else if (route === "bulletin") {
+      const file = await main.getByRole("link", { name: "Baixar boletim · PDF" }).getAttribute("href");
+      expect((await (await page.request.get(file)).body()).subarray(0, 5).toString()).toBe("%PDF-");
+    } else if (route === "credit") {
       await main.getByRole("link", { name: "Juro real ex-ante" }).click();
       await expect(main.locator("#focus-reference")).toHaveValue(data.focus.rows.at(-1).date);
       await expect(main.locator(".focus-cards .value")).toHaveCount(3);

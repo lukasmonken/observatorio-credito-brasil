@@ -28,7 +28,7 @@ As próximas ideias estão no [projeto do Todoist](https://app.todoist.com/app/p
 | --- | --- |
 | 6 | Preços de venda e aluguel entre cidades |
 | 7 | Calendário econômico automático |
-| 8 | Boletim econômico mensal em PDF |
+| 8 | Boletim econômico mensal em PDF ([implementado](boletim-mensal.md)) |
 | 11 | Comparações internacionais |
 | 12 | Ibovespa, CDI, Tesouro Direto e curva de juros |
 | 14 | Alertas personalizados |

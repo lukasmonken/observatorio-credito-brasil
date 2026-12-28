@@ -1,14 +1,15 @@
 // Os dados e gráficos das abas adicionais só são baixados após uma escolha.
+// `embed` libera o botão Incorporar. `ignore` lista filtros que não mudam o gráfico. Simulações ficam de fora.
 const topics = {
   composition: [{ id: "credit_detail", key: "detail", label: "Juros e prazos por modalidade",
     base: "Saldos por segmento", source: "BCB · Crédito com recursos livres",
-    load: () => import("./credit_detail.js").then(m => m.renderCreditDetail) },
+    embed: {}, load: () => import("./credit_detail.js").then(m => m.renderCreditDetail) },
   { id: "credit_states", key: "states", label: "Crédito por estado",
     source: "Banco Central · Crédito e inadimplência por estado",
-    load: () => import("./credit-states.js").then(m => m.renderCreditStates) },
+    embed: {}, load: () => import("./credit-states.js").then(m => m.renderCreditStates) },
   { id: "sector_credit", key: "sectors", label: "Crédito por atividade",
     source: "Banco Central · Crédito por atividade econômica",
-    load: () => import("./sector-credit.js").then(m => m.renderSectorCredit) }],
+    embed: {}, load: () => import("./sector-credit.js").then(m => m.renderSectorCredit) }],
   ifdata: [{ id: "bank_rates", key: "rates", label: "Juros por banco",
     base: "Capital e balanço", source: "Banco Central · Taxas de juros por instituição financeira",
     load: () => import("./bank-rates.js").then(m => m.renderBankRates) },
@@ -21,17 +22,17 @@ const topics = {
     load: () => import("./prepay.js").then(m => m.renderPrepay) }],
   activity: [{ id: "housing", key: "housing", label: "Imóveis e construção",
     base: "Indicadores de atividade", source: "Mercado imobiliário e custos da construção",
-    load: () => import("./housing.js").then(m => m.renderHousing) },
+    embed: {}, load: () => import("./housing.js").then(m => m.renderHousing) },
   // Junta três bases já publicadas: preços de imóveis, juros por banco e CDI com TR.
   { id: "housing", also: ["bank_rates", "savings"], dataset: "home_base", key: "home", label: "Financiar ou alugar",
     source: "Simulação com dados do Banco Central, IBGE e FipeZAP",
     load: () => import("./home.js").then(m => m.renderHome) }],
   labor: [{ id: "jobs", key: "jobs", label: "Emprego com carteira",
     base: "Desocupação e renda", source: "Ministério do Trabalho e Emprego · Novo Caged · Distribuição pelo Banco Central",
-    load: () => import("./jobs.js").then(m => m.renderJobs) },
+    embed: {}, load: () => import("./jobs.js").then(m => m.renderJobs) },
   { id: "informality", key: "informality", label: "Informalidade e subutilização",
     source: "IBGE · PNAD Contínua",
-    load: () => import("./informality.js").then(m => m.renderInformality) },
+    embed: {}, load: () => import("./informality.js").then(m => m.renderInformality) },
   // Usa também o INPC, que já vem com a página de inflação.
   { id: "minimum_wage", key: "work", label: "CLT ou PJ",
     source: "Simulação com as regras do INSS, da Receita Federal e da CLT",
@@ -39,12 +40,12 @@ const topics = {
   // A página Comparações já tem abas próprias. Esta entra ao lado delas e reaproveita a base de crédito.
   comparison: [{ id: "credit_states", dataset: "compare_states", key: "states", label: "Estados", inline: true,
     source: "Banco Central · Crédito por estado, e IBGE · PNAD Contínua trimestral",
-    load: () => import("./compare-states.js").then(m => m.renderCompareStates) },
+    embed: {}, load: () => import("./compare-states.js").then(m => m.renderCompareStates) },
   { id: "credit_states", also: ["informality", "housing", "state_income"], dataset: "portrait_credit", key: "portrait",
     label: "Retrato do estado", inline: true, source: "IBGE, Banco Central e FipeZAP",
-    load: () => import("./state-portrait.js").then(m => m.renderStatePortrait) },
+    embed: {}, load: () => import("./state-portrait.js").then(m => m.renderStatePortrait) },
   { id: "world", key: "world", label: "Países", inline: true, source: "Banco Mundial · Indicadores anuais",
-    load: () => import("./world.js").then(m => m.renderWorld) }],
+    embed: { ignore: ["world-date", "world-group"] }, load: () => import("./world.js").then(m => m.renderWorld) }],
   // Usa também o IPCA, que já vem com a página de inflação.
   inflation: [{ id: "savings", key: "savings", label: "CDI e poupança", inline: true,
     source: "Banco Central · CDI e poupança, e IBGE · IPCA",
@@ -54,7 +55,7 @@ const topics = {
     load: () => import("./goal.js").then(m => m.renderGoal) }],
   external: { id: "comex", key: "comex", label: "Comércio por parceiro e produto",
     base: "Câmbio e balanço de pagamentos", source: "MDIC · Comex Stat · Comércio aduaneiro",
-    load: () => import("./comex.js").then(m => m.renderComex) },
+    embed: {}, load: () => import("./comex.js").then(m => m.renderComex) },
 };
 
 export const pageTopics = page => [].concat(topics[page] ?? []);

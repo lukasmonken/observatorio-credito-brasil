@@ -63,6 +63,9 @@ jobs:
       - name: Instalar navegador de testes
         working-directory: web
         run: npx playwright install --with-deps chromium
+      - name: Gerar boletins mensais em PDF
+        working-directory: web
+        run: npm run bulletin
       - name: Testar páginas, filtros, exportações e responsividade
         working-directory: web
         run: npm run test:browser
