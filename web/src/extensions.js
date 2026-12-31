@@ -102,6 +102,8 @@ const topics = {
     embed: { ignore: ["accounts-date"], keep: ["accounts-open"] }, load: () => import("./public-accounts.js").then(m => m.renderPublicAccounts) }],
   bulletin: [{ key: "inflacao", label: "Inflação", base: "Resumo da economia", source: "Dados do IBGE, da FGV e do Banco Central",
     load: () => import("./inflation-bulletin.js").then(m => m.renderInflationBulletin) },
+  { id: "state_retail", also: ["state_gdp"], key: "atividade", label: "PIB e atividade", source: "Dados do IBGE e do Banco Central",
+    load: () => import("./activity-bulletin.js").then(m => m.renderActivityBulletin) },
   { id: "public_accounts", key: "contas", label: "Contas públicas",
     source: "Dados do Tesouro Nacional e do Banco Central", load: () => import("./fiscal-bulletin.js").then(m => m.renderFiscalBulletin) }],
   external: [{ id: "comex", key: "comex", label: "Comércio por parceiro e produto",

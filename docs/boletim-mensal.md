@@ -29,6 +29,21 @@ A aba **Inflação** do Boletim mensal traz um PDF de quatro páginas:
 - As frases do resumo seguem regras fixas, como no boletim de contas públicas.
 - O conteúdo está em `web/src/inflation-bulletin.js`.
 
+## Boletim de PIB e atividade
+
+A aba **PIB e atividade** do Boletim mensal traz um PDF de quatro páginas:
+
+1. Resumo em frases, PIB dos últimos nove trimestres e atividade do mês.
+2. Seis gráficos de dez anos e o mês a mês do último ano.
+3. Componentes do PIB, pelo que foi produzido e por como foi usado.
+4. Vendas do comércio e PIB dos estados.
+
+- As edições seguem os 12 últimos meses do IBC-Br, que sai depois da indústria, do comércio e dos serviços do mesmo mês, em geral no meio do segundo mês seguinte.
+- O PIB é o do último trimestre encerrado e publicado. A edição mostra qual é.
+- As taxas acumuladas comparam a média do índice de volume no período com a dos mesmos meses ou trimestres do ano anterior.
+- As frases do resumo seguem regras fixas, como nos outros boletins.
+- O conteúdo está em `web/src/activity-bulletin.js`, e o PDF, em `web/src/activity-pdf.js`.
+
 ## Boletim de contas públicas
 
 A aba **Contas públicas** do Boletim mensal traz um PDF de quatro páginas:
@@ -49,4 +64,4 @@ A aba **Contas públicas** do Boletim mensal traz um PDF de quatro páginas:
 
 O boletim da coleta, em **Sobre → Fontes e qualidade → Indicadores da Visão geral**, é outro documento: lista o que mudou em cada atualização.
 
-O conteúdo está em `web/src/bulletin-data.js`, usado pela página (`bulletin.js`) e pelo PDF (`bulletin-pdf.js`).
+O conteúdo está em `web/src/bulletin-data.js`, usado pela página (`bulletin.js`) e pelo PDF (`bulletin-pdf.js`). Gráficos, estilos e a moldura comum dos PDFs ficam em `web/src/bulletin-layout.js`.
