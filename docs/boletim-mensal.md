@@ -13,6 +13,22 @@ A publicação do site gera os PDFs das 12 últimas edições (`npm run bulletin
 
 A coluna **Anterior** traz o mês anterior. No PIB, traz o trimestre anterior. Na PNAD, traz o trimestre móvel de três meses antes, porque trimestres vizinhos se sobrepõem.
 
+## Boletim de inflação
+
+A aba **Inflação** do Boletim mensal traz um PDF de quatro páginas:
+
+1. Resumo em frases, cinco índices de preços e o mês a mês do último ano.
+2. Seis gráficos de dez anos e o IPCA de cada região pesquisada.
+3. Produtos e serviços que mais subiram, que mais caíram e que mais pesaram no índice.
+4. Grupos do IPCA, com variação, peso e contribuição.
+
+- As edições seguem os 12 últimos meses com o IPCA detalhado do IBGE. Se o detalhe atrasar, a edição nova espera por ele.
+- A contribuição é o peso na cesta vezes a variação do mês. A soma dos grupos fecha com o IPCA, salvo arredondamento.
+- Altas e quedas consideram os itens com peso de pelo menos 0,03% na cesta.
+- Nos gráficos dos grupos, o acumulado em 12 meses é o publicado pelo IBGE desde dezembro de 2023. Antes disso, é a composição das taxas mensais.
+- As frases do resumo seguem regras fixas, como no boletim de contas públicas.
+- O conteúdo está em `web/src/inflation-bulletin.js`.
+
 ## Boletim de contas públicas
 
 A aba **Contas públicas** do Boletim mensal traz um PDF de quatro páginas:
