@@ -33,6 +33,20 @@ class Session:
         return SimpleNamespace(raise_for_status=lambda: None, json=lambda: body)
 
 
+def test_agenda_fits_one_page_because_ties_shuffle_between_pages():
+    # Em 31/12/2026, com 209 eventos e páginas de 100, a PNAD de 13/05/2027 veio duas vezes e o Comércio sumiu.
+    class Shuffled(Session):
+        def get(self, url, params, timeout):
+            size, page, found = params["qtd"], params["page"], self.found + self.found[-1:] * 200
+            many = [dict(e, id=n) for n, e in enumerate(found)]
+            if page > 1:
+                many[size - 1], many[size] = many[size], many[size - 1]
+            body = {"items": many[(page - 1) * size:page * size], "totalPages": -(-len(many) // size), "count": len(many)}
+            return SimpleNamespace(raise_for_status=lambda: None, json=lambda: body)
+
+    assert len(cal.collect(Shuffled(items()), NOW)["events"]) == 7
+
+
 @pytest.mark.parametrize("pages", [1, 3])
 def test_collect_reads_every_page_and_keeps_followed_surveys(pages):
     session = Session(items(), pages)

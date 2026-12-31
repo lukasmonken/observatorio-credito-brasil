@@ -17,7 +17,8 @@ PRODUCTS = {
 }
 MONTHLY = {key for key, months in PRODUCTS.values() if months == 1}
 KEYS = {key for key, _ in PRODUCTS.values()}
-MAX_PAGES = 20
+# Entre páginas, o IBGE troca a ordem de eventos do mesmo dia: um se repete e outro some. Uma página com tudo evita isso.
+PAGE_SIZE, MAX_PAGES = 1000, 20
 
 
 def window(today: date) -> tuple[date, date]:
@@ -39,7 +40,7 @@ def collect(session, now: datetime) -> dict:
     start, end = window(now.astimezone(BRASILIA).date())
     items: list[dict] = []
     for page in range(1, MAX_PAGES + 1):
-        response = session.get(URL, params={"qtd": 100, "page": page, "de": f"{start:%m-%d-%Y}", "ate": f"{end:%m-%d-%Y}"},
+        response = session.get(URL, params={"qtd": PAGE_SIZE, "page": page, "de": f"{start:%m-%d-%Y}", "ate": f"{end:%m-%d-%Y}"},
                                timeout=(10, 60))
         response.raise_for_status()
         body = response.json()
