@@ -7,6 +7,8 @@ import { activityEditions, activityFile, buildActivity } from "./activity-bullet
 import { activityHtml } from "./activity-pdf.js";
 import { bulletinFile, bulletinNotes, buildBulletin, editions, indexRows } from "./bulletin-data.js";
 import { chartSvg, escape, factList, head, row, site, siteLink, styles, themed } from "./bulletin-layout.js";
+import { buildExternal, externalEditions, externalFile } from "./external-bulletin.js";
+import { externalHtml } from "./external-pdf.js";
 import { bn, buildFiscal, fiscalEditions, fiscalFile, fiscalNotes, mainName, percent, signed } from "./fiscal-bulletin.js";
 import { buildInflation, inflationEditions, inflationFile, inflationNotes } from "./inflation-bulletin.js";
 import { buildLabor, laborEditions, laborFile } from "./labor-bulletin.js";
@@ -75,12 +77,13 @@ async function generate() {
     const page = await browser.newPage();
     // Cada boletim por tema segue os meses da própria fonte. Sem a base, só ele fica de fora.
     const load = id => config.extensions?.[id] && readFile(path.join(root, "generated", config.extensions[id].file), "utf8").then(JSON.parse);
-    const [accounts, retail, states, jobs, informality, wages, minimum] = await Promise.all(["public_accounts", "state_retail", "state_gdp", "jobs", "informality", "state_income", "minimum_wage"].map(load));
+    const [accounts, retail, states, jobs, informality, wages, minimum, comex, rates] = await Promise.all(["public_accounts", "state_retail", "state_gdp", "jobs", "informality", "state_income", "minimum_wage", "comex", "exchange_rates"].map(load));
     const prices = data.inflation_files?.["7060"], detailed = prices && JSON.parse(await readFile(path.join(root, "generated", prices.file), "utf8"));
     const documents = [...months.map(edition => [bulletinFile(edition), () => bulletinHtml(buildBulletin(index, edition), { names, asOf, font })]),
       ...(detailed ? inflationEditions(data.rows, detailed) : []).map(edition => [inflationFile(edition), () => inflationHtml(buildInflation(index, detailed, edition), { asOf: detailed.created_at.slice(0, 10), font })]),
       ...(retail && states ? activityEditions(data.rows) : []).map(edition => [activityFile(edition), () => activityHtml(buildActivity(index, { retail, states }, edition), { asOf, font })]),
       ...(jobs && informality && wages && minimum ? laborEditions(data.rows) : []).map(edition => [laborFile(edition), () => laborHtml(buildLabor(index, { jobs, informality, wages, minimum, regional: data.regional_labor || [] }, edition), { asOf, font })]),
+      ...(comex && rates ? externalEditions(data.rows) : []).map(edition => [externalFile(edition), () => externalHtml(buildExternal(index, { comex, rates }, edition), { asOf, font })]),
       ...(accounts ? fiscalEditions(accounts) : []).map(edition => [fiscalFile(edition), () => fiscalHtml(buildFiscal(accounts, index, edition), { asOf: accounts.collected_at.slice(0, 10), font })])];
     for (const [file, html] of documents) {
       await page.setContent(html());

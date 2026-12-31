@@ -74,7 +74,8 @@ figcaption small { display: block; color: #54627a; font-weight: 400; } figcaptio
 .pair.states { margin-top: 0; } .states h2 + p { margin: 0 0 2mm; color: #54627a; font-size: 8.5pt; } .states th:first-child { width: 46%; } .states :is(th, td) { padding: .95mm 0; } .states tbody tr:first-child :is(th, td) { font-weight: 650; }
 .latest :is(th, td) { padding: .7mm 0; } .latest :is(th, td):first-child { width: 34%; } .latest td:nth-child(2) { font-weight: 650; } .places :is(th, td) { padding: .6mm 0; font-size: 8.5pt; } .places :is(th, td):first-child { width: 24%; } .places tbody tr:first-child :is(th, td) { font-weight: 650; }
 .accounts.sectors { table-layout: fixed; } .accounts.sectors :is(th, td):first-child { width: 34%; } .sectors thead th { vertical-align: bottom; } :is(.sectors, .latest, .wages) :is(th, td):not(:first-child) { padding-left: 2.5mm; }
-.wages th:first-child { width: 18%; } .wages td:last-child { font-weight: 650; }`;
+.wages th:first-child { width: 18%; } .wages td:last-child { font-weight: 650; }
+.trade :is(th, td) { padding: .78mm 0; } .trade .total :is(th, td) { font-weight: 650; } .flows td:nth-child(2) { font-weight: 650; } .numbers.wide :is(th, td):first-child { width: 12%; } .wide :is(th, td) { padding: .68mm 0; }`;
 export const themed = ({ name, title, source, asOf, font }, pages) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${name} · ${escape(title)} · Observatório Econômico do Brasil</title><style>
 ${styles(font)}
 ${themeStyles}

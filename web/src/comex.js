@@ -10,7 +10,7 @@ const headers = {
 const pair = (exports = 0, imports = 0) => ({ exports, imports, balance: exports - imports });
 
 // Cada linha guarda o país e o capítulo, seguidos de pares mensais em US$ inteiros.
-function summarize(series, index) {
+export function summarize(series, index) {
   let exports = 0, imports = 0;
   for (const row of series) {
     exports += row[2 + index * 2];
