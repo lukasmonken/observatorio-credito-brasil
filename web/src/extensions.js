@@ -104,6 +104,8 @@ const topics = {
     load: () => import("./inflation-bulletin.js").then(m => m.renderInflationBulletin) },
   { id: "state_retail", also: ["state_gdp"], key: "atividade", label: "PIB e atividade", source: "Dados do IBGE e do Banco Central",
     load: () => import("./activity-bulletin.js").then(m => m.renderActivityBulletin) },
+  { id: "jobs", also: ["informality", "state_income", "minimum_wage"], key: "trabalho", label: "Trabalho e renda", source: "Dados do IBGE, do Ministério do Trabalho e do Banco Central",
+    load: () => import("./labor-bulletin.js").then(m => m.renderLaborBulletin) },
   { id: "public_accounts", key: "contas", label: "Contas públicas",
     source: "Dados do Tesouro Nacional e do Banco Central", load: () => import("./fiscal-bulletin.js").then(m => m.renderFiscalBulletin) }],
   external: [{ id: "comex", key: "comex", label: "Comércio por parceiro e produto",

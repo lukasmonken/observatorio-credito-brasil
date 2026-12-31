@@ -44,6 +44,24 @@ A aba **PIB e atividade** do Boletim mensal traz um PDF de quatro páginas:
 - As frases do resumo seguem regras fixas, como nos outros boletins.
 - O conteúdo está em `web/src/activity-bulletin.js`, e o PDF, em `web/src/activity-pdf.js`.
 
+## Boletim de trabalho e renda
+
+A aba **Trabalho e renda** do Boletim mensal traz um PDF de quatro páginas:
+
+1. Resumo em frases, desocupação, pessoas ocupadas, rendimento, informalidade e emprego com carteira.
+2. Seis gráficos de dez anos e o emprego com carteira mês a mês.
+3. Saldo de vagas por setor e por atividade dos serviços.
+4. Desocupação, informalidade e renda dos estados, e salário mínimo.
+
+- As edições seguem os 12 últimos meses da desocupação do IBGE, que sai em geral no fim do mês seguinte.
+- Os números do IBGE são de trimestres móveis. A comparação é com três meses antes, sem mês repetido, e com 12 meses antes. Se uma fonte atrasar, o nome do indicador informa até quando ele vai.
+- O rendimento já vem corrigido pelo IBGE, a preços do mês central do último trimestre divulgado, em todas as edições. O do país é o do trabalho principal, e o dos estados soma todos os trabalhos. Os dois valores não se comparam.
+- O emprego com carteira é o do Novo Caged, que começa em 2020. O saldo é a diferença entre dois totais de empregos, como na [página do emprego formal](emprego-formal.md). Os gráficos mostram só o período que existe.
+- Os estados usam o último trimestre do ano encerrado até a edição e presente nas três bases. A desocupação dos estados cobre oito trimestres. Quando o trimestre de um ano antes já saiu da base, a coluna fica com “—”, e o PDF explica o motivo.
+- O ganho real do salário mínimo usa o INPC, com a conta da [página do salário mínimo](salario-minimo.md).
+- As frases do resumo seguem regras fixas, como nos outros boletins.
+- O conteúdo está em `web/src/labor-bulletin.js`, e o PDF, em `web/src/labor-pdf.js`.
+
 ## Boletim de contas públicas
 
 A aba **Contas públicas** do Boletim mensal traz um PDF de quatro páginas:
