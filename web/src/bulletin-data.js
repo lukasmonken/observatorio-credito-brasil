@@ -29,20 +29,22 @@ const groups = [
   ["Setor externo", [
     [3698, "original", "Dólar médio no mês", "R$"], [22707, "original", "Saldo comercial de bens", "US$ milhões"]]],
   ["Contas públicas", [
-    [13762, "original", "Dívida bruta", "% do PIB"], [5793, "original", "Resultado primário em 12 meses", "% do PIB"]]],
+    [13762, "original", "Dívida bruta", "% do PIB"], [5793, "original", "Déficit primário em 12 meses", "% do PIB"]]],
 ];
 const inflationGroups = [1635, 1636, 1637, 1638, 1639, 1640, 1641, 1642, 1643];
 const charts = [
   [433, "inflation12", "IPCA em 12 meses (%)", { target: inflationTarget }], [432, "original", "Meta Selic (% a.a.)"],
-  [24369, "original", "Desocupação (%)"], [21084, "original", "Inadimplência das famílias (%)", { marker: accountingChange }],
+  [24369, "original", "Desocupação (%)", { digits: 1 }], [21084, "original", "Inadimplência das famílias (%)", { marker: accountingChange }],
   [3698, "original", "Dólar médio no mês (R$)"], [20714, "original", "Juros médios dos novos empréstimos (% a.a.)"],
 ];
 
+// Séries do IBGE e o IBC-Br saem com uma casa decimal.
+const oneDigit = new Set([22109, 24364, 21859, 1455, 23982, 24369]);
 export function show(value, unit, code) {
   if (!finite(value)) return "—";
   if (unit === "US$ milhões") return readable(value, unit);
   if (unit === "R$") return "R$ " + number(value, code === 3698 ? 2 : 0);
-  return number(value) + (unit.startsWith("%") ? "%" : "");
+  return number(value, oneDigit.has(code) ? 1 : 2) + (unit.startsWith("%") ? "%" : "");
 }
 
 // O BCB data o PIB no início do trimestre. A PNAD já usa o mês final.
@@ -91,4 +93,5 @@ export const bulletinNotes = [
   "Cada linha traz o último dado do período da edição. A coluna Anterior mostra o mês anterior. No PIB e na PNAD, mostra o trimestre anterior sem sobreposição.",
   "Valores da base publicada na data da coleta. As fontes revisam os dados, e as edições são refeitas a cada atualização.",
   "A regra contábil dos atrasos mudou em janeiro de 2025. Comparar a inadimplência antes e depois exige cautela.",
+  "Déficit primário é quanto a despesa do setor público passa da receita, sem contar os juros. Valor negativo é superávit.",
 ];

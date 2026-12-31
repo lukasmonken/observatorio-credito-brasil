@@ -35,6 +35,11 @@ test("valores de julho de 2026 usam só o que cabe na edição", () => {
   assert.equal(jobs.reference, "05/2026–07/2026");
   assert.equal(jobs.values[1], index.get(24369).get("2026-04-01").original);
   assert.equal(find(bulletin, 433, "inflation12").values[2], index.get(433).get("2025-07-01").inflation12);
+  // Atividade e desocupação saem com uma casa, como na fonte. Taxas de juros e inflação, com duas.
+  assert.deepEqual([show(-0.42, "%", 22109), show(5.04, "%", 24369), show(-0.04, "%", 24364), show(4.82, "%", 433)], ["−0,4%", "5,0%", "0,0%", "4,82%"]);
+  for (const code of [22109, 24364, 21859, 1455, 23982, 24369]) assert.match(bulletin.groups.flatMap(g => g.rows).find(r => r.code === code).value, /^−?\d+,\d%$/);
+  // Na série 5793, valor positivo é déficit.
+  assert.equal(find(bulletin, 5793).label, "Déficit primário em 12 meses (% do PIB)");
   assert.deepEqual([show(null, "%"), show(5.6612, "R$", 3698), show(3698.4, "R$", 24382), show(4.5, "% a.a.")], ["—", "R$ 5,66", "R$ 3.698", "4,50%"]);
 });
 

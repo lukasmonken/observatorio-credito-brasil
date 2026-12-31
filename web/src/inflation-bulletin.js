@@ -1,5 +1,5 @@
 // Boletim de inflação. A página e o PDF usam os mesmos valores.
-import { editions, indexRows, monthName, show } from "./bulletin-data.js";
+import { editionCount, indexRows, monthName, show } from "./bulletin-data.js";
 import { inflationTarget } from "./credit-context.js";
 import { signed } from "./fiscal-bulletin.js";
 import { loadInflation } from "./inflation-detail.js";
@@ -19,9 +19,10 @@ const spoken = name => /^\p{Lu}\p{Ll}/u.test(name) ? name[0].toLowerCase() + nam
 
 const country = dataset => dataset.rows.filter(r => r[1] === "1");
 const levelOf = (dataset, row) => dataset.categories[row[2]].level;
+// Os 12 últimos meses presentes no Banco Central e no detalhe do IBGE. A base do detalhe tem 36 meses.
 export const inflationEditions = (rows, dataset) => {
-  const known = new Set(country(dataset).filter(r => levelOf(dataset, r) === 0 && finite(r[3])).map(r => r[0]));
-  return editions(rows).filter(date => known.has(date));
+  const known = new Set(rows.filter(r => r.code === 433 && finite(r.original)).map(r => r.date));
+  return country(dataset).filter(r => levelOf(dataset, r) === 0 && finite(r[3]) && known.has(r[0])).map(r => r[0]).sort().reverse().slice(0, editionCount);
 };
 
 export function buildInflation(index, dataset, edition) {
@@ -116,5 +117,5 @@ function page({ main, data, el, select, state, metric, message, note, details, t
       section("Maiores altas em 12 meses", annual.up, changes), section("Maiores quedas em 12 meses", annual.down, changes),
       section("O que mais puxou o IPCA para cima no mês", weighed.up, points), section("O que mais puxou o IPCA para baixo no mês", weighed.down, points),
       section("Grupos do IPCA", grouped, [["name", "Grupo"], ["month", "No mês (%)", two], ["twelve", "12 meses (%)", two], ["weight", "Peso (%)", v => number(v, 1)], ["points", "Pontos no mês", v => signed(v, 2)]])),
-    details("Como ler estes números", inflationNotes.map(text => note(text))));
+    details("Como ler estes números", [...inflationNotes, "“1 ano antes” é a variação em 12 meses, medida um ano antes."].map(text => note(text))));
 }

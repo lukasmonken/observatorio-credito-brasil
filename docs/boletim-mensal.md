@@ -13,13 +13,15 @@ A publicação do site gera os PDFs das 12 últimas edições (`npm run bulletin
 
 A coluna **Anterior** traz o mês anterior. No PIB, traz o trimestre anterior. Na PNAD, traz o trimestre móvel de três meses antes, porque trimestres vizinhos se sobrepõem.
 
-Se um texto mais longo fizer um PDF passar do número de páginas previsto, a impressão encolhe um pouco até caber.
+Se um texto mais longo fizer um PDF passar do número de páginas previsto, a impressão encolhe um pouco até caber, no máximo 16%. Se nem assim couber, a geração para com o nome do arquivo e o número de páginas, e o site anterior continua no ar.
+
+PIB, IBC-Br, indústria, comércio, serviços e desocupação aparecem com uma casa decimal. O déficit primário vem do Banco Central, em que valor positivo é déficit e negativo é superávit.
 
 ## Boletim completo
 
 O botão **Baixar boletim completo**, na mesma aba do resumo, traz um PDF por mês com capa, sumário e os boletins por tema em sequência. O sumário mostra a página, o mês e as duas primeiras frases de cada tema, com links.
 
-- As edições seguem o IPCA, como o resumo. Cada tema entra com a edição do mesmo mês. Se a fonte ainda não publicou o mês, entra a última anterior, com o mês ao lado, e o PDF se completa nas atualizações seguintes.
+- As edições seguem o IPCA, como o resumo. Cada tema entra com a edição do mesmo mês. Se a fonte ainda não publicou o mês, entra a última anterior, com o mês ao lado e um aviso no sumário, e o PDF se completa nas atualizações seguintes.
 - Se a base de um tema faltar, só ele fica de fora.
 - O conteúdo está em `web/src/complete-pdf.js`. Os capítulos são os mesmos documentos de cada tema.
 
@@ -32,7 +34,7 @@ A aba **Inflação** do Boletim mensal traz um PDF de quatro páginas:
 3. Produtos e serviços que mais subiram, que mais caíram e que mais pesaram no índice.
 4. Grupos do IPCA, com variação, peso e contribuição.
 
-- As edições seguem os 12 últimos meses com o IPCA detalhado do IBGE. Se o detalhe atrasar, a edição nova espera por ele.
+- As edições são os 12 últimos meses presentes no Banco Central e no IPCA detalhado do IBGE. Se uma das fontes atrasar, a edição nova espera por ela, e a mais antiga continua no ar.
 - A contribuição é o peso na cesta vezes a variação do mês. A soma dos grupos fecha com o IPCA, salvo arredondamento.
 - Altas e quedas consideram os itens com peso de pelo menos 0,03% na cesta.
 - Nos gráficos dos grupos, o acumulado em 12 meses é o publicado pelo IBGE desde dezembro de 2023. Antes disso, é a composição das taxas mensais.
@@ -50,6 +52,8 @@ A aba **PIB e atividade** do Boletim mensal traz um PDF de quatro páginas:
 
 - As edições seguem os 12 últimos meses do IBC-Br, que sai depois da indústria, do comércio e dos serviços do mesmo mês, em geral no meio do segundo mês seguinte.
 - O PIB é o do último trimestre encerrado e publicado. A edição mostra qual é.
+- A indústria e os serviços do mês vêm das pesquisas mensais do IBGE, que não cobrem tudo o que entra no PIB. O comércio é o varejo sem veículos, material de construção e atacado de alimentos. O boletim explica a diferença.
+- Série que faltar na base aparece como “—”, sem derrubar os outros números.
 - As taxas acumuladas comparam a média do índice de volume no período com a dos mesmos meses ou trimestres do ano anterior.
 - As frases do resumo seguem regras fixas, como nos outros boletins.
 - O conteúdo está em `web/src/activity-bulletin.js`, e o PDF, em `web/src/activity-pdf.js`.

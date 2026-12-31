@@ -53,7 +53,7 @@ export function laborStates({ regional, informality, wages }, edition) {
 }
 
 // Mesmas contas da página Salário mínimo: INPC até o fim do mês anterior ao do salário.
-export function laborWage({ dates, series, code }, rates, edition) {
+function laborWage({ dates, series, code }, rates, edition) {
   const values = series[code], levels = priceLevels(rates), list = realWages(dates, values, levels, back(edition, 120), edition);
   const find = n => list.find(r => r.date === back(edition, n)), now = find(0);
   return { now: values[dates.indexOf(edition)] ?? null,

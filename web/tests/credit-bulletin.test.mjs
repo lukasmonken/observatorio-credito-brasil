@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { indexRows } from "../src/bulletin-data.js";
-import { buildCredit, creditEditions, creditNotes, yearGrowth } from "../src/credit-bulletin.js";
+import { buildCredit, creditCodes, creditEditions, creditNotes, yearGrowth } from "../src/credit-bulletin.js";
 import { creditHtml } from "../src/credit-pdf.js";
 import { monthDate, monthNumber } from "../src/model.js";
 import { readShare } from "../src/share.js";
@@ -26,12 +26,15 @@ test("Cada edição repete a base, só usa meses encerrados e não tem texto que
     }
     for (const r of b.loans) near(r.annual, 100 * (index.get(r.code).get(r.date).sum12 / index.get(r.code).get(back(r.date, 12)).sum12 - 1));
     // Famílias e empresas somam o total, no saldo e nas novas operações.
-    near(b.balances[0].balance, b.balances[1].balance + b.balances[2].balance, 2);
-    near(b.loans[0].value, b.loans[1].value + b.loans[2].value, 2);
+    for (const [list, key] of [[b.balances, "balance"], [b.loans, "value"]]) if (list.every(r => r.date === list[0].date)) near(list[0][key], list[1][key] + list[2][key], 2);
     for (const date of [b.date, b.places.date, b.business.date]) assert.ok(date <= month && bases.detail.dates.includes(b.date), month + " " + date);
-    // As modalidades que também estão na base principal têm o mesmo saldo e os mesmos juros.
-    const consigned = b.modalities[0].rows.find(r => r.name === "Consignado"), special = b.modalities[0].rows.find(r => r.name === "Cheque especial");
-    near(consigned.balance, index.get(20579).get(b.date).original); near(consigned.growth, index.get(20579).get(b.date).yoy_pct, 1e-6); near(special.rate, index.get(20741).get(b.date).original);
+    // As modalidades repetem a própria base. A base principal é outra coleta e pode já ter a revisão do Banco Central.
+    const { series } = bases.detail, at = bases.detail.dates.indexOf(b.date);
+    for (const m of b.modalities) for (const r of m.rows) {
+      const codes = bases.detail.modalities.find(x => x.segment === m.segment && x.name === r.name);
+      near(r.balance, series[codes.balance][at]); near(r.growth, 100 * (series[codes.balance][at] / series[codes.balance][at - 12] - 1), 1e-6);
+      for (const [value, change, code] of [["rate", "change", codes.rate], ["arrears", "arrearsChange", codes.default]]) { assert.equal(r[value], series[code][at] ?? null); if (r[change] !== null) near(r[change], series[code][at] - series[code][at - 12]); }
+    }
     for (const m of b.modalities) assert.ok(m.rows.reduce((t, r) => t + r.balance, 0) < m.balance);
     assert.equal(b.places.states.length, 27);
     near(b.places.states.reduce((t, s) => t + s.balance, 0), b.places.brazil.balance, 1e-6);
@@ -42,8 +45,21 @@ test("Cada edição repete a base, só usa meses encerrados e não tem texto que
   }
 });
 
+test("Cada modalidade aponta para as séries certas do Banco Central", () => {
+  // Séries de saldo, inadimplência e juros listadas em docs/aberturas-credito.md.
+  const expected = { PF: { "Consignado": [20579, 21119, 20747], "Crédito pessoal não consignado": [20574, 21114, 20742], "Veículos": [20581, 21121, 20749], "Aquisição de outros bens": [20582, 21122, 20750],
+    "Cartão rotativo": [20587, 21127, 22022], "Cartão parcelado": [20588, 21128, 22023], "Cheque especial": [20573, 21113, 20741] },
+  PJ: { "Capital de giro": [20550, 21093, 20725], "Duplicatas e recebíveis": [20544, 21087, 20719], "Antecipação de faturas de cartão": [20546, 21089, 20721], "Veículos": [20553, 21096, 20728],
+    "Aquisição de outros bens": [20554, 21097, 20729], "Conta garantida": [20551, 21094, 20726], "Cartão rotativo": [20561, 21104, 22019], "Cartão parcelado": [20562, 21105, 22020], "Financiamento a exportações": [20567, 21109, 20738] } };
+  const found = { PF: {}, PJ: {} };
+  for (const m of bases.detail.modalities) found[m.segment][m.name] = [m.balance, m.default, m.rate];
+  assert.deepEqual(found, expected);
+  assert.deepEqual(bases.detail.totals, { PF: 20570, PJ: 20543 });
+});
+
 test("As frases seguem o sinal, a estabilidade e o dado ausente", () => {
-  const [month] = months, before = back(month, 1), year = back(month, 12);
+  // O mês mais novo em que todas as fontes das frases já saíram.
+  const month = months.find(m => [20714, 20716, 20715, 432, 21084, 21083].every(code => Number.isFinite(index.get(code).get(m)?.original))), before = back(month, 1), year = back(month, 12);
   const first = (now, last, old) => buildCredit(changed({ 20714: { [month]: { original: now }, [before]: { original: last }, [year]: { original: old } } }), bases, month).facts[0];
   assert.match(first(30, 29, 32), /foram de 30,00% ao ano em .+, 1,00 ponto percentual acima do mês anterior e 2,00 pontos percentuais abaixo de um ano antes\.$/);
   assert.match(first(30, 30.001, 30), /, no mesmo nível do mês anterior e no mesmo nível de um ano antes\.$/);
@@ -57,10 +73,14 @@ test("As frases seguem o sinal, a estabilidade e o dado ausente", () => {
 });
 
 test("Dado atrasado avisa até quando vai", () => {
-  const [month] = months, late = indexRows(site.rows.filter(r => !(r.code === 21084 && r.date === month)));
+  const [month] = months, late = indexRows(site.rows.filter(r => !(r.code === 21084 && r.date >= month)));
   const row = buildCredit(late, bases, month).indicators[2].rows[1];
   assert.match(row.name, /^Famílias \(até \d{2}\/\d{4}\)$/);
-  assert.equal(row.date, back(month, 1));
+  assert.equal(row.date, [...late.get(21084).values()].filter(r => Number.isFinite(r.original)).map(r => r.date).sort().at(-1));
+});
+
+test("Série ausente na base não derruba nenhuma edição", () => {
+  for (const code of creditCodes) { const lost = new Map(index); lost.delete(code); const b = buildCredit(lost, bases, months[0]); assert.ok(!/undefined|NaN|null|Infinity|false/.test(creditHtml(b, { asOf: "2026-12-31", font: "" }) + b.facts), "série " + code); }
 });
 
 test("A mudança contábil só é citada quando a comparação de um ano passa por ela", () => {

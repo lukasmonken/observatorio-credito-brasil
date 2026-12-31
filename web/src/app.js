@@ -2185,6 +2185,12 @@ function render() {
         "aria-current": key === activeView ? "page" : null,
       }, label))));
   }
+  // Em tela estreita, a faixa de abas rola para o lado. A aba aberta fica sempre à vista.
+  const tabs = main.querySelector(".panel-views"), current = tabs?.querySelector("[aria-current]");
+  if (current) {
+    const left = current.getBoundingClientRect().left - tabs.getBoundingClientRect().left;
+    if (left + current.offsetWidth > tabs.clientWidth) tabs.scrollLeft = left - 16;
+  }
   const tool = page === "calculators" ? tools.find(item => item.view === state["calculators-view"]) : null;
   if (tool) {
     document.title = tool.name + " · Observatório Econômico do Brasil";

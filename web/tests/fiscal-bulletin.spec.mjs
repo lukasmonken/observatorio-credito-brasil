@@ -7,8 +7,8 @@ test("Boletim de contas públicas troca de edição, tem quatro páginas e cabe 
   await page.locator("main").getByRole("link", { name: "Contas públicas", exact: true }).click();
   const link = page.getByRole("link", { name: "Baixar boletim · PDF" });
   await expect(page.locator(".bulletin-facts li")).toHaveCount(5);
+  await expect(page.locator("#bulletin-fiscal option")).toHaveCount(12);
   const months = await page.locator("#bulletin-fiscal option").evaluateAll(list => list.map(o => o.value));
-  expect(months).toHaveLength(12);
   for (const month of months) {
     const response = await page.request.get("boletim/contas-publicas-" + month.slice(0, 7) + ".pdf");
     expect(response.status(), month).toBe(200);

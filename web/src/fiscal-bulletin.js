@@ -112,5 +112,5 @@ export function renderFiscalBulletin({ main, data, el, select, state, metric, no
       section("Dívida e déficit do setor público, em % do PIB", bulletin.debt, [["name", "Indicador"], ["reference", "Referência"], ["value", "Último"], ["year", "Um ano antes"]]),
       section("De onde vem o dinheiro", list(bulletin.revenue), columns), section("Para onde vai o dinheiro", list(bulletin.expense), columns),
       section("Receitas que mais mudaram em um ano", bulletin.movers.revenue, changed), section("Despesas que mais mudaram em um ano", bulletin.movers.expense, changed)),
-    details("Como ler estes números", fiscalNotes(bulletin).map(text => note(text))));
+    details("Como ler estes números", [...fiscalNotes(bulletin), "No quadro em reais, “1 ano antes” é a soma dos 12 meses anteriores."].map(text => note(text))));
 }

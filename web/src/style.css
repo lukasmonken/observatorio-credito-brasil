@@ -626,4 +626,7 @@ dialog.account::backdrop { background: #0b1f3f99; }
   .bulletin-credit table { width: 100%; }
   .bulletin-credit :is(th, td) { padding-inline: 2px; }
   .bulletin-credit.bulletin-months :is(th, td):first-child { width: 18%; }
+  .bulletin-summary :is(th, td) { padding-inline: 2px; }
+  .bulletin-summary :is(th, td):not(:first-child) { overflow-wrap: normal; }
+  .bulletin-summary td:nth-child(2):nth-last-child(4) { white-space: normal; }
 }

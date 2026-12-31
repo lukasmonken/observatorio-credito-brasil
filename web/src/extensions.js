@@ -158,7 +158,9 @@ export function renderTopic(topic, ui) {
     hit.show({ ...ui, collectionDate, data: { ...data, ...hit.datasets } });
     return;
   }
-  const loading = message("Carregando " + topic.label.toLowerCase() + "…");
+  // Siglas, como PIB, ficam em maiúsculas.
+  const label = /^\p{Lu}\p{Ll}/u.test(topic.label) ? topic.label[0].toLowerCase() + topic.label.slice(1) : topic.label;
+  const loading = message("Carregando " + label + "…");
   main.append(loading);
   const pending = hit || Promise.all([topic.load, ...descriptors.map(d => () => fetchDataset(d))].map(action => resilient(action)));
   cache.set(entry, pending);
