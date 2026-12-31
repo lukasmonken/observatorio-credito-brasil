@@ -619,5 +619,6 @@ dialog.account::backdrop { background: #0b1f3f99; }
   .bulletin-group :is(th, td) { padding-inline: 3px; font-size: 12px; overflow-wrap: anywhere; }
   .bulletin-group :is(th, td):first-child { width: 30%; }
   .bulletin-group :is(th, td):first-child:nth-last-child(4) ~ * { width: 23%; }
+  .bulletin-months :is(th, td):first-child { width: 22%; }
   .bulletin-group td:not(:first-child) { white-space: nowrap; }
 }

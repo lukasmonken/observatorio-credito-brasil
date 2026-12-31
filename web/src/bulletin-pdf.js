@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { bulletinFile, bulletinNotes, buildBulletin, editions, indexRows } from "./bulletin-data.js";
 import { bn, buildFiscal, fiscalEditions, fiscalFile, fiscalNotes, mainName, percent, signed } from "./fiscal-bulletin.js";
+import { buildInflation, inflationEditions, inflationFile, inflationNotes } from "./inflation-bulletin.js";
 import { finite, monthNumber, number } from "./model.js";
 
 const site = "https://lukasmonken.github.io/observatorio-credito-brasil/";
@@ -81,20 +82,27 @@ ${bulletin.groups.map(g => `<tbody class="group"><tr><th colspan="5" scope="rowg
 <p>Fontes: BCB/SGS ${[...new Set(bulletin.groups.flatMap(g => g.rows.map(r => r.code)))].sort((a, b) => a - b).join(", ")}. <a href="${site}">${site.slice(8, -1)}</a></p></section></main></body></html>`;
 }
 
-export function fiscalHtml(bulletin, { asOf, font }) {
-  const date = asOf.split("-").reverse().join("/");
-  const block = list => `<table class="accounts">${head(["Conta", "No mês", "12 meses", "Parte (%)", "Em um ano (%)"])}${list.map(b => `<tbody>${row([b.name, bn(b.month), bn(b.twelve), number(b.share, 1), percent(b.change)], "top")}` +
-    `${b.rows.map(r => row([r.name, bn(r.month), bn(r.twelve), number(r.share, 1), percent(r.change)])).join("")}</tbody>`).join("")}</table>`;
-  const changed = (title, list) => `<section><h2>${title}</h2><table>${head(["Conta", "12 meses", "Diferença"])}<tbody>${list.map(r => row([r.name, bn(r.twelve), signed(r.difference / 1000, 2)])).join("")}</tbody></table></section>`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Contas públicas · ${escape(bulletin.title)} · Observatório Econômico do Brasil</title><style>
-${styles(font)}
-main h2 + p { margin: 0 0 2mm; color: #54627a; font-size: 8.5pt; } .facts { margin: 0 0 5mm; padding-left: 4.5mm; font-size: 10pt; } .facts li { margin: 0 0 1.2mm; } main > table { margin-bottom: 5mm; } main > h2:not(:first-child) { margin-top: 5mm; }
+// Moldura dos boletins por tema, de quatro páginas.
+const themeStyles = `main h2 + p { margin: 0 0 2mm; color: #54627a; font-size: 8.5pt; } .facts { margin: 0 0 5mm; padding-left: 4.5mm; font-size: 10pt; } .facts li { margin: 0 0 1.2mm; } main > table { margin-bottom: 5mm; } main > h2:not(:first-child) { margin-top: 5mm; }
 td:nth-child(3) { font-weight: 400; } .numbers td:nth-child(4), .debt td:nth-child(3), .accounts td:nth-child(3) { font-weight: 650; } .numbers :is(th, td):first-child, .debt :is(th, td):first-child, .accounts :is(th, td):first-child { width: 46%; }
 .accounts :is(th, td) { padding: .92mm 0; } .accounts tbody th { padding-left: 4mm; } .accounts .top :is(th, td) { padding: 2mm 0 1mm; color: #1f4e96; font-weight: 650; border-bottom-color: #8291a8; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; margin-top: 6mm; } .pair :is(th, td) { font-size: 8.5pt; } .pair th:first-child { width: 58%; padding-right: 3mm; } .pair thead th { vertical-align: bottom; }
 figcaption small { display: block; color: #54627a; font-weight: 400; } figcaption b { display: inline-block; width: 9px; height: 3px; margin: 0 4px 2px 0; } figcaption b:not(:first-child) { margin-left: 10px; }
-</style></head><body><header><p><strong>Observatório Econômico</strong> do Brasil</p><h1>Contas públicas · ${escape(bulletin.title)}</h1><p>Dados do Tesouro Nacional e do Banco Central · Coleta: ${date}</p></header>
-<main><h2>Em resumo</h2><ul class="facts">${bulletin.facts.map(f => `<li>${escape(f)}</li>`).join("")}</ul>
+.months :is(th, td) { padding: .95mm 0; } .numbers.months td:nth-child(4) { font-weight: 400; } .months td:nth-child(2) { font-weight: 650; } h2.regions { margin-top: 6mm; } .pair.regions { margin-top: 0; } .pair.regions th:first-child { width: 46%; }
+.products .pair:first-child { margin-top: 0; } .products .pair + .pair { margin-top: 9mm; } .products .pair :is(th, td) { padding: 1.15mm 0; font-size: 9pt; } .products .pair th:first-child { width: 70%; } .groups :is(th, td):first-child { width: 40%; } .groups td:nth-child(3) { font-weight: 400; } .groups :is(td:nth-child(4), .top td) { font-weight: 650; }`;
+const themed = ({ name, title, source, asOf, font }, pages) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${name} · ${escape(title)} · Observatório Econômico do Brasil</title><style>
+${styles(font)}
+${themeStyles}
+</style></head><body><header><p><strong>Observatório Econômico</strong> do Brasil</p><h1>${name} · ${escape(title)}</h1><p>${source} · Coleta: ${asOf.split("-").reverse().join("/")}</p></header>
+${pages}</body></html>`;
+const factList = facts => `<h2>Em resumo</h2><ul class="facts">${facts.map(f => `<li>${escape(f)}</li>`).join("")}</ul>`;
+const siteLink = `<a href="${site}">${site.slice(8, -1)}</a>`;
+
+export function fiscalHtml(bulletin, { asOf, font }) {
+  const block = list => `<table class="accounts">${head(["Conta", "No mês", "12 meses", "Parte (%)", "Em um ano (%)"])}${list.map(b => `<tbody>${row([b.name, bn(b.month), bn(b.twelve), number(b.share, 1), percent(b.change)], "top")}` +
+    `${b.rows.map(r => row([r.name, bn(r.month), bn(r.twelve), number(r.share, 1), percent(r.change)])).join("")}</tbody>`).join("")}</table>`;
+  const changed = (title, list) => `<section><h2>${title}</h2><table>${head(["Conta", "12 meses", "Diferença"])}<tbody>${list.map(r => row([r.name, bn(r.twelve), signed(r.difference / 1000, 2)])).join("")}</tbody></table></section>`;
+  return themed({ name: "Contas públicas", title: bulletin.title, source: "Dados do Tesouro Nacional e do Banco Central", asOf, font }, `<main>${factList(bulletin.facts)}
 <h2>Receitas, despesas e resultado do governo federal</h2><p>R$ bilhões, em reais de ${bulletin.prices}</p><table class="numbers">${head(["Conta", "No mês", "No ano", "12 meses", "Um ano antes"])}<tbody>${bulletin.main.map(r => row([mainName(r), bn(r.month), bn(r.year), bn(r.twelve), bn(r.before)])).join("")}</tbody></table>
 <h2>Dívida e déficit do setor público</h2><p>% do PIB</p><table class="debt">${head(["Indicador", "Referência", "Último", "Mês anterior", "Um ano antes"])}<tbody>${bulletin.debt.map(r => row([r.name, r.reference, r.value, r.previous, r.year])).join("")}</tbody></table></main>
 <main class="second"><h2>Últimos dez anos</h2><p>Valores em reais de ${bulletin.prices}</p><div class="charts">${bulletin.charts.map(chartSvg).join("")}</div>
@@ -102,7 +110,26 @@ figcaption small { display: block; color: #54627a; font-weight: 400; } figcaptio
 <main class="second"><h2>De onde vem o dinheiro</h2><p>R$ bilhões, em reais de ${bulletin.prices}. A parte é sobre a receita total em 12 meses. A variação já desconta a inflação.</p>${block(bulletin.revenue)}
 <section class="notes">${fiscalNotes(bulletin).map(n => `<p>${escape(n)}</p>`).join("")}</section></main>
 <main class="second"><h2>Para onde vai o dinheiro</h2><p>R$ bilhões, em reais de ${bulletin.prices}. A parte é sobre a despesa total em 12 meses. A variação já desconta a inflação.</p>${block(bulletin.expense)}
-<section class="notes"><p>Fontes: Tesouro Nacional, Resultado do Tesouro Nacional, e BCB/SGS ${bulletin.debt.map(d => d.code).sort((a, b) => a - b).join(", ")}. <a href="${site}">${site.slice(8, -1)}</a></p></section></main></body></html>`;
+<section class="notes"><p>Fontes: Tesouro Nacional, Resultado do Tesouro Nacional, e BCB/SGS ${bulletin.debt.map(d => d.code).sort((a, b) => a - b).join(", ")}. ${siteLink}</p></section></main>`);
+}
+
+export function inflationHtml(bulletin, { asOf, font }) {
+  const two = v => finite(v) ? number(v) : "—", { monthly, annual, points } = bulletin.products;
+  const list = (title, label, rows, value) => `<section><h2>${title}</h2><table>${head(["Item", label])}<tbody>${rows.map(r => row([r.name, signed(value(r), 2)])).join("")}</tbody></table></section>`;
+  const pair = (up, down, label, { up: high, down: low }, value) => `<div class="pair">${list(up, label, high, value)}${list(down, label, low, value)}</div>`;
+  const half = Math.ceil(bulletin.regions.length / 2), place = rows => `<table>${head(["Região", "No mês", "No ano", "12 meses"])}<tbody>${rows.map(r => row([r.name, two(r.month), two(r.year), two(r.twelve)])).join("")}</tbody></table>`;
+  const cells = r => [r.name, two(r.month), two(r.year), two(r.twelve), number(r.weight, 1), signed(r.points, 2)];
+  return themed({ name: "Inflação", title: bulletin.title, source: "Dados do IBGE, da FGV e do Banco Central", asOf, font }, `<main>${factList(bulletin.facts)}
+<h2>Índices de preços</h2><p>Variação em %</p><table class="numbers">${head(["Índice", "No mês", "No ano", "12 meses", "Um ano antes"])}<tbody>${bulletin.prices.map(r => row([r.name, two(r.month), two(r.year), two(r.twelve), two(r.before)])).join("")}</tbody></table>
+<h2>Mês a mês</h2><p>Variação em %</p><table class="numbers months">${head(["Mês", "IPCA no mês", "IPCA em 12 meses", "INPC no mês", "IGP-M no mês"])}<tbody>${bulletin.months.map(r => row([r.name, two(r.ipca), two(r.twelve), two(r.inpc), two(r.igpm)])).join("")}</tbody></table></main>
+<main class="second"><h2>Últimos dez anos</h2><p>No gráfico do IPCA, a faixa mostra o intervalo da meta contínua, de 1,5% a 4,5%, desde 2025.</p><div class="charts">${bulletin.charts.map(chartSvg).join("")}</div>
+<h2 class="regions">IPCA por região</h2><p>Variação em %, da maior para a menor em 12 meses</p><div class="pair regions">${place(bulletin.regions.slice(0, half))}${place(bulletin.regions.slice(half))}</div></main>
+<main class="second products">${pair("Maiores altas no mês", "Maiores quedas no mês", "No mês (%)", monthly, r => r.change)}
+${pair("Maiores altas em 12 meses", "Maiores quedas em 12 meses", "Em 12 meses (%)", annual, r => r.change)}
+${pair("O que mais puxou para cima", "O que mais puxou para baixo", "Pontos no mês", points, r => r.points)}</main>
+<main class="second"><h2>Grupos do IPCA</h2><p>Variação e peso em %. A contribuição é ao IPCA do mês, em pontos percentuais.</p><table class="accounts groups">${head(["Grupo", "No mês", "No ano", "12 meses", "Peso", "Contribuição"])}${bulletin.groups.map(g => `<tbody>${row(cells(g), "top")}${g.parts.map(p => row(cells(p))).join("")}</tbody>`).join("")}<tbody>${row(cells({ ...bulletin.general, name: "IPCA" }), "top")}</tbody></table>
+<section class="notes">${inflationNotes.map(n => `<p>${escape(n)}</p>`).join("")}<p>As fontes revisam alguns índices, e as edições são refeitas a cada atualização.</p>
+<p>Fontes: IBGE/SIDRA 7060 e BCB/SGS ${bulletin.prices.map(p => p.code).concat(1635, 1636, 1639, 1641).sort((a, b) => a - b).join(", ")}. ${siteLink}</p></section></main>`);
 }
 
 async function generate() {
@@ -119,7 +146,10 @@ async function generate() {
     const page = await browser.newPage();
     // O boletim de contas públicas segue os meses publicados pelo Tesouro.
     const detail = config.extensions?.public_accounts, accounts = detail && JSON.parse(await readFile(path.join(root, "generated", detail.file), "utf8"));
+    // O de inflação segue os meses com o IPCA detalhado do IBGE.
+    const prices = data.inflation_files?.["7060"], detailed = prices && JSON.parse(await readFile(path.join(root, "generated", prices.file), "utf8"));
     const documents = [...months.map(edition => [bulletinFile(edition), () => bulletinHtml(buildBulletin(index, edition), { names, asOf, font })]),
+      ...(detailed ? inflationEditions(data.rows, detailed) : []).map(edition => [inflationFile(edition), () => inflationHtml(buildInflation(index, detailed, edition), { asOf: detailed.created_at.slice(0, 10), font })]),
       ...(accounts ? fiscalEditions(accounts) : []).map(edition => [fiscalFile(edition), () => fiscalHtml(buildFiscal(accounts, index, edition), { asOf: accounts.collected_at.slice(0, 10), font })])];
     for (const [file, html] of documents) {
       await page.setContent(html());
