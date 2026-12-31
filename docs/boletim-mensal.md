@@ -44,6 +44,25 @@ A aba **PIB e atividade** do Boletim mensal traz um PDF de quatro páginas:
 - As frases do resumo seguem regras fixas, como nos outros boletins.
 - O conteúdo está em `web/src/activity-bulletin.js`, e o PDF, em `web/src/activity-pdf.js`.
 
+## Boletim de juros e crédito
+
+A aba **Juros e crédito** do Boletim mensal traz um PDF de quatro páginas:
+
+1. Resumo em frases, juros, spread e inadimplência, saldo de crédito e novas operações.
+2. Seis gráficos de dez anos, dívida e renda das famílias e o mês a mês recente.
+3. Modalidades com recursos livres, com juros, saldo e inadimplência, e o crédito direcionado das famílias.
+4. Crédito por estado, por setor e nas dez atividades com maior saldo.
+
+- As edições seguem os 12 últimos meses do saldo total de crédito do Banco Central (SGS 20539), publicado perto do fim do mês seguinte.
+- Diferenças entre taxas estão em pontos percentuais. A comparação de um ano usa o mesmo mês do ano anterior ao da referência de cada dado.
+- Endividamento, renda comprometida e crédito por estado podem sair um mês depois. A edição mostra até quando vão.
+- A Selic é a meta do último dia do mês. O mês em curso fica de fora.
+- O saldo aparece com a variação nominal e com a descontada a inflação pelo IPCA. Nas modalidades e nos estados, a variação é só nominal, e o texto avisa.
+- Nas novas operações, a variação de um ano compara a soma de 12 meses com a dos 12 anteriores. A comparação com o mês anterior usa a série com ajuste sazonal do Banco Central.
+- A regra contábil dos atrasos mudou em janeiro de 2025. O gráfico marca a data, e o texto avisa quando a comparação de um ano passa por ela.
+- Cada página do PDF guarda ao menos 12 mm livres, mesmo com os textos mais longos. `web/tests/credit-pdf-room.spec.mjs` confere.
+- O conteúdo está em `web/src/credit-bulletin.js`, e o PDF, em `web/src/credit-pdf.js`.
+
 ## Boletim de trabalho e renda
 
 A aba **Trabalho e renda** do Boletim mensal traz um PDF de quatro páginas:

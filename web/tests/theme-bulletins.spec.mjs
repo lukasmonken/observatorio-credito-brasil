@@ -3,7 +3,8 @@ import { test, expect } from "@playwright/test";
 // Boletins por tema com a mesma tela: aba, chave da edição, arquivo, blocos de números, início do resumo e link do assunto.
 const themes = [["PIB e atividade", "bulletin-activity", "atividade", 6, "O PIB", "Abrir crescimento e atividade", "#activity"],
   ["Trabalho e renda", "bulletin-labor", "trabalho", 9, "A desocupação", "Abrir trabalho e renda", "#labor"],
-  ["Setor externo", "bulletin-external", "setor-externo", 8, "O dólar", "Abrir setor externo e câmbio", "#external"]];
+  ["Setor externo", "bulletin-external", "setor-externo", 8, "O dólar", "Abrir setor externo e câmbio", "#external"],
+  ["Juros e crédito", "bulletin-credit", "credito", 15, "Os juros", "Abrir juros e crédito", "#credit"]];
 for (const [tab, field, prefix, groups, fact, topic, target] of themes)
   test(`Boletim de ${tab} troca de edição, tem quatro páginas e cabe no celular`, async ({ page }) => {
     test.setTimeout(60000);
