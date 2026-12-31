@@ -7,6 +7,7 @@ export const editionCount = 12;
 const names = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 export const monthName = date => names[Number(date.slice(5, 7)) - 1] + " de " + date.slice(0, 4);
 export const bulletinFile = date => "boletim/boletim-" + date.slice(0, 7) + ".pdf";
+export const completeFile = date => "boletim/completo-" + date.slice(0, 7) + ".pdf";
 
 // `step` é a distância até o dado anterior comparável. O PIB é trimestral. Na PNAD, trimestres vizinhos se sobrepõem.
 const groups = [

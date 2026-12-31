@@ -13,6 +13,16 @@ A publicação do site gera os PDFs das 12 últimas edições (`npm run bulletin
 
 A coluna **Anterior** traz o mês anterior. No PIB, traz o trimestre anterior. Na PNAD, traz o trimestre móvel de três meses antes, porque trimestres vizinhos se sobrepõem.
 
+Se um texto mais longo fizer um PDF passar do número de páginas previsto, a impressão encolhe um pouco até caber.
+
+## Boletim completo
+
+O botão **Baixar boletim completo**, na mesma aba do resumo, traz um PDF por mês com capa, sumário e os boletins por tema em sequência. O sumário mostra a página, o mês e as duas primeiras frases de cada tema, com links.
+
+- As edições seguem o IPCA, como o resumo. Cada tema entra com a edição do mesmo mês. Se a fonte ainda não publicou o mês, entra a última anterior, com o mês ao lado, e o PDF se completa nas atualizações seguintes.
+- Se a base de um tema faltar, só ele fica de fora.
+- O conteúdo está em `web/src/complete-pdf.js`. Os capítulos são os mesmos documentos de cada tema.
+
 ## Boletim de inflação
 
 A aba **Inflação** do Boletim mensal traz um PDF de quatro páginas:

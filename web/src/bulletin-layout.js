@@ -63,7 +63,7 @@ export const head = labels => `<thead><tr>${labels.map(l => `<th scope="col">${l
 export const row = ([first, ...cells], style = "") => `<tr${style && ` class="${style}"`}><th scope="row">${escape(first)}</th>${cells.map(c => `<td>${escape(c)}</td>`).join("")}</tr>`;
 
 // Moldura dos boletins por tema, de quatro páginas.
-const themeStyles = `main h2 + p { margin: 0 0 2mm; color: #54627a; font-size: 8.5pt; } .facts { margin: 0 0 5mm; padding-left: 4.5mm; font-size: 10pt; } .facts li { margin: 0 0 1.2mm; } main > table { margin-bottom: 5mm; } main > h2:not(:first-child) { margin-top: 5mm; }
+export const themeStyles = `main h2 + p { margin: 0 0 2mm; color: #54627a; font-size: 8.5pt; } .facts { margin: 0 0 5mm; padding-left: 4.5mm; font-size: 10pt; } .facts li { margin: 0 0 1.2mm; } main > table { margin-bottom: 5mm; } main > h2:not(:first-child) { margin-top: 5mm; }
 td:nth-child(3) { font-weight: 400; } .numbers td:nth-child(4), .debt td:nth-child(3), .accounts td:nth-child(3) { font-weight: 650; } .numbers :is(th, td):first-child, .debt :is(th, td):first-child, .accounts :is(th, td):first-child { width: 46%; }
 .accounts :is(th, td) { padding: .92mm 0; } .accounts tbody th { padding-left: 4mm; } .accounts .top :is(th, td) { padding: 2mm 0 1mm; color: #1f4e96; font-weight: 650; border-bottom-color: #8291a8; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; margin-top: 6mm; } .pair :is(th, td) { font-size: 8.5pt; } .pair th:first-child { width: 58%; padding-right: 3mm; } .pair thead th { vertical-align: bottom; }

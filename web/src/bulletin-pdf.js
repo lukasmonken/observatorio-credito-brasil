@@ -5,10 +5,11 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { activityEditions, activityFile, buildActivity } from "./activity-bulletin.js";
 import { activityHtml } from "./activity-pdf.js";
-import { bulletinFile, bulletinNotes, buildBulletin, editions, indexRows } from "./bulletin-data.js";
+import { bulletinFile, bulletinNotes, buildBulletin, completeFile, editions, indexRows, monthName } from "./bulletin-data.js";
 import { chartSvg, escape, factList, head, row, site, siteLink, styles, themed } from "./bulletin-layout.js";
 import { buildExternal, externalEditions, externalFile } from "./external-bulletin.js";
 import { externalHtml } from "./external-pdf.js";
+import { completeHtml, frontPages, themeEdition, themePages } from "./complete-pdf.js";
 import { buildCredit, creditEditions, creditFile } from "./credit-bulletin.js";
 import { creditHtml } from "./credit-pdf.js";
 import { bn, buildFiscal, fiscalEditions, fiscalFile, fiscalNotes, mainName, percent, signed } from "./fiscal-bulletin.js";
@@ -65,6 +66,22 @@ ${pair("O que mais puxou para cima", "O que mais puxou para baixo", "Pontos no m
 <p>Fontes: IBGE/SIDRA 7060 e BCB/SGS ${bulletin.prices.map(p => p.code).concat(1635, 1636, 1639, 1641).sort((a, b) => a - b).join(", ")}. ${siteLink}</p></section></main>`);
 }
 
+// PDF longo divide as páginas em blocos. O maior número é o total.
+export const pageCount = pdf => Math.max(...[...Buffer.from(pdf).toString("latin1").matchAll(/\/Type \/Pages\s*\/Count (\d+)/g)].map(m => Number(m[1])));
+
+// Um texto mais longo poderia passar da última página. Nesse caso, a impressão encolhe um pouco até caber.
+export async function printPdf(page, html, pages) {
+  await page.setContent(html);
+  await page.evaluate(() => document.fonts.ready);
+  let pdf;
+  for (const scale of [1, 0.96, 0.92, 0.88]) {
+    pdf = await page.pdf({ scale, preferCSSPageSize: true, printBackground: true, tagged: true, displayHeaderFooter: true, headerTemplate: "<span></span>",
+      footerTemplate: '<div style="width:100%;padding:0 15mm;font:7.5pt Arial;color:#54627a;text-align:right">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>' });
+    if (!(pageCount(pdf) > pages)) break;
+  }
+  return pdf;
+}
+
 async function generate() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const config = JSON.parse(await readFile(path.join(root, "generated/site.json"), "utf8"));
@@ -81,20 +98,21 @@ async function generate() {
     const load = id => config.extensions?.[id] && readFile(path.join(root, "generated", config.extensions[id].file), "utf8").then(JSON.parse);
     const [accounts, retail, states, jobs, informality, wages, minimum, comex, rates, detail, places, sectors] = await Promise.all(["public_accounts", "state_retail", "state_gdp", "jobs", "informality", "state_income", "minimum_wage", "comex", "exchange_rates", "credit_detail", "credit_states", "sector_credit"].map(load));
     const prices = data.inflation_files?.["7060"], detailed = prices && JSON.parse(await readFile(path.join(root, "generated", prices.file), "utf8"));
-    const documents = [...months.map(edition => [bulletinFile(edition), () => bulletinHtml(buildBulletin(index, edition), { names, asOf, font })]),
-      ...(detailed ? inflationEditions(data.rows, detailed) : []).map(edition => [inflationFile(edition), () => inflationHtml(buildInflation(index, detailed, edition), { asOf: detailed.created_at.slice(0, 10), font })]),
-      ...(retail && states ? activityEditions(data.rows) : []).map(edition => [activityFile(edition), () => activityHtml(buildActivity(index, { retail, states }, edition), { asOf, font })]),
-      ...(jobs && informality && wages && minimum ? laborEditions(data.rows) : []).map(edition => [laborFile(edition), () => laborHtml(buildLabor(index, { jobs, informality, wages, minimum, regional: data.regional_labor || [] }, edition), { asOf, font })]),
-      ...(comex && rates ? externalEditions(data.rows) : []).map(edition => [externalFile(edition), () => externalHtml(buildExternal(index, { comex, rates }, edition), { asOf, font })]),
-      ...(detail && places && sectors ? creditEditions(data.rows) : []).map(edition => [creditFile(edition), () => creditHtml(buildCredit(index, { detail, states: places, sectors }, edition), { asOf, font })]),
-      ...(accounts ? fiscalEditions(accounts) : []).map(edition => [fiscalFile(edition), () => fiscalHtml(buildFiscal(accounts, index, edition), { asOf: accounts.collected_at.slice(0, 10), font })])];
-    for (const [file, html] of documents) {
-      await page.setContent(html());
-      await page.evaluate(() => document.fonts.ready);
-      const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, displayHeaderFooter: true, headerTemplate: "<span></span>",
-        footerTemplate: '<div style="width:100%;padding:0 15mm;font:7.5pt Arial;color:#54627a;text-align:right">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>' });
-      await writeFile(path.join(root, "dist", file), pdf);
-      count++;
+    // Na ordem das abas. O mesmo conteúdo serve para o PDF do tema e para o capítulo do boletim completo.
+    const themes = [
+      detailed && ["Inflação", inflationEditions(data.rows, detailed), inflationFile, inflationHtml, m => buildInflation(index, detailed, m), detailed.created_at.slice(0, 10)],
+      retail && states && ["PIB e atividade", activityEditions(data.rows), activityFile, activityHtml, m => buildActivity(index, { retail, states }, m)],
+      detail && places && sectors && ["Juros e crédito", creditEditions(data.rows), creditFile, creditHtml, m => buildCredit(index, { detail, states: places, sectors }, m)],
+      jobs && informality && wages && minimum && ["Trabalho e renda", laborEditions(data.rows), laborFile, laborHtml, m => buildLabor(index, { jobs, informality, wages, minimum, regional: data.regional_labor || [] }, m)],
+      comex && rates && ["Setor externo", externalEditions(data.rows), externalFile, externalHtml, m => buildExternal(index, { comex, rates }, m)],
+      accounts && ["Contas públicas", fiscalEditions(accounts), fiscalFile, fiscalHtml, m => buildFiscal(accounts, index, m), accounts.collected_at.slice(0, 10)],
+    ].filter(Boolean).map(([name, list, file, html, build, collected = asOf]) => ({ name, list, file, content: m => { const bulletin = build(m); return { name, edition: m, facts: bulletin.facts, html: html(bulletin, { asOf: collected, font }) }; } }));
+    const print = async (file, html, pages) => { await writeFile(path.join(root, "dist", file), await printPdf(page, html, pages)); count++; };
+    for (const month of months) await print(bulletinFile(month), bulletinHtml(buildBulletin(index, month), { names, asOf, font }), 2);
+    for (const theme of themes) for (const month of theme.list) await print(theme.file(month), theme.content(month).html, themePages);
+    for (const month of months) {
+      const chapters = themes.filter(t => t.list.length).map(t => t.content(themeEdition(t.list, month)));
+      if (chapters.length) await print(completeFile(month), completeHtml(chapters, { title: monthName(month), asOf, font }), frontPages + themePages * chapters.length);
     }
   } finally { await browser.close(); }
   console.log(`Boletins gerados: ${count}, de ${months.at(-1).slice(0, 7)} a ${months[0].slice(0, 7)}`);
