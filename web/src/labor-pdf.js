@@ -1,0 +1,23 @@
+// PDF do boletim de trabalho e renda.
+import { chartSvg, escape, factList, head, row, siteLink, themed } from "./bulletin-layout.js";
+import { formats, inpc, jobsSaldo, laborCodes, laborNotes, millions, one, plus, quarterName, wageNote, whole } from "./labor-bulletin.js";
+import { finite } from "./model.js";
+
+export function laborHtml(bulletin, { asOf, font }) {
+  const { survey, quarters, formal, states, wage } = bulletin, { rate, money } = formats;
+  const body = rows => `<tbody>${rows.map(r => row(r)).join("")}</tbody>`, sector = r => [r.name, jobsSaldo(r.month), jobsSaldo(r.year), jobsSaldo(r.twelve), jobsSaldo(r.before), whole(r.stock)];
+  const place = r => [r.name, one(r.jobless), one(r.jobless_before), one(r.informal), one(r.informal_before), whole(r.income), plus(r.income_change)];
+  return themed({ name: "Trabalho e renda", title: bulletin.title, source: "Dados do IBGE, do Ministério do Trabalho e do Banco Central", asOf, font }, `<main>${factList(bulletin.facts)}
+<h2>Trabalho e renda no país</h2><p>Trimestre móvel ${bulletin.period}. O rendimento é o do trabalho principal, em reais de ${bulletin.prices}.</p><table class="latest months">${head(["Indicador", "Último", "Três meses antes", "Um ano antes", "Em um ano"])}${body(survey.map(r => [r.name, r.value, r.previous, r.year, r.change]))}</table>
+<h2>Emprego com carteira</h2><p>Vagas em ${formal.month}, pelo Novo Caged</p><table class="latest months">${head(["Medida", "Último", "Um ano antes"])}${body(formal.lines.map(r => [r.name, r.show(r.now), r.show(r.before)]))}</table>
+<h2>Trimestres móveis sem meses repetidos</h2><table class="latest months">${head(["Trimestre móvel", "Desocupação", "Informalidade", "Pessoas ocupadas (milhões)", "Rendimento médio real"])}${body(quarters.map(r => [r.name, rate.show(r.jobless), rate.show(r.informal), millions(r.employed), money.show(r.income)]))}</table></main>
+<main class="second"><h2>Últimos dez anos</h2><p>Os números do Novo Caged começam em 2020. O saldo em 12 meses, em 2021. O rendimento está em reais de ${bulletin.prices}.</p><div class="charts">${bulletin.charts.map(chartSvg).join("")}</div>
+<h2 class="regions">Emprego com carteira mês a mês</h2><p>Saldo de vagas: abertas menos fechadas</p><table class="latest months">${head(["Mês", "No mês", "Mesmo mês, um ano antes", "12 meses", "Total de empregos"])}${body(formal.months.map(r => [r.name, jobsSaldo(r.month), jobsSaldo(r.before), jobsSaldo(r.twelve), whole(r.stock)]))}</table></main>
+<main class="second"><h2>Emprego com carteira por setor</h2><p>Saldo de vagas até ${formal.month}, do maior para o menor em 12 meses</p><table class="accounts twelve sectors">${head(["Setor", "No mês", "No ano", "12 meses", "12 meses, um ano antes", "Total de empregos"])}
+<tbody>${row(sector(formal.all), "top")}${formal.sectors.map(r => row(sector(r))).join("")}</tbody><tbody>${row(["Atividades dos serviços", "", "", "", "", ""], "top")}${formal.activities.map(r => row(sector(r))).join("")}</tbody></table>
+<section class="notes">${laborNotes(bulletin).map(n => `<p>${escape(n)}</p>`).join("")}</section></main>
+<main class="second">${states ? `<h2>Estados no ${escape(quarterName(states.quarter))}</h2><p>Da maior para a menor desocupação. Renda de todos os trabalhos, em reais do ${escape(quarterName(states.prices))}. A variação já desconta a inflação. O quadro da página 1 usa só o trabalho principal.${finite(states.brazil.jobless_before) ? "" : " A base traz oito trimestres de desocupação por estado e não tem mais a de um ano antes."}</p><table class="latest places">${head(["Estado", "Desocupação (%)", "Um ano antes", "Informalidade (%)", "Um ano antes", "Renda (R$)", "Em um ano (%)"])}${body([states.brazil, ...states.states].map(place))}</table>` : ""}
+<div class="pair wages"><section><h2>Reajustes do salário mínimo</h2><table>${head(["Mês", "Valor (R$)", "Aumento (%)", "Inflação (%)", "Ganho real (%)"])}${body(wage.raises.map(r => [r.date.slice(5, 7) + "/" + r.date.slice(0, 4), whole(r.wage), plus(r.raise), one(r.inflation), plus(r.real)]))}</table></section>
+<section><h2>Poder de compra do salário mínimo</h2><table>${head(["Desde", "Valor da época (R$)", "Corrigido (R$)", "Ganho real (%)"])}${body(wage.power.map(r => [r.name, whole(r.wage), whole(r.real), plus(r.gain)]))}</table></section></div>
+<section class="notes"><p>${escape(wageNote(bulletin))}</p><p>Fontes: IBGE, PNAD Contínua, tabelas 4099, 6441, 6472, 6807, 8513 e 8529; Ministério do Trabalho, Novo Caged; e BCB/SGS ${[inpc, 1619, ...laborCodes, "28763 a 28767"].join(", ")} e 28770 a 28783. ${siteLink}</p></section></main>`);
+}

@@ -47,7 +47,7 @@ export const pageKeys = {
   quality: ["quality-view"],
   calendar: ["calendar-topic", "calendar-window"],
   calculators: ["calculators-view", ...Object.values(toolKeys).flat()],
-  bulletin: ["bulletin-view", "bulletin-month", "bulletin-inflation", "bulletin-activity", "bulletin-fiscal"],
+  bulletin: ["bulletin-view", "bulletin-month", "bulletin-inflation", "bulletin-activity", "bulletin-labor", "bulletin-fiscal"],
 };
 const arrays = new Set(["composition-PF", "composition-PJ", "inflation-codes", "inflation-groups", "credit-Total", "credit-PF", "credit-PJ", "comparison-codes", "revision-codes", "revision-types"]);
 function valid(key, value) {

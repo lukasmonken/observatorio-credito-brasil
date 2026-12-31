@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 // Boletins por tema com a mesma tela: aba, chave da edição, arquivo, blocos de números, início do resumo e link do assunto.
-const themes = [["PIB e atividade", "bulletin-activity", "atividade", 6, "O PIB", "Abrir crescimento e atividade", "#activity"]];
+const themes = [["PIB e atividade", "bulletin-activity", "atividade", 6, "O PIB", "Abrir crescimento e atividade", "#activity"],
+  ["Trabalho e renda", "bulletin-labor", "trabalho", 9, "A desocupação", "Abrir trabalho e renda", "#labor"]];
 for (const [tab, field, prefix, groups, fact, topic, target] of themes)
   test(`Boletim de ${tab} troca de edição, tem quatro páginas e cabe no celular`, async ({ page }) => {
     test.setTimeout(60000);
