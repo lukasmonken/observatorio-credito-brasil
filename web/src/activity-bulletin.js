@@ -18,7 +18,7 @@ export const quarterName = date => Math.ceil(Number(date.slice(5, 7)) / 3) + "º
 const back = (date, n) => monthDate(monthNumber(date) - n);
 // Uma casa decimal, como o IBGE divulga.
 export const one = v => signed(v, 1);
-export const activityPercent = v => finite(v) ? one(v) + "%" : "—";
+const activityPercent = v => finite(v) ? one(v) + "%" : "—";
 
 // O IBC-Br define a edição: sai depois da indústria, do comércio e dos serviços do mesmo mês.
 export function activityEditions(rows) {
@@ -39,9 +39,10 @@ export function buildActivity(index, { retail, states }, edition) {
     const series = index.get(code), full = 12 / step, passed = Math.ceil(Number(date.slice(5, 7)) / step), at = (d, count) => accumulatedGrowth(series, d, count, step);
     return { code, date, annual: at(date, 1), year: at(date, passed), twelve: at(date, full), before: at(back(date, 12), full), previous: at(back(date, step), 1) };
   };
-  const quarter = latest(gdp, 2), change = (code, metric, date) => index.get(code)?.get(date)?.[metric] ?? null;
+  // Sem o PIB na base, vale o último trimestre encerrado, e os números ficam vazios.
+  const quarter = latest(gdp, 2) || latest(adjustedGdp, 2) || back(edition, Number(edition.slice(5, 7)) % 3 + 2), change = (code, metric, date) => index.get(code)?.get(date)?.[metric] ?? null;
   const quarters = Array.from({ length: 9 }, (_, i) => back(quarter, 3 * i)).map(date => ({ ...line(gdp, date, 3), name: quarterName(date), change: change(adjustedGdp, "qoq_pct", date) }));
-  const indicators = activities.map(([code, name]) => { const date = latest(code, 0); return { ...line(code, date, 1), label: name, name: name + (date < edition ? " (até " + month(date) + ")" : "") }; });
+  const indicators = activities.map(([code, name]) => { const date = latest(code, 0) || edition; return { ...line(code, date, 1), label: name, name: name + (date < edition ? " (até " + month(date) + ")" : "") }; });
   const months = Array.from({ length: 13 }, (_, i) => back(edition, i)).map(date => ({ date, name: month(date), change: change(adjustedMonthly, "mom_pct", date),
     ...Object.fromEntries(activities.map(([code]) => ["s" + code, accumulatedGrowth(index.get(code), date, 1, 1)])) }));
   const five = Array.from({ length: 5 }, (_, i) => back(quarter, 12 - 3 * i));
@@ -75,6 +76,8 @@ export function buildActivity(index, { retail, states }, edition) {
 export const activityNotes = [
   "Os números medem o volume produzido ou vendido, sem o efeito dos preços.",
   "“Em um ano” compara com o mesmo mês ou trimestre do ano anterior. “12 meses” e “4 trimestres” comparam a média do período com a do período anterior de mesmo tamanho.",
+  "A indústria e os serviços do mês vêm de pesquisas próprias e não são os mesmos do PIB. A pesquisa da indústria cobre extração e transformação, e no PIB entram também construção, energia e água. A de serviços deixa de fora comércio, bancos, saúde e governo, que no PIB contam como serviços.",
+  "Comércio é o varejo, sem veículos, material de construção e atacado de alimentos.",
   "As comparações com o trimestre ou o mês anterior usam séries com ajuste sazonal, que descontam o que se repete todo ano, como o Natal.",
   "O IBC-Br é um indicador mensal do Banco Central e não substitui o PIB, que é trimestral e do IBGE. Investimentos são a formação bruta de capital fixo: máquinas, construção e outros bens de produção.",
   "O PIB sai cerca de dois meses depois do fim do trimestre, e o dos estados, cerca de dois anos depois do fim do ano. O boletim mostra o último disponível para o período da edição.",
@@ -104,5 +107,5 @@ export function renderActivityBulletin({ main, data, el, select, state, metric, 
       section("Componentes do PIB, " + bulletin.quarter + " (%)", parts, [["name", "Componente"], ["annual", "Em um ano", one], ["year", "No ano", one], ["twelve", "4 trimestres", one], ["before", "1 ano antes", one]]),
       section("Vendas do comércio nos estados, " + month(shops.date) + " (%)", [shops.brazil, ...shops.states], [["name", "Estado"], ["before", "Em um ano", one], ["year", "No ano", one], ["twelve", "12 meses", one]]),
       section("PIB dos estados em " + produced.year, produced.states, [["name", "Estado"], ["gdp", "R$ bilhões", v => number(v / 1000, 1)], ["share", "Parte (%)", v => number(v, 1)]])),
-    details("Como ler estes números", activityNotes.map(text => note(text))));
+    details("Como ler estes números", [...activityNotes, "“1 ano antes” é a variação em 12 meses, ou em 4 trimestres, medida um ano antes."].map(text => note(text))));
 }

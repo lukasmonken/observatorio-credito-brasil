@@ -6,11 +6,11 @@ const month = date => date.slice(5, 7) + "/" + date.slice(0, 4);
 const bodyOf = html => html.slice(html.indexOf("<body>") + 6, html.lastIndexOf("</body>"));
 
 // Cada tema entra com a edição do mês. Se a fonte ainda não publicou o mês, entra a última anterior.
-export const themeEdition = (editions, edition) => editions.length ? (editions[0] < edition ? editions[0] : edition) : null;
+export const themeEdition = (editions, edition) => editions.length ? editions.find(m => m <= edition) ?? edition : null;
 
-// `chapters`: nome do tema, mês da edição, primeiras frases do resumo e o documento de quatro páginas.
-export function completeHtml(chapters, { title, asOf, font }) {
-  const older = chapters.some(c => c.edition < chapters.reduce((a, b) => a.edition > b.edition ? a : b).edition);
+// `edition` é o mês da capa. `chapters`: nome do tema, mês da edição, primeiras frases do resumo e o documento de quatro páginas.
+export function completeHtml(chapters, { edition, title, asOf, font }) {
+  const older = chapters.filter(c => c.edition < edition).length;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Boletim completo · ${escape(title)} · Observatório Econômico do Brasil</title><style>
 ${styles(font)}
 ${themeStyles}
@@ -20,6 +20,6 @@ ${themeStyles}
 .contents section p { grid-column: 1; margin: 0; font-size: 9.5pt; } .contents .notes { padding-top: 3mm; border-top: .5px solid #8291a8; }
 </style></head><body><div class="cover"><p><strong>Observatório Econômico</strong> do Brasil</p><h1>Boletim completo</h1><p>${escape(title[0].toUpperCase() + title.slice(1))}</p><ul>${chapters.map(c => `<li>${escape(c.name)}</li>`).join("")}</ul></div>
 <main class="contents"><h1>Sumário</h1>${chapters.map((c, i) => `<section><h2><a href="#tema-${i + 1}">${escape(c.name)}</a><small>${month(c.edition)}</small></h2><b><a href="#tema-${i + 1}">${frontPages + 1 + i * themePages}</a></b>${c.facts.slice(0, 2).map(f => `<p>${escape(f)}</p>`).join("")}</section>`).join("")}
-<div class="notes"><p>Ao lado de cada tema está o mês da edição.${older ? " Alguns temas vão até um mês anterior, porque a fonte publica depois." : ""} As fontes e as notas de cada tema estão no fim dele.</p><p>Coleta: ${asOf.split("-").reverse().join("/")}. ${siteLink}</p></div></main>
+<div class="notes"><p>Ao lado de cada tema está o mês da edição.${older ? ` ${older < chapters.length ? "Alguns" : "Os"} temas vão até um mês anterior ao da capa, porque a fonte publica depois.` : ""} As fontes e as notas de cada tema estão no fim dele.</p><p>Coleta: ${asOf.split("-").reverse().join("/")}. ${siteLink}</p></div></main>
 ${chapters.map((c, i) => `<div class="chapter" id="tema-${i + 1}">${bodyOf(c.html)}</div>`).join("\n")}</body></html>`;
 }

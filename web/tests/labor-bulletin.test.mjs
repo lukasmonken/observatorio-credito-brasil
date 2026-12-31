@@ -39,7 +39,11 @@ test("Cada edição repete a base e compara trimestres sem meses repetidos", () 
     assert.equal(b.states.states.length, 27);
     assert.ok(back(b.states.quarter.slice(0, 4) + "-" + String(3 * b.states.quarter.slice(-1)).padStart(2, "0") + "-01", 0) <= month);
     assert.equal(b.wage.raises.length, 5);
-    assert.equal(b.wage.raises[0].wage, b.wage.now);
+    // O salário vigente é o do último reajuste. Se essa base ou o INPC atrasar, o ganho fica vazio.
+    const paidNow = base.minimum.dates.includes(month);
+    assert.equal(b.wage.now, paidNow ? b.wage.raises[0].wage : null);
+    assert.ok(b.wage.power.every(r => r.gain === null || paidNow && Number.isFinite(r.gain)));
+    if (paidNow && index.get(188).get(back(month, 1))) assert.ok(b.wage.power.every(r => Number.isFinite(r.gain)));
     assert.equal(b.charts.length, 6);
     assert.ok(b.charts.every(c => Number.isFinite(c.points[0].value) && c.points.length <= 121));
     for (const { title, points } of b.charts) {

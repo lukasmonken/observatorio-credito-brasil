@@ -7,8 +7,8 @@ test("Boletim de inflação troca de edição, tem quatro páginas e cabe no cel
   await page.locator("main").getByRole("link", { name: "Inflação", exact: true }).click();
   const link = page.getByRole("link", { name: "Baixar boletim · PDF" });
   await expect(page.locator(".bulletin-facts li").first()).toContainText("O IPCA");
+  await expect(page.locator("#bulletin-inflation option")).toHaveCount(12);
   const months = await page.locator("#bulletin-inflation option").evaluateAll(list => list.map(o => o.value));
-  expect(months).toHaveLength(12);
   for (const month of months) {
     const response = await page.request.get("boletim/inflacao-" + month.slice(0, 7) + ".pdf");
     expect(response.status(), month).toBe(200);

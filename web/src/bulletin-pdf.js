@@ -37,7 +37,7 @@ export function fiscalHtml(bulletin, { asOf, font }) {
     `${b.rows.map(r => row([r.name, bn(r.month), bn(r.twelve), number(r.share, 1), percent(r.change)])).join("")}</tbody>`).join("")}</table>`;
   const changed = (title, list) => `<section><h2>${title}</h2><table>${head(["Conta", "12 meses", "Diferença"])}<tbody>${list.map(r => row([r.name, bn(r.twelve), signed(r.difference / 1000, 2)])).join("")}</tbody></table></section>`;
   return themed({ name: "Contas públicas", title: bulletin.title, source: "Dados do Tesouro Nacional e do Banco Central", asOf, font }, `<main>${factList(bulletin.facts)}
-<h2>Receitas, despesas e resultado do governo federal</h2><p>R$ bilhões, em reais de ${bulletin.prices}</p><table class="numbers">${head(["Conta", "No mês", "No ano", "12 meses", "Um ano antes"])}<tbody>${bulletin.main.map(r => row([mainName(r), bn(r.month), bn(r.year), bn(r.twelve), bn(r.before)])).join("")}</tbody></table>
+<h2>Receitas, despesas e resultado do governo federal</h2><p>R$ bilhões, em reais de ${bulletin.prices}</p><table class="numbers">${head(["Conta", "No mês", "No ano", "12 meses", "12 meses, um ano antes"])}<tbody>${bulletin.main.map(r => row([mainName(r), bn(r.month), bn(r.year), bn(r.twelve), bn(r.before)])).join("")}</tbody></table>
 <h2>Dívida e déficit do setor público</h2><p>% do PIB</p><table class="debt">${head(["Indicador", "Referência", "Último", "Mês anterior", "Um ano antes"])}<tbody>${bulletin.debt.map(r => row([r.name, r.reference, r.value, r.previous, r.year])).join("")}</tbody></table></main>
 <main class="second"><h2>Últimos dez anos</h2><p>Valores em reais de ${bulletin.prices}</p><div class="charts">${bulletin.charts.map(chartSvg).join("")}</div>
 <div class="pair">${changed("Receitas que mais mudaram em um ano", bulletin.movers.revenue)}${changed("Despesas que mais mudaram em um ano", bulletin.movers.expense)}</div><p class="notes">R$ bilhões, em reais de ${bulletin.prices}. Compara os últimos 12 meses com os 12 anteriores.</p></main>
@@ -54,7 +54,7 @@ export function inflationHtml(bulletin, { asOf, font }) {
   const half = Math.ceil(bulletin.regions.length / 2), place = rows => `<table>${head(["Região", "No mês", "No ano", "12 meses"])}<tbody>${rows.map(r => row([r.name, two(r.month), two(r.year), two(r.twelve)])).join("")}</tbody></table>`;
   const cells = r => [r.name, two(r.month), two(r.year), two(r.twelve), number(r.weight, 1), signed(r.points, 2)];
   return themed({ name: "Inflação", title: bulletin.title, source: "Dados do IBGE, da FGV e do Banco Central", asOf, font }, `<main>${factList(bulletin.facts)}
-<h2>Índices de preços</h2><p>Variação em %</p><table class="numbers">${head(["Índice", "No mês", "No ano", "12 meses", "Um ano antes"])}<tbody>${bulletin.prices.map(r => row([r.name, two(r.month), two(r.year), two(r.twelve), two(r.before)])).join("")}</tbody></table>
+<h2>Índices de preços</h2><p>Variação em %</p><table class="numbers">${head(["Índice", "No mês", "No ano", "12 meses", "12 meses, um ano antes"])}<tbody>${bulletin.prices.map(r => row([r.name, two(r.month), two(r.year), two(r.twelve), two(r.before)])).join("")}</tbody></table>
 <h2>Mês a mês</h2><p>Variação em %</p><table class="numbers months">${head(["Mês", "IPCA no mês", "IPCA em 12 meses", "INPC no mês", "IGP-M no mês"])}<tbody>${bulletin.months.map(r => row([r.name, two(r.ipca), two(r.twelve), two(r.inpc), two(r.igpm)])).join("")}</tbody></table></main>
 <main class="second"><h2>Últimos dez anos</h2><p>No gráfico do IPCA, a faixa mostra o intervalo da meta contínua, de 1,5% a 4,5%, desde 2025.</p><div class="charts">${bulletin.charts.map(chartSvg).join("")}</div>
 <h2 class="regions">IPCA por região</h2><p>Variação em %, da maior para a menor em 12 meses</p><div class="pair regions">${place(bulletin.regions.slice(0, half))}${place(bulletin.regions.slice(half))}</div></main>
@@ -69,17 +69,18 @@ ${pair("O que mais puxou para cima", "O que mais puxou para baixo", "Pontos no m
 // PDF longo divide as páginas em blocos. O maior número é o total.
 export const pageCount = pdf => Math.max(...[...Buffer.from(pdf).toString("latin1").matchAll(/\/Type \/Pages\s*\/Count (\d+)/g)].map(m => Number(m[1])));
 
-// Um texto mais longo poderia passar da última página. Nesse caso, a impressão encolhe um pouco até caber.
-export async function printPdf(page, html, pages) {
+// Um texto mais longo poderia passar da última página. Nesse caso, a impressão encolhe um pouco até caber. Se nem assim couber, a publicação para.
+export async function printPdf(page, html, pages, file = "PDF") {
   await page.setContent(html);
   await page.evaluate(() => document.fonts.ready);
-  let pdf;
-  for (const scale of [1, 0.96, 0.92, 0.88]) {
-    pdf = await page.pdf({ scale, preferCSSPageSize: true, printBackground: true, tagged: true, displayHeaderFooter: true, headerTemplate: "<span></span>",
+  let count;
+  for (const scale of [1, 0.96, 0.92, 0.88, 0.84]) {
+    const pdf = await page.pdf({ scale, preferCSSPageSize: true, printBackground: true, tagged: true, displayHeaderFooter: true, headerTemplate: "<span></span>",
       footerTemplate: '<div style="width:100%;padding:0 15mm;font:7.5pt Arial;color:#54627a;text-align:right">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>' });
-    if (!(pageCount(pdf) > pages)) break;
+    count = pageCount(pdf);
+    if (count <= pages) return pdf;
   }
-  return pdf;
+  throw new Error(`${file} ficou com ${count} páginas, e o limite é ${pages}`);
 }
 
 async function generate() {
@@ -107,12 +108,12 @@ async function generate() {
       comex && rates && ["Setor externo", externalEditions(data.rows), externalFile, externalHtml, m => buildExternal(index, { comex, rates }, m)],
       accounts && ["Contas públicas", fiscalEditions(accounts), fiscalFile, fiscalHtml, m => buildFiscal(accounts, index, m), accounts.collected_at.slice(0, 10)],
     ].filter(Boolean).map(([name, list, file, html, build, collected = asOf]) => ({ name, list, file, content: m => { const bulletin = build(m); return { name, edition: m, facts: bulletin.facts, html: html(bulletin, { asOf: collected, font }) }; } }));
-    const print = async (file, html, pages) => { await writeFile(path.join(root, "dist", file), await printPdf(page, html, pages)); count++; };
+    const print = async (file, html, pages) => { await writeFile(path.join(root, "dist", file), await printPdf(page, html, pages, file)); count++; };
     for (const month of months) await print(bulletinFile(month), bulletinHtml(buildBulletin(index, month), { names, asOf, font }), 2);
     for (const theme of themes) for (const month of theme.list) await print(theme.file(month), theme.content(month).html, themePages);
     for (const month of months) {
       const chapters = themes.filter(t => t.list.length).map(t => t.content(themeEdition(t.list, month)));
-      if (chapters.length) await print(completeFile(month), completeHtml(chapters, { title: monthName(month), asOf, font }), frontPages + themePages * chapters.length);
+      if (chapters.length) await print(completeFile(month), completeHtml(chapters, { edition: month, title: monthName(month), asOf, font }), frontPages + themePages * chapters.length);
     }
   } finally { await browser.close(); }
   console.log(`Boletins gerados: ${count}, de ${months.at(-1).slice(0, 7)} a ${months[0].slice(0, 7)}`);

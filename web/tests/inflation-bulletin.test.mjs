@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { indexRows } from "../src/bulletin-data.js";
 import { inflationHtml } from "../src/bulletin-pdf.js";
+import { themeEdition } from "../src/complete-pdf.js";
 import { buildInflation, inflationEditions } from "../src/inflation-bulletin.js";
+import { monthDate, monthNumber } from "../src/model.js";
 import { readShare } from "../src/share.js";
 
 const read = name => JSON.parse(readFileSync(new URL("../generated/" + name, import.meta.url)));
@@ -15,8 +17,10 @@ test("Cada edição fecha com o IPCA do mês e não tem texto quebrado", () => {
   assert.equal(months.length, 12);
   for (const month of months) {
     const bulletin = buildInflation(index, dataset, month), [ipca] = bulletin.prices;
-    // O resumo vem do Banco Central, e o detalhe, do IBGE: os dois mostram o mesmo número.
-    for (const key of ["month", "year", "twelve"]) assert.equal(ipca[key].toFixed(2), bulletin.general[key].toFixed(2), month + " " + key);
+    // O resumo vem do Banco Central, e o detalhe, do IBGE. São coletas separadas, então cada um é conferido na própria base.
+    const bank = index.get(433).get(month), ibge = dataset.rows.find(r => r[0] === month && r[1] === "1" && dataset.categories[r[2]].level === 0);
+    assert.deepEqual([ipca.month, ipca.year, ipca.twelve], [bank.original, bank.inflation_ytd, bank.inflation12]);
+    assert.deepEqual(["month", "year", "twelve", "weight"].map(key => bulletin.general[key]), ibge.slice(3, 7));
     assert.equal(bulletin.groups.length, 9);
     near(sum(bulletin.groups.map(g => g.weight)), 100, 0.01);
     near(sum(bulletin.groups.map(g => g.points)), bulletin.general.month, 0.02);
@@ -55,8 +59,15 @@ test("Frases acompanham o sinal e a posição em relação à meta", () => {
   assert.match(facts(0, 4.5, {})[1], /dentro do intervalo da meta/);
 });
 
-test("Mês sem o detalhe do IBGE espera, e o link guarda a edição", () => {
-  assert.ok(!inflationEditions(site.rows, { ...dataset, rows: dataset.rows.filter(r => r[0] !== months[0]) }).includes(months[0]));
+test("Com o detalhe ou o Banco Central atrasado, seguem 12 edições, e o link guarda a escolhida", () => {
+  const before = monthDate(monthNumber(months.at(-1)) - 1), expected = [...months.slice(1), before];
+  const late = { ...dataset, rows: dataset.rows.filter(r => r[0] !== months[0]) };
+  assert.deepEqual(inflationEditions(site.rows, late), expected);
+  assert.deepEqual(inflationEditions(site.rows.filter(r => !(r.code === 433 && r.date === months[0])), dataset), expected);
+  assert.deepEqual(inflationEditions([], dataset), []);
+  // O boletim completo do mês novo leva a última edição com detalhe.
+  assert.equal(themeEdition(inflationEditions(site.rows, late), months[0]), months[1]);
+  for (const month of expected) assert.ok(!/undefined|NaN|null|Infinity/.test(inflationHtml(buildInflation(index, late, month), { asOf: "2026-12-31", font: "" })), month);
   const { state } = readShare("#bulletin?v=1&bulletin-view=inflacao&bulletin-inflation=" + months[2]);
   assert.deepEqual([state["bulletin-view"], state["bulletin-inflation"]], ["inflacao", months[2]]);
 });
