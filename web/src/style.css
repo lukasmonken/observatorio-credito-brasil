@@ -623,4 +623,7 @@ dialog.account::backdrop { background: #0b1f3f99; }
   .bulletin-months :is(th, td):first-child { width: 22%; }
   .bulletin-even thead th { font-size: 11px; }
   .bulletin-group td:not(:first-child) { white-space: nowrap; }
+  .bulletin-credit table { width: 100%; }
+  .bulletin-credit :is(th, td) { padding-inline: 2px; }
+  .bulletin-credit.bulletin-months :is(th, td):first-child { width: 18%; }
 }
