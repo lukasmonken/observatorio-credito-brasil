@@ -46,7 +46,7 @@ O menu tem cinco itens: **Visão geral**, **Economia** (inflação, atividade, t
 - **[Imagem para redes sociais](docs/imagem-redes.md)**, no fim das páginas, gera um cartão com os números da tela, os filtros e a fonte.
 - **[Incorporar gráfico](docs/incorporar-grafico.md)**, ao lado dos gráficos, gera o código para mostrá-lo em outro site, com atualização automática.
 - **Análises → [Calculadoras](docs/calculadoras.md)** reúne as 17 simulações do site, todas na mesma página.
-- **Análises → [Boletim mensal](docs/boletim-mensal.md)** traz PDFs mensais gerados na publicação do site: o resumo da economia e um por tema, como inflação, PIB e atividade e contas públicas.
+- **Análises → [Boletim mensal](docs/boletim-mensal.md)** traz PDFs mensais gerados na publicação do site: o resumo da economia e um por tema, como inflação, PIB e atividade, setor externo e contas públicas.
 - **Inflação → [Regiões e subitens](docs/inflacao.md)** cobre 36 referências iniciais do IPCA, INPC e IPCA-15.
 - **[Entrar](docs/contas.md)** permite salvar filtros, favoritos, tema e preferências de CSV em uma conta opcional.
 

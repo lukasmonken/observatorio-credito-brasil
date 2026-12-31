@@ -62,6 +62,23 @@ A aba **Trabalho e renda** do Boletim mensal traz um PDF de quatro páginas:
 - As frases do resumo seguem regras fixas, como nos outros boletins.
 - O conteúdo está em `web/src/labor-bulletin.js`, e o PDF, em `web/src/labor-pdf.js`.
 
+## Boletim de setor externo
+
+A aba **Setor externo** do Boletim mensal traz um PDF de quatro páginas:
+
+1. Resumo em frases, comércio de bens, transações correntes, dólar, reservas e outras seis moedas em reais.
+2. Seis gráficos de dez anos e o mês a mês do último ano.
+3. Parceiros comerciais, em 12 meses e no mês.
+4. Produtos mais exportados e mais importados.
+
+- As edições seguem os 12 últimos meses do saldo comercial do Banco Central, que sai perto do fim do mês seguinte.
+- Totais e gráficos do comércio usam o balanço de pagamentos do Banco Central. Parceiros e produtos usam os registros aduaneiros do MDIC. Os totais das duas fontes são diferentes, e cada quadro diz qual é a sua.
+- A base do [Comex Stat](comex.md) tem 24 meses. Ela cobre os 12 meses das edições, mas não os 12 meses anteriores. Por isso, parceiros e produtos comparam só o mês com o mesmo mês do ano anterior. Quando o MDIC publica um mês antes do Banco Central, a edição mais antiga perde essa comparação. O valor que faltar aparece como “—”, com aviso.
+- Os valores em dólares são os da época, sem correção pela inflação. Saldos não têm variação percentual.
+- O dólar é a média do mês publicada pelo Banco Central. As outras moedas usam a média dos fechamentos diários da PTAX.
+- As frases do resumo seguem regras fixas, como nos outros boletins.
+- O conteúdo está em `web/src/external-bulletin.js`, e o PDF, em `web/src/external-pdf.js`.
+
 ## Boletim de contas públicas
 
 A aba **Contas públicas** do Boletim mensal traz um PDF de quatro páginas:
