@@ -617,16 +617,16 @@ dialog.account::backdrop { background: #0b1f3f99; }
 .bulletin-even table { width: 100%; }
 .bulletin-group :is(th, td):first-child { width: 34%; }
 @media (max-width: 700px) {
-  .bulletin-group :is(th, td) { padding-inline: 3px; font-size: 12px; overflow-wrap: anywhere; }
+  .bulletin-group :is(th, td) { padding-inline: 2px; font-size: 12px; overflow-wrap: anywhere; }
   .bulletin-group :is(th, td):first-child { width: 30%; }
   .bulletin-group :is(th, td):first-child:nth-last-child(4) ~ * { width: 23%; }
   .bulletin-months :is(th, td):first-child { width: 22%; }
   .bulletin-even thead th { font-size: 11px; }
   .bulletin-group td:not(:first-child) { white-space: nowrap; }
   .bulletin-credit table { width: 100%; }
-  .bulletin-credit :is(th, td) { padding-inline: 2px; }
-  .bulletin-credit.bulletin-months :is(th, td):first-child { width: 18%; }
-  .bulletin-summary :is(th, td) { padding-inline: 2px; }
+  .bulletin-credit thead th { font-size: 11px; }
+  .bulletin-credit:not(.bulletin-months) :is(th, td):nth-child(2):nth-last-child(4) { width: 19%; }
+  .bulletin-credit.bulletin-months :is(th, td):first-child { width: 21%; }
   .bulletin-summary :is(th, td):not(:first-child) { overflow-wrap: normal; }
   .bulletin-summary td:nth-child(2):nth-last-child(4) { white-space: normal; }
 }
